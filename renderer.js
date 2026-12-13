@@ -11,7 +11,7 @@ const S = { cpu: 0, ram: 0, media: {}, bat: null, wins: [] };
 const ICONS = {}, pend = {}, els = {}, cache = {}, loaded = {};
 let L = [], sel = [], edit = false, tab = 'style', saveT, UP = [], off = 0;
 let PV = [], GV = [], WP = null; // live previews (side panel / widget gallery) and the frosted-glass picture
-let T = { on: false, hide: false, align: 'keep', mode: 'default', color: '#000000', alpha: 60 };
+let T = { on: false, hide: false, align: 'keep', mode: 'default', color: '#000000', alpha: 60, center: true };
 let LOC = {}, LANG = 'en', SYS = {}, SET = {};
 let THEME = { bg: '#16181e', bg2: '#2a2f3a', c: '#f2f3f5', accent: '#7fb2ff' };
 const PANELS = {};
@@ -116,7 +116,7 @@ const EASE = '.45s cubic-bezier(.2,.9,.3,1)';
 function geo(w) { // the island grows (smoothly) when something happens in it
   if (w.type === 'dock' && w.o.auto !== false) { // auto width: the dock grows and shrinks smoothly around a fixed center
     const c = dockCount(w.o), W = Math.max(w.h, c.n * w.h * 0.745 + c.sep * (w.h * 0.025 + 2) + w.h * 0.06);
-    return { x: w.x + (w.w - W) / 2, y: w.y, w: W, h: w.h, tr: dragging ? 'none' : `width ${EASE},left ${EASE}` };
+    return { x: T.center !== false ? snap((SW - W) / 2) : w.x + (w.w - W) / 2, y: w.y, w: W, h: w.h, tr: dragging ? 'none' : `width ${EASE},left ${EASE}` };
   }
   if (w.type !== 'island') return { x: w.x, y: w.y, w: w.w, h: w.h, tr: '' };
   const k = ACT[w.id] ? 1 + (w.o.grow || 0) / 100 : 1, W = w.w * k, H = w.h * (1 + (k - 1) / 2);
@@ -307,7 +307,7 @@ function startDrag(ev, w) {
   if (ev.shiftKey) { setSel(sel.includes(w.id) ? sel.filter(i => i !== w.id) : [...sel, w.id]); return; }
   if (!sel.includes(w.id)) setSel([w.id]);
   const items = sel.map(id => L.find(x => x.id === id)).filter(Boolean).map(x => ({ w: x, x: x.x, y: x.y })), sx = ev.clientX, sy = ev.clientY;
-  const mv = e => { dragging = true; items.forEach(i => { i.w.x = snap(i.x + (e.clientX - sx) / ZOOM); i.w.y = snap(i.y + (e.clientY - sy) / ZOOM); style(els[i.w.id], i.w); }); drawSel(); live(); };
+  const mv = e => { dragging = true; items.forEach(i => { if (!(i.w.type === 'dock' && T.center !== false)) i.w.x = snap(i.x + (e.clientX - sx) / ZOOM); i.w.y = snap(i.y + (e.clientY - sy) / ZOOM); style(els[i.w.id], i.w); }); drawSel(); live(); };
   const up = () => { dragging = false; items.forEach(i => style(els[i.w.id], i.w)); removeEventListener('pointermove', mv); removeEventListener('pointerup', up); save(); };
   addEventListener('pointermove', mv); addEventListener('pointerup', up);
 }
@@ -541,6 +541,7 @@ function pTaskbar(b) {
     <label><input type="checkbox" data-t="hide" style="width:auto" ${T.hide ? 'checked' : ''}> ${t('tb.hide')}</label>
     <label><input type="checkbox" data-t="gone" style="width:auto" ${T.gone ? 'checked' : ''}> ${t('tb.gone')}</label>
     <label><input type="checkbox" data-t="front" style="width:auto" ${T.front ? 'checked' : ''}> ${t('tb.front')}</label>
+    <label><input type="checkbox" data-t="center" style="width:auto" ${T.center !== false ? 'checked' : ''}> ${t('tb.center')}</label>
     <label>${t('tb.align')}</label><select data-t="align">${opt('a.', ['keep', 'left', 'center'], T.align)}</select>
     <label>${t('tb.mode')}</label><select data-t="mode">${opt('md.', ['default', 'clear', 'blur', 'acrylic', 'solid'], T.mode)}</select>
     <label>${t('tb.color')}</label><input type="color" data-t="color" value="${T.color}">
@@ -555,6 +556,7 @@ function pTaskbar(b) {
   };
   b.oninput = e => {
     const x = e.target, k = x.dataset.t; if (!k) return;
+    if (k === 'center') { L.forEach(w => { if (w.type === 'dock') cache[w.id] = null; }); fill(); }
     if (k === 'front') { L.forEach(w => { if (w.type === 'dock') w.top = x.checked; }); render(); save(); }
     T[k] = x.type === 'checkbox' ? x.checked : x.type === 'range' ? +x.value : x.value;
     api.taskbar(T, tbPayload());

@@ -329,5 +329,6 @@
  "p.layname": "Layout name",
  "p.savelay": "Save current layout",
  "p.layout": "My layout",
- "tb.front": "Keep the dock always in front of apps"
+ "tb.front": "Keep the dock always in front of apps",
+ "tb.center": "Keep the dock centered on the screen (drag it up or down to move it)"
 }
