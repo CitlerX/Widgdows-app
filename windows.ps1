@@ -31,13 +31,14 @@ namespace W2 {
         if ((GetWindowLong(h, -20) & 0x80) != 0) return true;
         var t = new StringBuilder(8); if (GetWindowText(h, t, 8) == 0) return true;
         int cloaked; DwmGetWindowAttribute(h, 14, out cloaked, 4); if (cloaked != 0) return true;
-        uint pid; GetWindowThreadProcessId(h, out pid); if ((int)pid == selfPid) return true;
-        if ((GetWindowLong(h, -16) & 0xC00000) != 0xC00000) return true;
+        uint pid; GetWindowThreadProcessId(h, out pid); bool own = false;
+        if ((int)pid == selfPid) { var ot = new StringBuilder(32); GetWindowText(h, ot, 32); if (!ot.ToString().StartsWith("Widgdows Editor")) return true; own = true; } // only the editor window is listed: it hides other windows' buttons behind it
+        if (!own && (GetWindowLong(h, -16) & 0xC00000) != 0xC00000) return true;
         var c = new StringBuilder(64); GetClassName(h, c, 64); string cn = c.ToString();
         if (cn == "Progman" || cn == "WorkerW" || cn == "Shell_TrayWnd" || cn == "Shell_SecondaryTrayWnd" || cn.StartsWith("Windows.UI.") || cn.Contains("XamlExplorerHost") || cn.Contains("XamlIsland")) return true;
         RC r; if (DwmGetWindowAttribute(h, 9, out r, 16) != 0) GetWindowRect(h, out r);
         if (r.R - r.L < 200 || r.B - r.T < 100) return true;
-        o.Append(h.ToInt64()).Append(',').Append(r.L).Append(',').Append(r.T).Append(',').Append(r.R).Append(',').Append(r.B).Append(',').Append(IsZoomed(h) ? 1 : 0).Append('\n'); return true;
+        o.Append(h.ToInt64()).Append(',').Append(r.L).Append(',').Append(r.T).Append(',').Append(r.R).Append(',').Append(r.B).Append(',').Append(IsZoomed(h) ? 1 : 0).Append(',').Append(own ? 1 : 0).Append('\n'); return true;
       }, IntPtr.Zero);
       return o.ToString();
     }
@@ -89,7 +90,7 @@ while ($true) {
     try { $info = [W2.FS]::Check(); $fs = $info.StartsWith('fs ') } catch { $info = 'check failed: ' + $_ }
     if ($info -ne $lastInfo) { Log ('foreground: ' + $info + ' => fullscreen=' + $fs); $lastInfo = $info }
     $desk = ($info.StartsWith('shell ') -or $info -eq 'none' -or ($SelfPid -gt 0 -and $info -match ('pid=' + $SelfPid + '$')))
-    $z = @(); try { foreach ($ln in ([W2.FS]::Zlist($SelfPid) -split "`n")) { $p = $ln.Trim().Split(','); if ($p.Count -ge 6) { $z += [pscustomobject]@{ h = [int64]$p[0]; l = [int]$p[1]; t = [int]$p[2]; r = [int]$p[3]; b = [int]$p[4]; m = ($p[5] -eq '1') } } } } catch { Log ('zlist failed: ' + $_) }
+    $z = @(); try { foreach ($ln in ([W2.FS]::Zlist($SelfPid) -split "`n")) { $p = $ln.Trim().Split(','); if ($p.Count -ge 6) { $z += [pscustomobject]@{ h = [int64]$p[0]; l = [int]$p[1]; t = [int]$p[2]; r = [int]$p[3]; b = [int]$p[4]; m = ($p[5] -eq '1'); o = ($p.Count -ge 7 -and $p[6] -eq '1') } } } } catch { Log ('zlist failed: ' + $_) }
     $list += [pscustomobject]@{ hwnd = 0; name = '__z__'; title = ''; path = ''; vis = $false; z = $z }
     $list += [pscustomobject]@{ hwnd = 0; name = '__fs__'; title = ''; path = ''; vis = $false; fs = $fs; desk = $desk }
     # background apps with no window on screen (Wallpaper Engine, tray programs): listed in the ▲ list
