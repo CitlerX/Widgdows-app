@@ -137,7 +137,7 @@ function applyCfg() {
   nt.className = cls(st); draw(true);
 }
 api.on('stats', d => { Object.assign(S, d); draw(); });
-api.on('wins', d => { nt.style.opacity = (d || []).some(x => x.fs) ? '0' : ''; }); // the notch steps aside for fullscreen apps
+api.on('wins', d => { const f = (d || []).find(x => x.name === '__fs__'); nt.style.opacity = f && (f.fs || f.desk === false) ? '0' : ''; nt.style.pointerEvents = nt.style.opacity === '0' ? 'none' : ''; }); // the notch only shows on the desktop (not over apps or fullscreen)
 api.on('media', m => { S.media = { ...(m || {}), at: Date.now() }; const title = S.media.title || ''; if (title !== lastTitle) { lastTitle = title; S.art = ''; if (title) peek(); } draw(); });
 api.on('art', u => { S.art = u || ''; draw(); });
 api.on('settings', s => {

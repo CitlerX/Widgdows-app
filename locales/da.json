@@ -338,5 +338,20 @@
  "w.nosong": "Ingen musik spiller",
  "w.nolyrics": "Ingen synkroniserede tekster fundet",
  "tb.snap": "Placér docken, hvor Windows-proceslinjen var (nederst)",
- "wel.crimson": "Rød mosaik"
+ "wel.crimson": "Rød mosaik",
+ "t.weather": "Vejr",
+ "t.disk": "Disk",
+ "w.nowx": "Intet vejr (tjek byen)",
+ "wx.clear": "Klart",
+ "wx.cloudy": "Skyet",
+ "wx.fog": "Tåge",
+ "wx.rain": "Regn",
+ "wx.snow": "Sne",
+ "wx.storm": "Torden",
+ "f.city": "By",
+ "f.hue": "Farveskift (grader)",
+ "f.tint": "Farvetone",
+ "f.tintA": "Styrke (0-100)",
+ "i.wd": "Widgdows (åbn editoren)",
+ "i.vol": "Lydstyrke"
 }

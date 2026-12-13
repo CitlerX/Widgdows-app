@@ -37,6 +37,8 @@ contextBridge.exposeInMainWorld('api', {
   openApp: () => ipcRenderer.send('open-app'),
   mediaKey: k => ipcRenderer.send('media-key', k),
   pathOf: f => { try { return webUtils.getPathForFile(f); } catch { return ''; } },
+  weather: c => ipcRenderer.invoke('weather', c),
+  disk: () => ipcRenderer.invoke('disk'),
   lyrics: (a, t, d) => ipcRenderer.invoke('lyrics', a, t, d),
   pickFolder: () => ipcRenderer.invoke('pick-folder'),
   listImages: d => ipcRenderer.invoke('list-images', d),

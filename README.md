@@ -8,6 +8,7 @@
 
 - **Widget gallery** with live previews. New widgets automatically match the size, colours and grid of your layout.
 - **Layouts**: Mosaic (glass tiles), Island + dock, Simple, Everything. Save your own layouts under Presets.
+- **Ctrl+Alt+T** shows or hides the dock. The notch only appears on the desktop, not over apps.
 - **Dock** that replaces the Windows taskbar. It is centred on the screen, grows and shrinks with the number of open apps, and you can drag apps to reorder them. Right-click an app in the start menu to pin it to the dock. A ▲ button lists apps running in the background.
 - **Notch** at the top of the screen, on top of all apps. It unfolds when you touch the top of the screen, shows music and the time, and can hold a tray for files.
 - **Start menu** opened with the Windows key: search, pinned apps, app folders, list view and power buttons.

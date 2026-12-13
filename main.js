@@ -264,6 +264,7 @@ app.whenReady().then(() => {
     { label: 'Quit', click: () => app.quit() }
   ]));
   globalShortcut.register('Control+Alt+E', openApp);
+  globalShortcut.register('Control+Alt+T', () => all('dock-toggle')); // show/hide the dock
   globalShortcut.register('Control+Alt+Space', toggleStart); // fallback if the Windows key can't be caught
 });
 
@@ -285,6 +286,39 @@ ipcMain.handle('pick-app', async e => {
   let target = ''; if (/\.lnk$/i.test(p)) { try { target = shell.readShortcutLink(p).target; } catch {} }
   return { k: 'app', path: p, target, name: path.basename(p).replace(/\.[^.]+$/, ''), icon };
 });
+/* ===== Store (UWP) app icons: read from each package's manifest ===== */
+let uwpMap = null;
+const uwpLoad = () => uwpMap || (uwpMap = new Promise(res => {
+  if (process.platform !== 'win32') return res({});
+  const ps = "Get-AppxPackage | ForEach-Object { $m = Join-Path $_.InstallLocation 'AppxManifest.xml'; if (Test-Path $m) { try { [xml]$x = Get-Content -LiteralPath $m -Raw; foreach ($a in @($x.Package.Applications.Application)) { $l = $a.VisualElements.Square44x44Logo; if ($l) { [pscustomobject]@{ id = $_.PackageFamilyName + '!' + $a.Id; dir = $_.InstallLocation; logo = $l } } } } catch {} } } | ConvertTo-Json -Compress";
+  execFile('powershell', ['-NoProfile', '-Command', ps], { windowsHide: true, timeout: 90000, maxBuffer: 3e7 }, (e, o) => {
+    const m = {}; try { [].concat(JSON.parse(o)).forEach(r => { if (r && r.id) m[r.id.toLowerCase()] = r; }); } catch {} res(m);
+  });
+}));
+async function uwpIcon(aumid) {
+  const r = (await uwpLoad())[String(aumid).toLowerCase()]; if (!r) return null;
+  try {
+    const rel = String(r.logo).replace(/\//g, '\\'), dir = path.join(r.dir, path.dirname(rel)), base = path.basename(rel, path.extname(rel));
+    const files = fs.readdirSync(dir).filter(f => f.startsWith(base) && /\.png$/i.test(f) && !/contrast|altform-lightunplated/i.test(f));
+    const score = f => { const n = f.match(/targetsize-(\d+)/) ? +RegExp.$1 : f.match(/scale-(\d+)/) ? +RegExp.$1 : 100; return /unplated/i.test(f) ? -1 : (n >= 48 ? 1000 - n : n); };
+    files.sort((a, b) => score(b) - score(a)); if (!files.length) return null;
+    const img = nativeImage.createFromPath(path.join(dir, files[0])); return img.isEmpty() ? null : img.toDataURL();
+  } catch { return null; }
+}
+/* ===== Weather (open-meteo, no key) and disk space ===== */
+const wxCache = new Map();
+ipcMain.handle('weather', async (_, city) => {
+  city = String(city || '').trim(); if (!city) return null;
+  const c = wxCache.get(city); if (c && Date.now() - c.at < 15 * 60e3) return c.d;
+  try {
+    const g = await (await net.fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&name=' + encodeURIComponent(city))).json();
+    const p = g.results && g.results[0]; if (!p) return null;
+    const f = await (await net.fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,weather_code,wind_speed_10m`)).json();
+    const d = { city: p.name, temp: Math.round(f.current.temperature_2m), code: f.current.weather_code, wind: Math.round(f.current.wind_speed_10m) };
+    wxCache.set(city, { at: Date.now(), d }); return d;
+  } catch { return null; }
+});
+ipcMain.handle('disk', () => { try { const s = fs.statfsSync(process.platform === 'win32' ? (process.env.SystemDrive || 'C:') + '\\' : '/'); const tot = s.blocks * s.bsize, free = s.bavail * s.bsize; return { pct: Math.round((1 - free / tot) * 100), freeGb: Math.round(free / 1e9) }; } catch { return null; } });
 let genericPng = null;
 const isGeneric = async img => { // the plain "blank program" icon Windows gives when an app has none of its own
   if (!genericPng) { const g = await app.getFileIcon('C:\\__widgdows_none__.exe', { size: 'large' }).catch(() => null); genericPng = g && !g.isEmpty() ? g.toPNG() : Buffer.alloc(0); }
@@ -292,6 +326,7 @@ const isGeneric = async img => { // the plain "blank program" icon Windows gives
 };
 ipcMain.handle('icon', async (_, p) => { // a real icon or nothing (the UI then shows the app's letter, never a blank box)
   if (!p) return ''; if (iconCache.has(p)) return iconCache.get(p);
+  if (/^uwp:/.test(p)) { const u = await uwpIcon(p.slice(4)); iconCache.set(p, u || ''); return u || ''; }
   const good = img => img && !img.isEmpty();
   const tries = [];
   if (/\.lnk$/i.test(p)) { try { const l = shell.readShortcutLink(p); if (l.icon && fs.existsSync(l.icon)) tries.push(l.icon); if (l.target && /\.exe$/i.test(l.target)) tries.push(l.target); } catch {} }
@@ -316,6 +351,7 @@ ipcMain.handle('lyrics', async (_, artist, title, dur) => {
 ipcMain.on('focus', (_, h) => { if (Number(h)) cmd({ focus: Number(h) }); });
 ipcMain.on('act', (_, a) => {
   if (a === 'recycle') spawn('explorer.exe', ['shell:RecycleBinFolder'], { detached: true, stdio: 'ignore' }).unref();
+  if (a === 'editor') openApp();
   if (a === 'notif') shell.openExternal('ms-actioncenter:'); // the Windows notification centre
 });
 ipcMain.on('pin-app', (_, it) => { if (appWin && !appWin.isDestroyed() && it) appWin.webContents.send('pin-app', it); }); // right-click in the start menu → pin to the dock

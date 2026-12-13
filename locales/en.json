@@ -344,5 +344,20 @@
  "w.nosong": "Nothing playing",
  "w.nolyrics": "No synced lyrics found",
  "tb.snap": "Place the dock where the Windows taskbar was (bottom edge)",
- "wel.crimson": "Crimson mosaic"
+ "wel.crimson": "Crimson mosaic",
+ "t.weather": "Weather",
+ "t.disk": "Disk",
+ "w.nowx": "No weather (check the city)",
+ "wx.clear": "Clear",
+ "wx.cloudy": "Cloudy",
+ "wx.fog": "Fog",
+ "wx.rain": "Rain",
+ "wx.snow": "Snow",
+ "wx.storm": "Storm",
+ "f.city": "City",
+ "f.hue": "Hue shift (degrees)",
+ "f.tint": "Tint color",
+ "f.tintA": "Tint strength (0-100)",
+ "i.wd": "Widgdows (open the editor)",
+ "i.vol": "Volume"
 }

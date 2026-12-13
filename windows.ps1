@@ -31,6 +31,7 @@ namespace W2 {
     }
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RC r);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
     [DllImport("user32.dll")] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
     [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, uint flags);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool GetMonitorInfo(IntPtr m, ref MI mi);
@@ -38,10 +39,10 @@ namespace W2 {
     public static string Check() {
       IntPtr h = GetForegroundWindow(); if (h == IntPtr.Zero) return "none";
       var sb = new StringBuilder(64); GetClassName(h, sb, 64); string c = sb.ToString();
-      RC r; GetWindowRect(h, out r);
+      RC r; GetWindowRect(h, out r); uint pid; GetWindowThreadProcessId(h, out pid);
       MI mi = new MI(); mi.cbSize = Marshal.SizeOf(typeof(MI)); GetMonitorInfo(MonitorFromWindow(h, 2), ref mi);
       RC b = mi.rcMonitor;
-      string info = "class=" + c + " window=" + r.L + "," + r.T + "," + r.R + "," + r.B + " screen=" + b.L + "," + b.T + "," + b.R + "," + b.B;
+      string info = "class=" + c + " window=" + r.L + "," + r.T + "," + r.R + "," + r.B + " screen=" + b.L + "," + b.T + "," + b.R + "," + b.B + " pid=" + pid;
       if (c == "WorkerW" || c == "Progman" || c == "Shell_TrayWnd") return "shell " + info;
       bool full = r.L <= b.L && r.T <= b.T && r.R >= b.R && r.B >= b.B;
       return (full ? "fs " : "window ") + info;
@@ -64,7 +65,8 @@ while ($true) {
     $fs = $false; $info = ''
     try { $info = [W2.FS]::Check(); $fs = $info.StartsWith('fs ') } catch { $info = 'check failed: ' + $_ }
     if ($info -ne $lastInfo) { Log ('foreground: ' + $info + ' => fullscreen=' + $fs); $lastInfo = $info }
-    $list += [pscustomobject]@{ hwnd = 0; name = '__fs__'; title = ''; path = ''; vis = $false; fs = $fs }
+    $desk = ($info.StartsWith('shell ') -or $info -eq 'none' -or ($SelfPid -gt 0 -and $info -match ('pid=' + $SelfPid + '$')))
+    $list += [pscustomobject]@{ hwnd = 0; name = '__fs__'; title = ''; path = ''; vis = $false; fs = $fs; desk = $desk }
     # background apps with no window on screen (Wallpaper Engine, tray programs): listed in the ▲ list
     $seen = @{}; foreach ($x in $list) { if (-not $x.vis) { $seen[$x.name] = 1 } }
     $skipBg = @('Widgdows', 'powershell', 'pwsh', 'conhost', 'WmiPrvSE', 'RuntimeBroker', 'dllhost', 'svchost')

@@ -11,7 +11,7 @@ function resolveLang(pref, langs) {
   return LOC.en ? 'en' : Object.keys(LOC)[0] || 'en';
 }
 const attrs = a => `data-path="${esc(a.path || '')}" data-uwp="${esc(a.uwp || '')}" data-name="${esc(a.name)}"`;
-const icon = a => a.path ? `<img data-p="${esc(a.path)}" alt="">` : `<span class="ph">${esc((a.name || '?')[0].toUpperCase())}</span>`;
+const icon = a => (a.path || a.uwp) ? `<img data-p="${esc(a.path || 'uwp:' + a.uwp)}" alt="">` : `<span class="ph">${esc((a.name || '?')[0].toUpperCase())}</span>`;
 const gname = g => g.key === 'pinned' ? t('sm.pinned') : g.name;
 function folder(g, gi) { // up to 4 big icons; with more apps the 4th cell is a mini folder that opens the rest
   const many = g.apps.length > 4, big = g.apps.slice(0, many ? 3 : 4);
