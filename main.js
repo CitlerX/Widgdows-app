@@ -292,7 +292,9 @@ app.whenReady().then(() => {
     { label: 'Quit', click: () => app.quit() }
   ]));
   globalShortcut.register('Control+Alt+E', openApp);
-  const toggleDock = () => { dockShown = !dockShown; topWins.forEach(w => { if (w.isDestroyed()) return; w.setOpacity(dockShown ? 1 : 0); w.setIgnoreMouseEvents(!dockShown, { forward: true }); if (dockShown) w.showInactive(); else w.hide(); }); all('dock-toggle', !dockShown); logLine('dock ' + (dockShown ? 'shown' : 'hidden')); };
+  const toggleDock = () => { dockShown = !dockShown; screen.getAllDisplays().forEach(d => { const w = topWins.get(d.id); if (!w || w.isDestroyed()) return; w.setOpacity(dockShown ? 1 : 0); w.setIgnoreMouseEvents(!dockShown, { forward: true });
+      if (dockShown) { w.setBounds(d.bounds); w.showInactive(); w.setAlwaysOnTop(true, 'screen-saver'); } else { w.hide(); w.setPosition(-30000, -30000); } logLine(`top window ${d.id}: visible=${w.isVisible()} bounds=${JSON.stringify(w.getBounds())} opacity=${w.getOpacity()}`); });
+    BrowserWindow.getAllWindows().forEach(w => { try { logLine(`  window "${w.getTitle()}" visible=${w.isVisible()} top=${w.isAlwaysOnTop()} ${JSON.stringify(w.getBounds())} ${w.webContents.getURL().split('?')[1] || ''}`); } catch {} }); all('dock-toggle', !dockShown); logLine('dock ' + (dockShown ? 'shown' : 'hidden')); };
   for (const k of ['Control+Alt+T', 'Control+Alt+D']) logLine('shortcut ' + k + ' ' + (globalShortcut.register(k, toggleDock) ? 'registered' : 'FAILED (taken by another app)')); // show/hide the dock layer
   globalShortcut.register('Control+Alt+Space', toggleStart); // fallback if the Windows key can't be caught
 });
