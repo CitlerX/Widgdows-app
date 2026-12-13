@@ -8,30 +8,33 @@ try { New-Item -ItemType Directory -Force -Path (Split-Path $log) | Out-Null } c
 function Log($m) { try { Add-Content -Path $log -Value ((Get-Date -Format 'HH:mm:ss') + ' ' + $m) } catch {} }
 Log 'windows.ps1 started (fullscreen test)'
 try {
-Add-Type -AssemblyName System.Windows.Forms
-Add-Type -ReferencedAssemblies System.Windows.Forms -TypeDefinition @"
+Add-Type -ErrorAction Stop -TypeDefinition @"
 using System; using System.Text; using System.Runtime.InteropServices;
 namespace W2 {
-  public struct RC { public int L, T, R, B; }
+  [StructLayout(LayoutKind.Sequential)] public struct RC { public int L, T, R, B; }
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public struct MI { public int cbSize; public RC rcMonitor; public RC rcWork; public uint dwFlags; }
   public static class FS {
-    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
-    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RC r);
-    [DllImport("user32.dll")] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
-    // "fs ..." when the foreground window covers its whole screen; the rest is detail for the log
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RC r);
+    [DllImport("user32.dll")] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, uint flags);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool GetMonitorInfo(IntPtr m, ref MI mi);
+    // "fs ..." when the foreground window covers its whole monitor; the rest is detail for the log
     public static string Check() {
       IntPtr h = GetForegroundWindow(); if (h == IntPtr.Zero) return "none";
       var sb = new StringBuilder(64); GetClassName(h, sb, 64); string c = sb.ToString();
       RC r; GetWindowRect(h, out r);
-      var b = System.Windows.Forms.Screen.FromHandle(h).Bounds;
-      string info = "class=" + c + " window=" + r.L + "," + r.T + "," + r.R + "," + r.B + " screen=" + b.Left + "," + b.Top + "," + b.Right + "," + b.Bottom;
+      MI mi = new MI(); mi.cbSize = Marshal.SizeOf(typeof(MI)); GetMonitorInfo(MonitorFromWindow(h, 2), ref mi);
+      RC b = mi.rcMonitor;
+      string info = "class=" + c + " window=" + r.L + "," + r.T + "," + r.R + "," + r.B + " screen=" + b.L + "," + b.T + "," + b.R + "," + b.B;
       if (c == "WorkerW" || c == "Progman" || c == "Shell_TrayWnd") return "shell " + info;
-      bool full = r.L <= b.Left && r.T <= b.Top && r.R >= b.Right && r.B >= b.Bottom;
+      bool full = r.L <= b.L && r.T <= b.T && r.R >= b.R && r.B >= b.B;
       return (full ? "fs " : "window ") + info;
     }
   }
 }
 "@
-} catch { Log ('Add-Type failed: ' + $_) }
+} catch { Log ('Add-Type failed: ' + $_.Exception.Message) }
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $skip = 'TextInputHost', 'ShellExperienceHost', 'SearchHost', 'StartMenuExperienceHost', 'LockApp'
 $lastInfo = ''
