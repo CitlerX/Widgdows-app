@@ -709,7 +709,6 @@ function drawDots() {
   const on = SET.dots !== false && !S.fs && !dockHidden, z = S.z || [], ox = screenX, oy = screenY, W = 132, H = 32; let html = '';
   if (on) z.forEach((w, i) => {
     const x = w.r - W, y = w.t + (w.m ? 0 : 1); if (x < ox || w.r > ox + innerWidth + 1 || y < oy - 2 || y > oy + innerHeight) return;
-    if (z.slice(0, i).some(o => o.l < w.r && o.r > x && o.t < y + H && o.b > y)) return; // covered by a window in front
     html += `<div class="wd" style="left:${x - ox}px;top:${y - oy}px;width:${W}px;height:${H}px"><i data-wc="min" data-h="${w.h}" class="y"></i><i data-wc="max" data-h="${w.h}" class="g"></i><i data-wc="close" data-h="${w.h}" class="r"></i></div>`;
   });
   if (host.dataset.s !== html) { host.dataset.s = html; host.innerHTML = html; }
