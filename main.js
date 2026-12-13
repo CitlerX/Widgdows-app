@@ -217,7 +217,7 @@ function toggleStart2() {
   const d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).bounds;
   const L = startLook(), wd = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
   startWin.setBounds({ x: Math.round(L.align === 'left' ? wd.x + 12 : L.align === 'right' ? wd.x + wd.width - L.w - 12 : d.x + (d.width - L.w) / 2), y: Math.round(d.y + d.height - L.h - L.gap), width: L.w, height: L.h });
-  startWin.webContents.send('start-open'); startWin.show(); startWin.focus();
+  logLine('start: show'); startWin.webContents.send('start-open'); startWin.show(); startWin.focus(); logLine('start: shown');
 }
 function syncWinKey() { // helper script that listens for the Windows key on its own
   const on = process.platform === 'win32' && startCfg().winKey !== false;
@@ -375,8 +375,11 @@ const isGeneric = async img => { // the plain "blank program" icon Windows gives
   if (!genericPng) { const g = await app.getFileIcon('C:\\__widgdows_none__.exe', { size: 'large' }).catch(() => null); genericPng = g && !g.isEmpty() ? g.toPNG() : Buffer.alloc(0); }
   return genericPng.length > 0 && Buffer.compare(img.toPNG(), genericPng) === 0;
 };
-ipcMain.handle('icon', async (_, p) => { // a real icon or nothing (the UI then shows the app's letter, never a blank box)
-  if (!p) return ''; if (iconCache.has(p)) return iconCache.get(p);
+let iconQ = Promise.resolve(); // icons are fetched one at a time: Windows' icon extraction is not safe to run many at once, and the last log line then names the culprit if it ever fails
+ipcMain.handle('icon', (_, p) => { if (!p) return ''; if (iconCache.has(p)) return iconCache.get(p); const r = iconQ.then(() => iconLoad(p)).catch(() => ''); iconQ = r.then(() => {}, () => {}); return r; });
+async function iconLoad(p) {
+  if (iconCache.has(p)) return iconCache.get(p);
+  logLine('icon ' + p);
   if (/^uwp:/.test(p)) { const u = await uwpIcon(p.slice(4)); iconCache.set(p, u || ''); return u || ''; }
   const good = img => img && !img.isEmpty();
   const tries = [];
@@ -390,7 +393,7 @@ ipcMain.handle('icon', async (_, p) => { // a real icon or nothing (the UI then 
     } catch {}
   }
   iconCache.set(p, ''); return '';
-});
+}
 // Lyrics: time-synced lines from lrclib.net, looked up when a song starts
 ipcMain.handle('lyrics', async (_, artist, title, dur) => {
   try {
@@ -447,10 +450,10 @@ function reg(key, val) {
   }));
 }
 async function sysInfo() {
-  let hour12 = null, accent = '';
+  logLine('sysinfo'); let hour12 = null, accent = '';
   if (process.platform === 'win32') { const v = await reg('HKCU\\Control Panel\\International', 'iTime'); if (v !== '') hour12 = v === '0'; }
   try { accent = '#' + systemPreferences.getAccentColor().slice(0, 6); } catch {}
-  return { locale: app.getSystemLocale(), langs: app.getPreferredSystemLanguages(), hour12, dark: nativeTheme.shouldUseDarkColors, accent, platform: process.platform };
+  logLine('sysinfo done'); return { locale: app.getSystemLocale(), langs: app.getPreferredSystemLanguages(), hour12, dark: nativeTheme.shouldUseDarkColors, accent, platform: process.platform };
 }
 async function wallpaperPath() {
   const tr = path.join(process.env.APPDATA || '', 'Microsoft', 'Windows', 'Themes', 'TranscodedWallpaper');
@@ -531,7 +534,7 @@ ipcMain.handle('gallery-publish', async (_, { widget, meta }) => { // sent as an
   } catch (e) { return { error: String(e.message || e) }; }
 });
 ipcMain.handle('start-data', async () => {
-  const apps = await scanApps(), s = startCfg(), st = settingsOf();
+  logLine('start-data: scanning apps'); const apps = await scanApps(), s = startCfg(), st = settingsOf(); logLine('start-data: ' + apps.length + ' apps');
   return { apps, look: startLook(), groups: s.groups && s.groups.length ? s.groups : defaultGroups(apps), winKey: s.winKey !== false, theme: st.theme || null, settings: st, sys: await sysInfo() };
 });
 ipcMain.on('start-launch', (_, it) => { hideStart(); launchItem(it); });
