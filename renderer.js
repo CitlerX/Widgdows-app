@@ -78,6 +78,7 @@ function tpl(o) {
 }
 
 /* ===== Widget types: add new ones here ===== */
+const VOL_ICON = m => m ? `<svg viewBox="0 0 24 24" width="60%" height="60%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6"/></svg>` : `<svg viewBox="0 0 24 24" width="60%" height="60%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>`;
 const big = (v, sz = 40) => `<b style="font-size:calc(${sz}cqmin*var(--fs))">${v}</b>`;
 const meter = (label, v) => `<div class="in"><small>${label}</small>${big(v + '%', 30)}<i class="bar"><u style="width:${v}%"></u></i></div>`;
 const MINI = ['start', 'running', 'sep', 'clock', 'art', 'battery', 'cpu', 'ram', 'recycle'];
@@ -133,7 +134,7 @@ const TYPES = {
     return o && o.date ? `<div class="in" style="gap:1cqmin;padding:4cqmin 4cqmin 6cqmin"><div style="flex:1;min-height:0;width:100%">${svg}</div><small style="font-size:calc(8cqmin*var(--fs))">${d.toLocaleDateString(loc(), { weekday: 'long', month: 'long', day: 'numeric' })}</small></div>` : svg; } },
   date: { w: 220, h: 120, o: {}, html: () => { const d = new Date(); return `<div class="in">${big(String(d.getDate()), 44)}<small>${d.toLocaleDateString(loc(), { weekday: 'long', month: 'long' })}</small></div>`; } },
   worldclock: { w: 200, h: 120, o: { tz: 'America/New_York', label: 'New York' }, f: [['label', 'text', 'f.label'], ['tz', 'text', 'f.tz']], html: o => { let x = ''; try { x = new Date().toLocaleTimeString(loc(), { timeZone: o.tz || undefined, hour: '2-digit', minute: '2-digit' }); } catch { x = '--:--'; } return `<div class="in">${big(x, 34)}<small>${esc(o.label || o.tz || '')}</small></div>`; } },
-  volume: { w: 220, h: 120, o: {}, html: () => S.vol ? `<div class="in">${big((S.vol.m ? '🔇' : S.vol.v + '%'), 38)}<small>${t('w.volume')}</small></div>` : `<div class="in"><small>${t('w.volume')}</small></div>` },
+  volume: { w: 220, h: 120, o: {}, html: () => S.vol ? `<div class="in">${big(S.vol.m ? `<span style="display:inline-block;width:.9em;height:.9em">${VOL_ICON(true)}</span>` : S.vol.v + '%', 38)}<small>${t('w.volume')}</small></div>` : `<div class="in"><small>${t('w.volume')}</small></div>` },
   battery: { w: 220, h: 120, o: {}, html: () => S.bat
     ? `<div class="in">${big(Math.round(S.bat.level * 100) + '%', 38)}<small>${t(S.bat.charging ? 'w.charging' : 'w.onbat')}</small></div>`
     : `<div class="in"><small>${t('w.nobat')}</small></div>` },
@@ -166,7 +167,7 @@ const TYPES = {
             return `<div class="it" data-act="more" title="Background apps"><div class="ph sg">▲</div>${moreOpen ? `<div class="mpop">${bg.length ? bg.map(r => `<div class="mi" ${r.hwnd ? `data-focus="${r.hwnd}"` : `data-launch="${esc(r.path)}"`}>${pic(ico(r.path), r.name)}<span>${esc(r.name)}</span></div>`).join('') : '<div class="mi"><span>No apps in the background</span></div>'}</div>` : ''}</div>`; }
           case 'running': return [...run].filter(([k]) => !pinned.has(k)).map(([, r]) => `<div class="it" data-focus="${r.hwnd}" title="${esc(r.title)}">${pic(ico(r.path), r.name)}<i class="dot"></i></div>`).join('');
           case 'start': return `<div class="it" data-act="start" title="Start"><div class="ph sg">${GRID_SVG}</div></div>`;
-          case 'vol': return S.volFlash > Date.now() && S.vol ? `<div class="it lng" title="Volume"><span class="lc">${S.vol.m ? '🔇' : '🔊'}</span><span>${S.vol.m ? '' : S.vol.v + '%'}</span></div>` : '';
+          case 'vol': return S.volFlash > Date.now() && S.vol ? `<div class="it lng" title="Volume"><span class="lc">${VOL_ICON(S.vol.m)}</span><span>${S.vol.m ? '' : S.vol.v + '%'}</span></div>` : '';
           case 'art': return S.art ? `<div class="it" data-act="media:playpause"><img src="${S.art}" alt="" style="border-radius:22%;object-fit:cover"></div>` : '';
           case 'sep': return '<i class="sp"></i>';
           case 'lang': { const [a, b] = hm(new Date()), lg = (loc() || 'en').slice(0, 2).toUpperCase(); return `<div class="it lng"><span class="lc"><b>${lg}</b><small>${esc(({ EN: 'English', DA: 'Dansk', DE: 'Deutsch', SV: 'Svenska', ES: 'Español' })[lg] || lg)}</small></span><span class="lt"><b>${a}</b><b>${b}</b></span></div>`; }
