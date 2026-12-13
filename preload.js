@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('api', {
   icon: p => ipcRenderer.invoke('icon', p),
   focus: h => ipcRenderer.send('focus', h),
   act: a => ipcRenderer.send('act', a),
+  pinApp: it => ipcRenderer.send('pin-app', it),
   locales: () => ipcRenderer.invoke('locales'),
   setSettings: s => ipcRenderer.send('settings-set', s),
   presets: () => ipcRenderer.invoke('presets-get'),

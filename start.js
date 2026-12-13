@@ -63,6 +63,10 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if ($('#pop').style.display === 'block') closeFolder(); else api.startHide(); }
   else if (e.key === 'Enter' && shown[0]) launch({ dataset: { path: shown[0].path || '', uwp: shown[0].uwp || '', name: shown[0].name } });
 });
+document.addEventListener('contextmenu', e => { // right-click an app in the start menu → pin it to the dock
+  const a = e.target.closest('.big,.row,.pa'); if (!a) return; e.preventDefault();
+  api.pinApp({ path: a.dataset.path || '', uwp: a.dataset.uwp || '', name: a.dataset.name || '' }); hideStart();
+});
 document.addEventListener('click', e => {
   const a = e.target.closest('.big,.row,.pa'); if (a) return launch(a);
   const m = e.target.closest('[data-open]'); if (m) return openFolder(+m.dataset.open);

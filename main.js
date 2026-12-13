@@ -282,7 +282,11 @@ ipcMain.handle('icon', async (_, p) => { // a real icon or nothing (the UI then 
   } catch { return ''; }
 });
 ipcMain.on('focus', (_, h) => { if (Number(h)) cmd({ focus: Number(h) }); });
-ipcMain.on('act', (_, a) => { if (a === 'recycle') spawn('explorer.exe', ['shell:RecycleBinFolder'], { detached: true, stdio: 'ignore' }).unref(); });
+ipcMain.on('act', (_, a) => {
+  if (a === 'recycle') spawn('explorer.exe', ['shell:RecycleBinFolder'], { detached: true, stdio: 'ignore' }).unref();
+  if (a === 'notif') shell.openExternal('ms-actioncenter:'); // the Windows notification centre
+});
+ipcMain.on('pin-app', (_, it) => { if (appWin && !appWin.isDestroyed() && it) appWin.webContents.send('pin-app', it); }); // right-click in the start menu → pin to the dock
 ipcMain.on('launch', (_, p) => { if (typeof p === 'string' && p) shell.openPath(p); });
 ipcMain.on('hit', (e, v) => { if (!editing) { const w = BrowserWindow.fromWebContents(e.sender); if (w) w.setIgnoreMouseEvents(!v, { forward: true }); } });
 ipcMain.on('taskbar', (e, raw, payload) => { // the taskbar is shared by all screens

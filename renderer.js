@@ -157,7 +157,7 @@ const TYPES = {
       const one = i => {
         switch (i.k || 'app') {
           case 'app': { const r = run.get((i.target || i.path).toLowerCase());
-            return `<div class="it" ${r ? `data-focus="${r.hwnd}"` : `data-launch="${esc(i.path)}"`} title="${esc(i.name)}">${pic(i.icon, i.name)}${r ? '<i class="dot"></i>' : ''}</div>`; }
+            return `<div class="it" ${r ? `data-focus="${r.hwnd}"` : `data-launch="${esc(i.path)}"`} title="${esc(i.name)}">${pic(i.icon || ico(i.path), i.name)}${r ? '<i class="dot"></i>' : ''}</div>`; }
           case 'more': { const bg = (S.wins || []).filter(r => r.vis === false);
             return `<div class="it" data-act="more" title="Background apps"><div class="ph sg">▲</div>${moreOpen && bg.length ? `<div class="mpop">${bg.map(r => `<div class="mi" data-focus="${r.hwnd}">${pic(ico(r.path), r.name)}<span>${esc(r.name)}</span></div>`).join('')}</div>` : ''}</div>`; }
           case 'running': return [...run].filter(([k]) => !pinned.has(k)).map(([, r]) => `<div class="it" data-focus="${r.hwnd}" title="${esc(r.title)}">${pic(ico(r.path), r.name)}<i class="dot"></i></div>`).join('');
@@ -165,8 +165,8 @@ const TYPES = {
           case 'art': return S.art ? `<div class="it" data-act="media:playpause"><img src="${S.art}" alt="" style="border-radius:22%;object-fit:cover"></div>` : '';
           case 'sep': return '<i class="sp"></i>';
           case 'lang': { const [a, b] = hm(new Date()), lg = (loc() || 'en').slice(0, 2).toUpperCase(); return `<div class="it lng"><span class="lc"><b>${lg}</b><small>${esc(({ EN: 'English', DA: 'Dansk', DE: 'Deutsch', SV: 'Svenska', ES: 'Español' })[lg] || lg)}</small></span><span class="lt"><b>${a}</b><b>${b}</b></span></div>`; }
-          case 'bell': return `<div class="it bel" title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17h12l-1.6-2.4V10a4.4 4.4 0 0 0-8.8 0v4.6zM10 20a2 2 0 0 0 4 0"/></svg><i class="bd">1</i></div>`;
           case 'clock': { const [a, b] = hm(new Date()); return `<div class="it clk"><b>${a}</b><b>${b}</b></div>`; }
+          case 'bell': return `<div class="it bel" data-act="notif" title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17h12l-1.6-2.4V10a4.4 4.4 0 0 0-8.8 0v4.6zM10 20a2 2 0 0 0 4 0"/></svg><i class="bd">1</i></div>`;
           case 'battery': return S.bat ? ring(S.bat.level * 100, Math.round(S.bat.level * 100), 'var(--ac,#35e07a)') : '';
           case 'cpu': return ring(S.cpu, S.cpu, 'var(--ac,#7fb2ff)');
           case 'ram': return ring(S.ram, S.ram, 'var(--ac,#c79bff)');
@@ -625,6 +625,7 @@ api.on('art', u => { S.art = u || ''; });
 api.on('glass', u => setWP(u));
 api.on('wallpaper-changed', () => Promise.resolve(api.glass && api.glass()).then(setWP).catch(() => {}));
 api.on('wins', d => { S.wins = d; });
+api.on('pin-app', it => { const dk = L.find(w => w.type === 'dock'); if (!dk) return toast('Add a dock first'); if (dk.o.items.some(i => (i.path || '') === (it.path || '') && (i.uwp || '') === (it.uwp || ''))) return; dk.o.items.splice(Math.max(0, dk.o.items.findIndex(i => i.k === 'more')), 0, { k: 'app', name: it.name, path: it.path || '', uwp: it.uwp || '' }); cache[dk.id] = null; render(); save(); });
 api.on('taskbar-cfg', c => { T = c; if (edit && tab === 'taskbar') panel(); });
 api.on('settings', s => { SET = { ...SET, ...s }; THEME = { ...THEME, ...(SET.theme || {}) }; const old = LANG; LANG = resolveLang(SET.lang); if (LANG !== old) applyLang(); render(); });
 if (navigator.getBattery) navigator.getBattery().then(b => { const u = () => S.bat = { level: b.level, charging: b.charging }; u(); b.onlevelchange = b.onchargingchange = u; }).catch(() => {});
