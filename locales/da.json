@@ -367,5 +367,6 @@
  "gr.morning": "Godmorgen",
  "gr.afternoon": "God eftermiddag",
  "gr.evening": "Godaften",
- "gr.night": "Godnat"
+ "gr.night": "Godnat",
+ "tb.desk": "Fastgør widgets til skrivebordet (under apps, overlever Win+D)"
 }

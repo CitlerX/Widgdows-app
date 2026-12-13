@@ -4,9 +4,11 @@ const { spawn, execFile } = require('child_process');
 
 let mediaAt = 0, winsAt = 0, tbReady = false, ghToken = null, lastWp = 0;
 const wins = new Map(); // display-id -> BrowserWindow (one overlay per screen)
-let tray, binProc = null, volProc = null, mediaProc, winProc, tbProc, tbCfg = null, editing = false;
+let deskProc = null, tray, binProc = null, volProc = null, mediaProc, winProc, tbProc, tbCfg = null, editing = false;
 let appWin = null, quitting = false;
 let startWin = null, notchWin = null, lastStartHide = 0, winkeyProc = null, winkeyOn = false, lastTitle = '', artBusy = false, appCache = null, appCacheAt = 0;
+let dockShown = true;
+const logLine = m => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'debug.log'), new Date().toTimeString().slice(0, 8) + ' ' + m + '\n'); } catch {} };
 const topWins = new Map(); // overlay layer that sits on top of apps (e.g. the dock)
 const gotLock = app.requestSingleInstanceLock();
 const startHidden = process.argv.includes('--hidden'); // e.g. when started with Windows
@@ -40,9 +42,22 @@ function setEditFor(w, v) {
   w.webContents.send('edit', v);
 }
 function setEdit(v) {
-  editing = v; wins.forEach(w => setEditFor(w, v));
+  editing = v; setTimeout(deskSync, 50); wins.forEach(w => setEditFor(w, v));
   if (v) { const f = wins.get(screen.getPrimaryDisplay().id) || [...wins.values()][0]; if (f) f.focus(); }
 }
+/* ===== Widgets under the apps: attach the bottom layer to the desktop window (like Wallpaper Engine) ===== */
+const deskOn = () => process.platform === 'win32' && settingsOf().desk !== false && !editing;
+function deskSend(w, d, attach) {
+  if (!deskProc || w.isDestroyed()) return;
+  try { const hw = w.getNativeWindowHandle().readBigUInt64LE(0), r = screen.dipToScreenRect(null, d.bounds); deskProc.stdin.write(`${attach ? 'attach' : 'detach'} ${hw} ${r.x} ${r.y} ${r.width} ${r.height}\n`); } catch {}
+}
+function deskSync() { // called every few seconds: (re)attach everything, or release it while editing
+  if (process.platform !== 'win32') return;
+  if (!deskProc) { deskProc = spawn('powershell', psArgs('desk.ps1'), { stdio: ['pipe', 'ignore', 'ignore'] }); deskProc.on('exit', () => { deskProc = null; }); deskProc.stdin.on('error', () => {}); }
+  const on = deskOn();
+  screen.getAllDisplays().forEach(d => { const w = wins.get(d.id); if (w) deskSend(w, d, on); });
+}
+setInterval(deskSync, 4000);
 function createWin(d, n) {
   const w = new BrowserWindow({
     x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height,
@@ -53,6 +68,7 @@ function createWin(d, n) {
   w.loadFile('index.html', { query: { d: String(d.id), n: String(n), p: d.id === screen.getPrimaryDisplay().id ? '1' : '0' } });
   w.webContents.on('did-finish-load', () => setEditFor(w, editing));
   wins.set(d.id, w);
+  w.once('ready-to-show', () => setTimeout(deskSync, 300));
   const t = new BrowserWindow({ // layer 2: widgets with "Show on top of apps" (dock etc.)
     x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height,
     transparent: true, frame: false, skipTaskbar: true, resizable: false, movable: false, hasShadow: false, alwaysOnTop: true, focusable: false, icon: ICON,
@@ -264,7 +280,8 @@ app.whenReady().then(() => {
     { label: 'Quit', click: () => app.quit() }
   ]));
   globalShortcut.register('Control+Alt+E', openApp);
-  globalShortcut.register('Control+Alt+T', () => all('dock-toggle')); // show/hide the dock
+  const toggleDock = () => { dockShown = !dockShown; topWins.forEach(w => { if (w.isDestroyed()) return; if (dockShown) w.showInactive(); else w.hide(); }); all('dock-toggle', !dockShown); logLine('dock ' + (dockShown ? 'shown' : 'hidden')); };
+  for (const k of ['Control+Alt+T', 'Control+Alt+D']) logLine('shortcut ' + k + ' ' + (globalShortcut.register(k, toggleDock) ? 'registered' : 'FAILED (taken by another app)')); // show/hide the dock layer
   globalShortcut.register('Control+Alt+Space', toggleStart); // fallback if the Windows key can't be caught
 });
 
@@ -371,7 +388,7 @@ function readLocales() { // locales/ in the app + the user's own in %APPDATA%/Wi
 }
 const presetsFile = () => path.join(app.getPath('userData'), 'presets.json');
 ipcMain.handle('locales', () => readLocales());
-ipcMain.on('settings-set', (_, s) => { const c = readCfg(); c.settings = { ...(c.settings || {}), ...s }; writeCfg(c); all('settings', { ...DEF_SET, ...c.settings }); syncNotch(); syncWinKey(); });
+ipcMain.on('settings-set', (_, s) => { setTimeout(deskSync, 100); const c = readCfg(); c.settings = { ...(c.settings || {}), ...s }; writeCfg(c); all('settings', { ...DEF_SET, ...c.settings }); syncNotch(); syncWinKey(); });
 ipcMain.handle('presets-get', () => { try { return JSON.parse(fs.readFileSync(presetsFile(), 'utf8')); } catch { return []; } });
 ipcMain.handle('presets-set', (_, p) => { fs.writeFileSync(presetsFile(), JSON.stringify(p, null, 2)); });
 ipcMain.handle('pick-font', async e => {

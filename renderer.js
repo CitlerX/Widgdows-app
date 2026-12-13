@@ -600,6 +600,7 @@ function pTaskbar(b) {
     <label><input type="checkbox" data-t="hide" style="width:auto" ${T.hide ? 'checked' : ''}> ${t('tb.hide')}</label>
     <label><input type="checkbox" data-t="gone" style="width:auto" ${T.gone ? 'checked' : ''}> ${t('tb.gone')}</label>
     <label><input type="checkbox" data-t="front" style="width:auto" ${T.front ? 'checked' : ''}> ${t('tb.front')}</label>
+    <label><input type="checkbox" data-sdesk="1" style="width:auto" ${SET.desk !== false ? 'checked' : ''}> ${t('tb.desk')}</label>
     <label><input type="checkbox" data-t="snap" style="width:auto" ${T.snap !== false ? 'checked' : ''}> ${t('tb.snap')}</label>
     <label><input type="checkbox" data-t="center" style="width:auto" ${T.center !== false ? 'checked' : ''}> ${t('tb.center')}</label>
     <label>${t('tb.align')}</label><select data-t="align">${opt('a.', ['keep', 'left', 'center'], T.align)}</select>
@@ -615,7 +616,7 @@ function pTaskbar(b) {
     pTaskbar(b);
   };
   b.oninput = e => {
-    const x = e.target, k = x.dataset.t; if (!k) return;
+    const x = e.target, k = x.dataset.t; if (x.dataset.sdesk) { SET.desk = x.checked; api.setSettings({ desk: x.checked }); return; } if (!k) return;
     if (k === 'center' || k === 'snap') { L.forEach(w => { if (w.type === 'dock') cache[w.id] = null; }); fill(); }
     if (k === 'front') { L.forEach(w => { if (w.type === 'dock') w.top = x.checked; }); render(); save(); }
     T[k] = x.type === 'checkbox' ? x.checked : x.type === 'range' ? +x.value : x.value;
@@ -688,7 +689,7 @@ api.on('edit', v => { if (APP) return; edit = v; document.body.classList.toggle(
 api.on('layout', d => { if (!APP && String(d.id) === String(Q.d)) { L = mine(norm(d.widgets || [])); render(); } }); // the overlay follows the editor live
 api.on('stats', d => Object.assign(S, d));
 let dockHidden = false;
-api.on('dock-toggle', () => { dockHidden = !dockHidden; document.body.classList.toggle('nodock', dockHidden); if (T.on) api.taskbar(T, tbPayload()); }); // Ctrl+Alt+T
+api.on('dock-toggle', h => { dockHidden = !!h; document.body.classList.toggle('nodock', dockHidden); if (T.on) api.taskbar(T, tbPayload()); }); // Ctrl+Alt+T
 api.on('bin', d => {
   const n = d.n | 0, prev = S.binN;
   if (prev === undefined) { S.binN = n; S.binFrom = binLvl(n); return; }
@@ -742,10 +743,11 @@ let wgCat = 'all', wgQ = '';
 function galleryItems() {
   const P = (k, cat) => ({ label: t('pw.' + k), cat, make: WIDGET_PRESETS[k] }), T_ = (k, cat) => ({ label: t('t.' + k), cat, make: () => mk(k, 0, 0) });
   return [P('sys', 'featured'), P('clock', 'featured'), P('battcard', 'featured'), P('vinyl', 'featured'), P('player', 'featured'), P('photo', 'featured'), P('bigclock', 'featured'), P('ring', 'featured'), P('apps', 'featured'),
-    T_('clock', 'clocks'), T_('analog', 'clocks'), T_('count', 'clocks'), T_('battery', 'system'), T_('cpu', 'system'), T_('ram', 'system'),
-    T_('media', 'media'), T_('vinyl', 'media'), T_('player', 'media'),
+    T_('clock', 'clocks'), T_('analog', 'clocks'), T_('count', 'clocks'), ...['date', 'worldclock', 'weeknum', 'weekbar', 'binary', 'decimal', 'calendar', 'dayprogress', 'yearprogress', 'yeardots', 'moon'].map(k => T_(k, 'clocks')),
+    T_('battery', 'system'), T_('cpu', 'system'), T_('ram', 'system'), T_('volume', 'system'), T_('disk', 'system'), T_('uptime', 'system'),
+    T_('media', 'media'), T_('vinyl', 'media'), T_('player', 'media'), T_('lyrics', 'media'),
     ...SAMPLES.map(n => ({ label: t('pw.photo') + ' · ' + t('sp.' + n), cat: 'photos', make: () => { const w = mk('image', 0, 0); w.o.src = 'sample:' + n; return w; } })), T_('image', 'photos'),
-    T_('text', 'other'), T_('custom', 'other'), T_('apps', 'other'), T_('island', 'other'), T_('dock', 'other'),
+    T_('weather', 'other'), T_('greeting', 'other'), T_('text', 'other'), T_('custom', 'other'), T_('apps', 'other'), T_('island', 'other'), T_('dock', 'other'),
     ...UP.filter(u => u.widget).map(u => ({ label: u.name, cat: 'mine', make: () => reID(structuredClone(u.widget)) }))];
 }
 function clearGV() { GV.forEach(w => walk([w], x => { if (els[x.id]) els[x.id].remove(); delete els[x.id]; delete cache[x.id]; })); GV = []; }
