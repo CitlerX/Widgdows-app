@@ -17,7 +17,12 @@ function folder(g, gi) { // up to 4 big icons; with more apps the 4th cell is a 
   const many = g.apps.length > 4, big = g.apps.slice(0, many ? 3 : 4);
   return `<div class="fd"><div class="fg">${big.map(a => `<div class="big" ${attrs(a)} title="${esc(a.name)}">${icon(a)}</div>`).join('')}${many ? `<div class="mini" data-open="${gi}" title="${esc(gname(g))}">${g.apps.slice(3, 7).map(icon).join('')}</div>` : ''}</div><span class="fn">${esc(gname(g))}</span></div>`;
 }
-function loadIcons(root) { root.querySelectorAll('img[data-p]').forEach(img => { const p = img.dataset.p; if (ICON[p] !== undefined) img.src = ICON[p]; else api.icon(p).then(u => { ICON[p] = u; img.src = u; }); }); }
+function loadIcons(root) { // no real icon → the app's first letter on a coloured tile, never an empty box
+  root.querySelectorAll('img[data-p]').forEach(img => {
+    const p = img.dataset.p, show = u => { if (u) img.src = u; else { const ph = document.createElement('span'); ph.className = 'ph'; ph.textContent = ((img.closest('[data-name]') || {}).dataset || {}).name?.[0]?.toUpperCase() || '?'; img.replaceWith(ph); } };
+    if (ICON[p] !== undefined) show(ICON[p]); else api.icon(p).then(u => { ICON[p] = u; show(u); });
+  });
+}
 function render() {
   if (!D) return;
   $('#q').placeholder = t('sm.search');

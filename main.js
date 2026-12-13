@@ -52,11 +52,12 @@ function createWin(d, n) {
     transparent: true, frame: false, skipTaskbar: true, resizable: false, movable: false, hasShadow: false, alwaysOnTop: true, focusable: false, icon: ICON,
     webPreferences: { preload: path.join(__dirname, 'preload.js') }
   });
-  t.setAlwaysOnTop(true, 'floating');
+  t.setAlwaysOnTop(true, 'screen-saver'); // the dock layer stays in front of every app (re-asserted below)
   t.loadFile('index.html', { query: { d: String(d.id), n: String(n), p: d.id === screen.getPrimaryDisplay().id ? '1' : '0', layer: 'top' } });
   t.webContents.on('did-finish-load', () => setEditFor(t, false));
   topWins.set(d.id, t);
 }
+setInterval(() => topWins.forEach(w => { if (!w.isDestroyed()) w.setAlwaysOnTop(true, 'screen-saver'); }), 3000); // Windows sometimes drops the top layer
 function syncWindows() { // called at start and when screens are connected, removed or changed
   const ds = screen.getAllDisplays();
   for (const [id, w] of wins) if (!ds.find(d => d.id === id)) { w.destroy(); wins.delete(id); const t = topWins.get(id); if (t) t.destroy(); topWins.delete(id); }
@@ -270,9 +271,13 @@ ipcMain.handle('pick-app', async e => {
   let target = ''; if (/\.lnk$/i.test(p)) { try { target = shell.readShortcutLink(p).target; } catch {} }
   return { k: 'app', path: p, target, name: path.basename(p).replace(/\.[^.]+$/, ''), icon };
 });
-ipcMain.handle('icon', async (_, p) => {
+ipcMain.handle('icon', async (_, p) => { // a real icon or nothing (the UI then shows the app's letter, never a blank box)
   if (!p) return ''; if (iconCache.has(p)) return iconCache.get(p);
-  try { const u = (await app.getFileIcon(p, { size: 'large' })).toDataURL(); iconCache.set(p, u); return u; } catch { return ''; }
+  try {
+    let img = await app.getFileIcon(p, { size: 'large' });
+    if (img.isEmpty()) img = await app.getFileIcon(p, { size: 'normal' });
+    const u = img.isEmpty() ? '' : img.toDataURL(); iconCache.set(p, u); return u;
+  } catch { return ''; }
 });
 ipcMain.on('focus', (_, h) => { if (Number(h)) cmd({ focus: Number(h) }); });
 ipcMain.on('act', (_, a) => { if (a === 'recycle') spawn('explorer.exe', ['shell:RecycleBinFolder'], { detached: true, stdio: 'ignore' }).unref(); });

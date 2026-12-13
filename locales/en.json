@@ -328,5 +328,6 @@
  "p.layouts": "Layouts",
  "p.layname": "Layout name",
  "p.savelay": "Save current layout",
- "p.layout": "My layout"
+ "p.layout": "My layout",
+ "tb.front": "Keep the dock always in front of apps"
 }

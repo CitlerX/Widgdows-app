@@ -529,7 +529,8 @@ function tbPayload() {
   return { autohide: T.hide || T.gone, gone: !!T.gone, align: T.align, state, color: ((a << 24) | (b << 16) | (g << 8) | r) | 0 };
 }
 function replaceTaskbar() { // the Widgdows dock replaces the Windows taskbar: hide it and keep it hidden
-  T = { ...T, on: true, hide: true, gone: true }; api.taskbar(T, tbPayload());
+  T = { ...T, on: true, hide: true, gone: true, front: true }; api.taskbar(T, tbPayload());
+  L.forEach(w => { if (w.type === 'dock') w.top = true; });
 }
 function pTaskbar(b) {
   const opt = (pre, keys, cur) => keys.map(k => `<option value="${k}"${k === cur ? ' selected' : ''}>${t(pre + k)}</option>`).join('');
@@ -537,6 +538,7 @@ function pTaskbar(b) {
     <label><input type="checkbox" data-t="on" style="width:auto" ${T.on ? 'checked' : ''}> ${t('tb.on')}</label>
     <label><input type="checkbox" data-t="hide" style="width:auto" ${T.hide ? 'checked' : ''}> ${t('tb.hide')}</label>
     <label><input type="checkbox" data-t="gone" style="width:auto" ${T.gone ? 'checked' : ''}> ${t('tb.gone')}</label>
+    <label><input type="checkbox" data-t="front" style="width:auto" ${T.front ? 'checked' : ''}> ${t('tb.front')}</label>
     <label>${t('tb.align')}</label><select data-t="align">${opt('a.', ['keep', 'left', 'center'], T.align)}</select>
     <label>${t('tb.mode')}</label><select data-t="mode">${opt('md.', ['default', 'clear', 'blur', 'acrylic', 'solid'], T.mode)}</select>
     <label>${t('tb.color')}</label><input type="color" data-t="color" value="${T.color}">
@@ -551,6 +553,7 @@ function pTaskbar(b) {
   };
   b.oninput = e => {
     const x = e.target, k = x.dataset.t; if (!k) return;
+    if (k === 'front') { L.forEach(w => { if (w.type === 'dock') w.top = x.checked; }); render(); save(); }
     T[k] = x.type === 'checkbox' ? x.checked : x.type === 'range' ? +x.value : x.value;
     api.taskbar(T, tbPayload());
   };
