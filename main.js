@@ -140,9 +140,11 @@ function startStats() {
 /* ===== The app itself: one normal window, which is the editor. The overlay only shows widgets. ===== */
 function createApp() {
   const p = screen.getPrimaryDisplay();
-  appWin = new BrowserWindow({ width: 1280, height: 800, minWidth: 900, minHeight: 600, title: 'Widgdows', icon: ICON, backgroundColor: '#0c0e13', frame: false, // own title bar with traffic-light buttons
+  appWin = new BrowserWindow({ width: 1280, height: 800, minWidth: 900, minHeight: 600, title: 'Widgdows', icon: ICON, backgroundColor: '#00000000', backgroundMaterial: 'acrylic', roundedCorners: true, frame: false, // liquid-glass window (Windows 11 acrylic) with rounded corners; own title bar with traffic-light buttons
     autoHideMenuBar: true, show: false, webPreferences: { preload: path.join(__dirname, 'preload.js') } });
   appWin.setMenuBarVisibility(false);
+  const sendMax = () => { if (!appWin.isDestroyed()) appWin.webContents.send('maxed', appWin.isMaximized()); };
+  appWin.on('maximize', sendMax); appWin.on('unmaximize', sendMax);
   appWin.loadFile('index.html', { query: { mode: 'app', d: String(p.id), n: '1', p: '1' } });
   appWin.once('ready-to-show', () => { if (!startHidden) appWin.show(); });
   appWin.on('close', e => { if (!quitting) { e.preventDefault(); appWin.hide(); } }); // closing the window keeps the widgets running

@@ -736,6 +736,7 @@ Promise.all([api.load(Q.d), api.locales(), api.presets()]).then(([d, locs, up]) 
   L = d.widgets ? mine(norm(d.widgets)) : [];
   if (APP) { document.body.insertAdjacentHTML('afterbegin', '<div id="wbar"><i class="tl r" title="Close"></i><i class="tl y" title="Minimize"></i><i class="tl g" title="Maximize"></i><span class="tt">Widgdows</span></div>');
     $('#wbar').addEventListener('click', e => { const c = e.target.closest('.tl'); if (c) api.winCtl(c.classList.contains('r') ? 'close' : c.classList.contains('y') ? 'min' : 'max'); }); }
+  if (APP) api.on('maxed', v => document.body.classList.toggle('maxed', !!v));
   if (APP) startApp();
   applyLang(); render(); setInterval(fill, 250); const pollDisk = () => api.disk().then(d => { S.disk = d; S.diskAt = Date.now(); }).catch(() => {}); pollDisk(); setInterval(pollDisk, 60000);
   if (first) showWelcome();
