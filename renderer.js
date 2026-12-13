@@ -150,13 +150,14 @@ const TYPES = {
   dock: { w: 560, h: 84, o: { auto: true, items: [{ k: 'start' }, { k: 'running' }, { k: 'sep' }, { k: 'lang' }, { k: 'art' }, { k: 'battery' }, { k: 'cpu' }, { k: 'ram' }, { k: 'bell' }, { k: 'more' }, { k: 'recycle' }] }, f: [['items', 'apps', 'd.items']],
     html: o => {
       const run = new Map(); (S.wins || []).forEach(r => { const k = (r.path || r.name || '').toLowerCase(); if (k && r.vis !== false && !run.has(k)) run.set(k, r); });
+      const runAll = new Map(); (S.wins || []).forEach(r => { const k = (r.path || r.name || '').toLowerCase(); if (k && !runAll.has(k)) runAll.set(k, r); }); // minimised windows too: a pinned app focuses its window instead of opening a new one
       const pinned = new Set(o.items.filter(i => (i.k || 'app') === 'app').map(i => (i.target || i.path).toLowerCase()));
       const pic = (src, name) => src ? `<img src="${src}">` : `<div class="ph">${esc((name || '?')[0])}</div>`;
       const ico = p => { if (p && !ICONS[p] && !pend[p]) { pend[p] = 1; api.icon(p).then(u => { ICONS[p] = u; }); } return ICONS[p]; };
       const ring = (v, txt, col) => `<div class="it mini">${ringSvg(v, txt, col)}</div>`;
       const one = (i, n) => {
         switch (i.k || 'app') {
-          case 'app': { const r = run.get((i.target || i.path).toLowerCase());
+          case 'app': { const r = runAll.get((i.target || i.path).toLowerCase());
             return `<div class="it" data-di="${n}" ${r ? `data-focus="${r.hwnd}"` : `data-launch="${esc(i.path)}"`} title="${esc(i.name)}">${pic(i.icon || ico(i.path), i.name)}${r ? '<i class="dot"></i>' : ''}</div>`; }
           case 'more': { const bg = (S.wins || []).filter(r => r.vis === false);
             return `<div class="it" data-act="more" title="Background apps"><div class="ph sg">▲</div>${moreOpen ? `<div class="mpop">${bg.length ? bg.map(r => `<div class="mi" data-focus="${r.hwnd}">${pic(ico(r.path), r.name)}<span>${esc(r.name)}</span></div>`).join('') : '<div class="mi"><span>No apps in the background</span></div>'}</div>` : ''}</div>`; }

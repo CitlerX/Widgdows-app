@@ -44,6 +44,7 @@ function createWin(d, n) {
     transparent: true, frame: false, skipTaskbar: true, resizable: false, movable: false, hasShadow: false, icon: ICON,
     webPreferences: { preload: path.join(__dirname, 'preload.js') }
   });
+  w.setMinimizable(false); // Win+D (show desktop) must not minimise the widgets
   w.loadFile('index.html', { query: { d: String(d.id), n: String(n), p: d.id === screen.getPrimaryDisplay().id ? '1' : '0' } });
   w.webContents.on('did-finish-load', () => setEditFor(w, editing));
   wins.set(d.id, w);
@@ -52,13 +53,14 @@ function createWin(d, n) {
     transparent: true, frame: false, skipTaskbar: true, resizable: false, movable: false, hasShadow: false, alwaysOnTop: true, focusable: false, icon: ICON,
     webPreferences: { preload: path.join(__dirname, 'preload.js') }
   });
-  t.setAlwaysOnTop(true, 'screen-saver'); // the dock layer stays in front of every app (re-asserted below)
+  t.setMinimizable(false); t.setAlwaysOnTop(true, 'screen-saver'); // the dock layer stays in front of every app (re-asserted below)
   t.loadFile('index.html', { query: { d: String(d.id), n: String(n), p: d.id === screen.getPrimaryDisplay().id ? '1' : '0', layer: 'top' } });
   t.webContents.on('did-finish-load', () => setEditFor(t, false));
   topWins.set(d.id, t);
 }
 setInterval(() => topWins.forEach(w => { if (!w.isDestroyed()) w.setAlwaysOnTop(true, 'screen-saver'); }), 3000); // Windows sometimes drops the top layer
-setInterval(() => [...wins.values(), ...topWins.values()].forEach(w => { if (!w.isDestroyed() && !w.isVisible()) w.showInactive(); }), 1000); // Win+D (show desktop) must not take the widgets away
+setInterval(() => [...wins.values(), ...topWins.values()].forEach(w => { // Win+D (show desktop) minimises windows: bring the widgets back
+  if (w.isDestroyed()) return; if (w.isMinimized()) w.restore(); if (!w.isVisible()) w.showInactive(); }), 1000);
 function syncWindows() { // called at start and when screens are connected, removed or changed
   const ds = screen.getAllDisplays();
   for (const [id, w] of wins) if (!ds.find(d => d.id === id)) { w.destroy(); wins.delete(id); const t = topWins.get(id); if (t) t.destroy(); topWins.delete(id); }
@@ -142,7 +144,7 @@ function syncNotch() {
   if (!notchWin || notchWin.isDestroyed()) {
     notchWin = new BrowserWindow({ ...notchBounds(), transparent: true, frame: false, alwaysOnTop: true, skipTaskbar: true, focusable: false, resizable: false, movable: false, hasShadow: false, show: false, icon: ICON,
       webPreferences: { preload: path.join(__dirname, 'preload.js') } });
-    notchWin.setAlwaysOnTop(true, 'screen-saver');
+    notchWin.setMinimizable(false); notchWin.setAlwaysOnTop(true, 'screen-saver');
     notchWin.setIgnoreMouseEvents(true, { forward: true });
     notchWin.loadFile('notch.html');
     notchWin.once('ready-to-show', () => notchWin.showInactive());
