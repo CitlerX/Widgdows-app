@@ -530,7 +530,7 @@ function pStyle(b) {
   };
 }
 
-const LAYOUT_NAMES = { crimson: 'wel.crimson', bento: 'wel.bento', island: 'wel.island', min: 'wel.min', full: 'wel.full' };
+const LAYOUT_NAMES = { crimson: 'wel.crimson', focus: 'wel.focus', dash: 'wel.dash', music: 'wel.music', zen: 'wel.zen', neon: 'wel.neon', bento: 'wel.bento', island: 'wel.island', min: 'wel.min', full: 'wel.full' };
 const UPL = () => UP.map((u, i) => ({ ...u, i })).filter(u => u.layout);
 function pPresets(b) {
   const one = sel.length === 1, cur = () => L.find(x => x.id === sel[0]);
@@ -568,7 +568,7 @@ function pPresets(b) {
   b.onclick = async e => {
     const ud = e.target.closest('[data-ud]'); if (ud) { UP.splice(+ud.dataset.ud, 1); api.setPresets(UP); return pPresets(b); }
     const lud = e.target.closest('[data-lud]'); if (lud) { UP.splice(+lud.dataset.lud, 1); api.setPresets(UP); return pPresets(b); }
-    const ls = e.target.closest('[data-ls]'); if (ls) { if (['bento', 'island', 'full', 'crimson'].includes(ls.dataset.ls)) replaceTaskbar(); L = STARTERS[ls.dataset.ls](); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); return; }
+    const ls = e.target.closest('[data-ls]'); if (ls) { if (['bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'zen', 'neon'].includes(ls.dataset.ls)) replaceTaskbar(); L = STARTERS[ls.dataset.ls](); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); return; }
     const lu = e.target.closest('[data-lu]'); if (lu) { const u = UP[+lu.dataset.lu]; if (u) { L = reID(structuredClone(u.layout)); render(); save(); } return; }
     if (e.target.closest('#pslay')) { const nm = $('#plname').value.trim() || t('p.layout'); UP.push({ name: nm, layout: structuredClone(L) }); api.setPresets(UP); return pPresets(b); }
     const c = e.target.closest('.pvc');
@@ -668,6 +668,18 @@ const STARTERS = {
   bento: () => bento(),
   crimson: () => crimson()
 };
+// More ready-made layouts (centered on any screen)
+function pack(parts, style) { // parts: [type, dx, dy, w, h, options?] relative to the screen center
+  const cx = SW / 2, cy = SH / 2, ws = parts.map(([ty, dx, dy, w, h, o]) => { const x = mk(ty, 0, 0); x.w = w; x.h = h; x.x = snap(cx + dx); x.y = snap(cy + dy); if (style) x.s = { ...x.s, ...style }; if (o) Object.assign(x.o, o); return x; });
+  const dk = mk('dock', 0, 0); dk.h = 72; dk.w = 900; dk.x = snap((SW - 900) / 2); dk.y = snap(SH - 72 - 8); dk.s = { ...dk.s, ...(style || {}), r: 22 };
+  return norm([...ws, dk, isl0()]);
+}
+const NEON = { bg: '#05010f', a: 0.78, blur: 0, r: 16, bw: 2, bc: '#00f0ff', c: '#d6fbff' }, PAPER = { bg: '#f4efe6', a: 0.95, blur: 0, r: 6, c: '#2a2622' }, SOFT = { bg: '#101820', a: 0.5, blur: 24, r: 28, c: '#eef4ff' }, SUN = { grad: true, bg: '#ff7a59', bg2: '#a83279', ga: 135, a: 0.92, r: 26, blur: 0, c: '#ffffff' };
+STARTERS.focus = () => pack([['clock', -300, -220, 600, 260], ['weather', -300, 60, 290, 150], ['date', 10, 60, 290, 150], ['greeting', -300, 230, 600, 120]], SOFT);
+STARTERS.dash = () => pack([['cpu', -520, -260, 240, 200], ['ram', -260, -260, 240, 200], ['disk', 0, -260, 240, 200], ['battery', 260, -260, 260, 200], ['calendar', -520, -40, 300, 300], ['weekbar', -200, -40, 420, 140], ['uptime', -200, 120, 200, 140], ['volume', 20, 120, 200, 140], ['dayprogress', 240, -40, 280, 140], ['yearprogress', 240, 120, 280, 140]], { bg: '#10141c', a: 0.7, blur: 14, r: 18, c: '#e8f0ff' });
+STARTERS.music = () => pack([['vinyl', -520, -250, 440, 440], ['player', -50, -250, 560, 190], ['lyrics', -50, -40, 560, 230], ['media', -520, 210, 440, 120], ['clock', -50, 220, 560, 120]], SUN);
+STARTERS.zen = () => pack([['moon', -480, -240, 260, 260], ['clock', -190, -240, 480, 260], ['yeardots', -480, 40, 480, 280], ['weeknum', 20, 40, 240, 130], ['dayprogress', 20, 190, 240, 130], ['text', 280, 40, 240, 280, { text: 'Slow down.' }]], PAPER);
+STARTERS.neon = () => pack([['clock', -520, -250, 520, 220], ['analog', 30, -250, 260, 260], ['binary', -520, 10, 340, 200], ['cpu', -160, 30, 240, 180], ['ram', 100, 30, 240, 180], ['count', -520, 240, 340, 130], ['worldclock', -160, 240, 240, 130], ['date', 100, 240, 240, 130]], NEON);
 function toast(msg) { const e = $('#toast'); e.textContent = msg; e.style.display = 'block'; setTimeout(() => { e.style.display = 'none'; }, 9000); }
 function showWelcome() {
   const el = $('#welcome'); el.style.display = 'flex';
@@ -675,7 +687,7 @@ function showWelcome() {
     <div class="pg">${[['crimson', 'wel.crimson'], ['bento', 'wel.bento'], ['island', 'wel.island'], ['min', 'wel.min'], ['full', 'wel.full'], ['skip', 'wel.skip']].map(([k, l]) => `<button class="${k === 'skip' ? 'g' : ''}" data-w="${k}">${t(l)}</button>`).join('')}</div></div>`;
   el.onclick = e => {
     const x = e.target.closest('button'); if (!x) return;
-    L = x.dataset.w === 'skip' ? [] : STARTERS[x.dataset.w](); if (['bento', 'island', 'full', 'crimson'].includes(x.dataset.w)) replaceTaskbar(); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); el.style.display = 'none'; toast(t('wel.tip'));
+    L = x.dataset.w === 'skip' ? [] : STARTERS[x.dataset.w](); if (['bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'zen', 'neon'].includes(x.dataset.w)) replaceTaskbar(); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); el.style.display = 'none'; toast(t('wel.tip'));
   };
 }
 
@@ -722,6 +734,8 @@ Promise.all([api.load(Q.d), api.locales(), api.presets()]).then(([d, locs, up]) 
   if (d.taskbar) T = { ...T, ...d.taskbar };
   const first = APP && !d.widgets && Q.p === '1';
   L = d.widgets ? mine(norm(d.widgets)) : [];
+  if (APP) { document.body.insertAdjacentHTML('afterbegin', '<div id="wbar"><i class="tl r" title="Close"></i><i class="tl y" title="Minimize"></i><i class="tl g" title="Maximize"></i><span class="tt">Widgdows</span></div>');
+    $('#wbar').addEventListener('click', e => { const c = e.target.closest('.tl'); if (c) api.winCtl(c.classList.contains('r') ? 'close' : c.classList.contains('y') ? 'min' : 'max'); }); }
   if (APP) startApp();
   applyLang(); render(); setInterval(fill, 250); const pollDisk = () => api.disk().then(d => { S.disk = d; S.diskAt = Date.now(); }).catch(() => {}); pollDisk(); setInterval(pollDisk, 60000);
   if (first) showWelcome();

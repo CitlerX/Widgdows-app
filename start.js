@@ -1,7 +1,7 @@
 /* Widgdows start menu: wide, frosted glass, app folders like on a phone, list view, search and quick buttons. */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-let D = null, LOC = {}, LANG = 'en', Qs = '', view = 'grid', sure = '', sureT = 0, shown = [];
+let lookInit = false, D = null, LOC = {}, LANG = 'en', Qs = '', view = 'grid', sure = '', sureT = 0, shown = [];
 const ICON = {};
 const t = k => (LOC[LANG] || {})[k] ?? (LOC.en || {})[k] ?? k;
 function resolveLang(pref, langs) {
@@ -56,6 +56,9 @@ async function load() {
   if (th) { r.setProperty('--bg', th.bg); r.setProperty('--c', th.c); r.setProperty('--ac', th.accent); }
   r.setProperty('--sw', screen.width + 'px'); r.setProperty('--sh', screen.height + 'px'); r.setProperty('--sx', -(screenX - (screen.availLeft || 0)) + 'px'); r.setProperty('--sy', -(screenY - (screen.availTop || 0)) + 'px');
   if (api.glass) api.glass().then(u => { if (u) r.setProperty('--wp', `url("${u}")`); });
+  const K = d.look || {}; r.setProperty('--op', (K.op ?? 50) / 100); r.setProperty('--rad', (K.r ?? 22) + 'px');
+  if (!lookInit) { lookInit = true; view = K.view || 'grid'; }
+  document.querySelector('.bot').style.display = K.power === false ? 'none' : '';
   closeFolder(); render(); $('#q').focus();
 }
 $('#q').addEventListener('input', e => { Qs = e.target.value.trim(); closeFolder(); render(); });

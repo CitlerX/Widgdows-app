@@ -140,13 +140,14 @@ function startStats() {
 /* ===== The app itself: one normal window, which is the editor. The overlay only shows widgets. ===== */
 function createApp() {
   const p = screen.getPrimaryDisplay();
-  appWin = new BrowserWindow({ width: 1280, height: 800, minWidth: 900, minHeight: 600, title: 'Widgdows', icon: ICON, backgroundColor: '#0c0e13',
+  appWin = new BrowserWindow({ width: 1280, height: 800, minWidth: 900, minHeight: 600, title: 'Widgdows', icon: ICON, backgroundColor: '#0c0e13', frame: false, // own title bar with traffic-light buttons
     autoHideMenuBar: true, show: false, webPreferences: { preload: path.join(__dirname, 'preload.js') } });
   appWin.setMenuBarVisibility(false);
   appWin.loadFile('index.html', { query: { mode: 'app', d: String(p.id), n: '1', p: '1' } });
   appWin.once('ready-to-show', () => { if (!startHidden) appWin.show(); });
   appWin.on('close', e => { if (!quitting) { e.preventDefault(); appWin.hide(); } }); // closing the window keeps the widgets running
 }
+ipcMain.on('win-ctl', (e, a) => { const w = BrowserWindow.fromWebContents(e.sender); if (!w || w.isDestroyed()) return; if (a === 'close') w.close(); else if (a === 'min') w.minimize(); else if (a === 'max') (w.isMaximized() ? w.unmaximize() : w.maximize()); });
 function openApp() {
   if (!appWin || appWin.isDestroyed()) createApp();
   if (appWin.isMinimized()) appWin.restore();
@@ -180,9 +181,10 @@ function syncNotch() {
 
 /* ===== Start menu (Windows key) ===== */
 const startCfg = () => ({ winKey: true, groups: [], ...(settingsOf().start || {}) });
-const SW_W = 640, SW_H = 430;
+const clampN = (v, a, b, d) => Math.min(b, Math.max(a, Number.isFinite(+v) && v !== '' && v != null ? +v : d));
+const startLook = () => { const s = startCfg(); return { w: clampN(s.w, 480, 1100, 640), h: clampN(s.h, 320, 800, 430), align: ['left', 'center', 'right'].includes(s.align) ? s.align : 'center', view: s.view === 'list' ? 'list' : 'grid', power: s.power !== false, op: clampN(s.op, 10, 95, 50), r: clampN(s.r, 0, 40, 22), gap: clampN(s.gap, 0, 300, 100) }; };
 function createStart() {
-  startWin = new BrowserWindow({ width: SW_W, height: SW_H, show: false, frame: false, transparent: true, resizable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false, icon: ICON,
+  startWin = new BrowserWindow({ width: startLook().w, height: startLook().h, show: false, frame: false, transparent: true, resizable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false, icon: ICON,
     webPreferences: { preload: path.join(__dirname, 'preload.js') } });
   startWin.setAlwaysOnTop(true, 'pop-up-menu');
   startWin.loadFile('start.html');
@@ -194,7 +196,8 @@ function toggleStart() {
   if (Date.now() - lastStartHide < 250) return; // the Windows key just closed it (via blur)
   if (!startWin || startWin.isDestroyed()) createStart();
   const d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).bounds;
-  startWin.setBounds({ x: Math.round(d.x + (d.width - SW_W) / 2), y: Math.round(d.y + d.height - SW_H - 100), width: SW_W, height: SW_H });
+  const L = startLook(), wd = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+  startWin.setBounds({ x: Math.round(L.align === 'left' ? wd.x + 12 : L.align === 'right' ? wd.x + wd.width - L.w - 12 : d.x + (d.width - L.w) / 2), y: Math.round(d.y + d.height - L.h - L.gap), width: L.w, height: L.h });
   startWin.webContents.send('start-open'); startWin.show(); startWin.focus();
 }
 function syncWinKey() { // helper script that listens for the Windows key on its own
@@ -280,7 +283,7 @@ app.whenReady().then(() => {
     { label: 'Quit', click: () => app.quit() }
   ]));
   globalShortcut.register('Control+Alt+E', openApp);
-  const toggleDock = () => { dockShown = !dockShown; topWins.forEach(w => { if (w.isDestroyed()) return; if (dockShown) w.showInactive(); else w.hide(); }); all('dock-toggle', !dockShown); logLine('dock ' + (dockShown ? 'shown' : 'hidden')); };
+  const toggleDock = () => { dockShown = !dockShown; topWins.forEach(w => { if (w.isDestroyed()) return; w.setOpacity(dockShown ? 1 : 0); w.setIgnoreMouseEvents(!dockShown, { forward: true }); if (dockShown) w.showInactive(); else w.hide(); }); all('dock-toggle', !dockShown); logLine('dock ' + (dockShown ? 'shown' : 'hidden')); };
   for (const k of ['Control+Alt+T', 'Control+Alt+D']) logLine('shortcut ' + k + ' ' + (globalShortcut.register(k, toggleDock) ? 'registered' : 'FAILED (taken by another app)')); // show/hide the dock layer
   globalShortcut.register('Control+Alt+Space', toggleStart); // fallback if the Windows key can't be caught
 });
@@ -497,7 +500,7 @@ ipcMain.handle('gallery-publish', async (_, { widget, meta }) => { // sent as an
 });
 ipcMain.handle('start-data', async () => {
   const apps = await scanApps(), s = startCfg(), st = settingsOf();
-  return { apps, groups: s.groups && s.groups.length ? s.groups : defaultGroups(apps), winKey: s.winKey !== false, theme: st.theme || null, settings: st, sys: await sysInfo() };
+  return { apps, look: startLook(), groups: s.groups && s.groups.length ? s.groups : defaultGroups(apps), winKey: s.winKey !== false, theme: st.theme || null, settings: st, sys: await sysInfo() };
 });
 ipcMain.on('start-launch', (_, it) => { hideStart(); launchItem(it); });
 ipcMain.on('start-hide', () => hideStart());

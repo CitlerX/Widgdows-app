@@ -374,5 +374,21 @@
  "gr.afternoon": "Good afternoon",
  "gr.evening": "Good evening",
  "gr.night": "Good night",
- "tb.desk": "Attach widgets to the desktop (stay under apps, survive Win+D)"
+ "tb.desk": "Attach widgets to the desktop (stay under apps, survive Win+D)",
+ "sm.showpower": "Show the quick buttons and power menu",
+ "sm.width": "Width",
+ "sm.height": "Height",
+ "sm.gap": "Distance from the bottom",
+ "sm.op": "Glass opacity",
+ "sm.round": "Corner radius",
+ "sm.align": "Position",
+ "sm.al.center": "Center",
+ "sm.al.left": "Left",
+ "sm.al.right": "Right",
+ "sm.view": "Open as",
+ "wel.focus": "Focus (calm clock + weather)",
+ "wel.dash": "Dashboard (system meters)",
+ "wel.music": "Music (vinyl + lyrics)",
+ "wel.zen": "Zen (moon + year in dots)",
+ "wel.neon": "Neon (cyan glow)"
 }

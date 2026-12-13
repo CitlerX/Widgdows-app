@@ -368,5 +368,21 @@
  "gr.afternoon": "God eftermiddag",
  "gr.evening": "Godaften",
  "gr.night": "Godnat",
- "tb.desk": "Fastgør widgets til skrivebordet (under apps, overlever Win+D)"
+ "tb.desk": "Fastgør widgets til skrivebordet (under apps, overlever Win+D)",
+ "sm.showpower": "Vis hurtigknapper og power-menu",
+ "sm.width": "Bredde",
+ "sm.height": "Højde",
+ "sm.gap": "Afstand fra bunden",
+ "sm.op": "Glas-gennemsigtighed",
+ "sm.round": "Hjørne-radius",
+ "sm.align": "Placering",
+ "sm.al.center": "Midten",
+ "sm.al.left": "Venstre",
+ "sm.al.right": "Højre",
+ "sm.view": "Åbn som",
+ "wel.focus": "Fokus (rolig ur + vejr)",
+ "wel.dash": "Dashboard (systemmålere)",
+ "wel.music": "Musik (vinyl + sangtekster)",
+ "wel.zen": "Zen (måne + året i prikker)",
+ "wel.neon": "Neon (cyan glød)"
 }

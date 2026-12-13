@@ -253,6 +253,14 @@ PANELS.start = b => {
   const own = SET.start && SET.start.groups && SET.start.groups.length ? SET.start.groups : null, groups = own || SD.groups;
   b.innerHTML = `<b>${t('tab.start')}</b><p class="mut">${t('sm.note')}</p>
     <label><input type="checkbox" data-sw="winKey" style="width:auto" ${(SET.start || {}).winKey !== false ? 'checked' : ''}> ${t('sm.winkey')}</label>
+    <label><input type="checkbox" data-sw="power" style="width:auto" ${(SET.start || {}).power !== false ? 'checked' : ''}> ${t('sm.showpower')}</label>
+    <label>${t('sm.width')}: <b>${(SET.start || {}).w || 640}</b></label><input type="range" data-sn="w" min="480" max="1100" step="10" value="${(SET.start || {}).w || 640}">
+    <label>${t('sm.height')}: <b>${(SET.start || {}).h || 430}</b></label><input type="range" data-sn="h" min="320" max="800" step="10" value="${(SET.start || {}).h || 430}">
+    <label>${t('sm.gap')}: <b>${(SET.start || {}).gap ?? 100}</b></label><input type="range" data-sn="gap" min="0" max="300" step="5" value="${(SET.start || {}).gap ?? 100}">
+    <label>${t('sm.op')}: <b>${(SET.start || {}).op ?? 50}</b></label><input type="range" data-sn="op" min="10" max="95" step="1" value="${(SET.start || {}).op ?? 50}">
+    <label>${t('sm.round')}: <b>${(SET.start || {}).r ?? 22}</b></label><input type="range" data-sn="r" min="0" max="40" step="1" value="${(SET.start || {}).r ?? 22}">
+    <label>${t('sm.align')}</label><select data-ss="align">${['center', 'left', 'right'].map(v => `<option value="${v}"${((SET.start || {}).align || 'center') === v ? ' selected' : ''}>${t('sm.al.' + v)}</option>`).join('')}</select>
+    <label>${t('sm.view')}</label><select data-ss="view">${['grid', 'list'].map(v => `<option value="${v}"${((SET.start || {}).view || 'grid') === v ? ' selected' : ''}>${t('sm.' + v)}</option>`).join('')}</select>
     ${groups.map((g, gi) => `<div class="card"><div class="row"><input data-gn="${gi}" value="${esc(g.key === 'pinned' ? t('sm.pinned') : g.name)}" ${g.key === 'pinned' ? 'readonly' : ''}><button class="r" data-gd="${gi}">${GI('close')}</button></div>
       <div>${g.apps.map((a, ai) => `<span class="chip2">${esc(a.name)} <i data-ar="${gi}:${ai}">${GI('close')}</i></span>`).join('')}</div>
       <input list="apps-dl" data-ga="${gi}" placeholder="${t('sm.pick')}"></div>`).join('')}
@@ -260,7 +268,7 @@ PANELS.start = b => {
     <div class="row"><input id="sgn" placeholder="${t('sm.gname')}"><button id="sgadd">${t('sm.addgroup')}</button></div>
     <button class="g" id="sreset" style="margin-top:8px">${t('sm.reset')}</button>`;
   const edit = fn => { const g = (own || SD.groups).map(x => ({ ...x, apps: [...x.apps] })); fn(g); stSave(g); PANELS.start(b); };
-  b.oninput = e => { const x = e.target; if (x.dataset.sw) { SET.start = { ...(SET.start || {}), winKey: x.checked }; api.setSettings({ start: SET.start }); } };
+  b.oninput = e => { const x = e.target; if (x.dataset.sw) { SET.start = { ...(SET.start || {}), [x.dataset.sw]: x.checked }; api.setSettings({ start: SET.start }); } else if (x.dataset.sn) { SET.start = { ...(SET.start || {}), [x.dataset.sn]: +x.value }; if (x.previousElementSibling && x.previousElementSibling.querySelector('b')) x.previousElementSibling.querySelector('b').textContent = x.value; api.setSettings({ start: SET.start }); } else if (x.dataset.ss) { SET.start = { ...(SET.start || {}), [x.dataset.ss]: x.value }; api.setSettings({ start: SET.start }); } };
   b.onchange = e => {
     const x = e.target;
     if (x.dataset.gn !== undefined && !x.readOnly) edit(g => { g[+x.dataset.gn].name = x.value.trim() || g[+x.dataset.gn].name; });

@@ -81,7 +81,7 @@ button.g{background:#2b323f}button.r{background:#a8323a}button:disabled{opacity:
 details{background:#1a1f28;border-radius:10px;padding:8px 10px;margin:6px 0}summary{cursor:pointer;font-weight:600}
 details .row code{background:#0e1117;padding:4px 6px;border-radius:6px}
 /* ===== App window: editor with a preview of the screen ===== */
-body.app,body.app.edit{display:grid;grid-template-columns:1fr 380px;grid-template-rows:54px 1fr;background:#0c0e13;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif}
+body.app,body.app.edit{padding-top:30px;display:grid;grid-template-columns:1fr 380px;grid-template-rows:54px 1fr;background:#0c0e13;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif}
 body.app #bar{grid-column:1/3;grid-row:1;position:static;transform:none;border-radius:0;box-shadow:none;display:flex;border-bottom:1px solid #1d222c;padding:8px 16px;background:#12151b;width:auto}
 body.app #bar .ttl{font-size:16px;margin-right:6px}
 body.app #done{display:none}
@@ -146,6 +146,11 @@ body.nodock .w.dk{display:none}
 .wk{flex-direction:row;gap:calc(3cqw);justify-content:space-around}.wk i{font-style:normal;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;border-radius:12px;font-size:calc(11cqmin*var(--fs));font-weight:600;min-width:11%}.wk u{text-decoration:none;opacity:.5;font-size:.7em}.wk .td{background:#fff;color:#111}.wk .td u{opacity:.7}
 .bn{flex-direction:row;gap:calc(4cqw)}.bn div{display:flex;flex-direction:column;gap:calc(2.5cqh)}.bn i{width:calc(8cqmin);height:calc(8cqmin);border-radius:50%;background:rgba(255,255,255,.14)}.bn i.on{background:currentColor}
 .yd{flex-direction:row;flex-wrap:wrap;gap:calc(1.2cqmin);align-content:center;justify-content:center;padding:calc(5cqmin)}.yd i{width:calc(2.6cqmin);height:calc(2.6cqmin);border-radius:50%;background:rgba(255,255,255,.14)}.yd i.on{background:currentColor;opacity:.8}.yd i.td{background:#fff;box-shadow:0 0 6px #fff}
+#wbar{position:fixed;top:0;left:0;right:0;height:30px;display:flex;align-items:center;gap:8px;padding:0 13px;background:#0b0d12;border-bottom:1px solid #1d222c;-webkit-app-region:drag;z-index:60;color:#8b93a1;font:12px "Segoe UI",system-ui,sans-serif}
+#wbar .tl{width:13px;height:13px;border-radius:50%;-webkit-app-region:no-drag;cursor:default;display:flex;align-items:center;justify-content:center;font-size:10px;line-height:1;color:rgba(0,0,0,.6);font-weight:700}
+#wbar .tl.r{background:#ff5f57}#wbar .tl.y{background:#febc2e}#wbar .tl.g{background:#28c840}
+#wbar .tl::after{content:'';opacity:0}#wbar:hover .tl.r::after{content:'\00d7';opacity:1}#wbar:hover .tl.y::after{content:'\2212';opacity:1}#wbar:hover .tl.g::after{content:'+';opacity:1}
+#wbar .tt{flex:1;text-align:center;margin-right:55px;pointer-events:none}
 </style></head><body>
 <div id="bar"><img src="assets/icon.png" width="26" height="26" alt="Widgdows"><b class="ttl">Widgdows</b><select id="scr" style="display:none"></select><select id="addType"></select>
 <button id="add" data-i18n="app.add"></button><button id="done" data-i18n="app.done"></button>

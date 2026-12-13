@@ -6,7 +6,7 @@
 :root{--bg:#1c2029;--c:#f2f3f5;--ac:#7fb2ff;--wp:none}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;overflow:hidden;background:transparent;font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:var(--c);user-select:none}
-#menu{position:absolute;inset:8px;border-radius:22px;overflow:hidden;isolation:isolate;background:rgba(40,40,46,.5);box-shadow:0 20px 70px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.14);
+#menu{position:absolute;inset:8px;border-radius:var(--rad,22px);overflow:hidden;isolation:isolate;background:rgba(40,40,46,var(--op,.5));box-shadow:0 20px 70px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.14);
   display:grid;grid-template-rows:auto auto 1fr auto;padding:12px 14px 8px;gap:10px;animation:pop .18s ease-out}
 #menu::before{content:'';position:absolute;inset:-40px;z-index:-1;background:linear-gradient(rgba(24,28,36,.45),rgba(24,28,36,.45)),var(--wp) no-repeat;
   background-size:100% 100%,var(--sw) var(--sh);background-position:0 0,calc(var(--sx) + 40px) calc(var(--sy) + 40px);filter:blur(30px) saturate(1.5)}
