@@ -505,7 +505,7 @@ function pStyle(b) {
   };
 }
 
-const LAYOUT_NAMES = { bento: 'wel.bento', island: 'wel.island', min: 'wel.min', full: 'wel.full' };
+const LAYOUT_NAMES = { crimson: 'wel.crimson', bento: 'wel.bento', island: 'wel.island', min: 'wel.min', full: 'wel.full' };
 const UPL = () => UP.map((u, i) => ({ ...u, i })).filter(u => u.layout);
 function pPresets(b) {
   const one = sel.length === 1, cur = () => L.find(x => x.id === sel[0]);
@@ -543,7 +543,7 @@ function pPresets(b) {
   b.onclick = async e => {
     const ud = e.target.closest('[data-ud]'); if (ud) { UP.splice(+ud.dataset.ud, 1); api.setPresets(UP); return pPresets(b); }
     const lud = e.target.closest('[data-lud]'); if (lud) { UP.splice(+lud.dataset.lud, 1); api.setPresets(UP); return pPresets(b); }
-    const ls = e.target.closest('[data-ls]'); if (ls) { if (['bento', 'island', 'full'].includes(ls.dataset.ls)) replaceTaskbar(); L = STARTERS[ls.dataset.ls](); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); return; }
+    const ls = e.target.closest('[data-ls]'); if (ls) { if (['bento', 'island', 'full', 'crimson'].includes(ls.dataset.ls)) replaceTaskbar(); L = STARTERS[ls.dataset.ls](); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); return; }
     const lu = e.target.closest('[data-lu]'); if (lu) { const u = UP[+lu.dataset.lu]; if (u) { L = reID(structuredClone(u.layout)); render(); save(); } return; }
     if (e.target.closest('#pslay')) { const nm = $('#plname').value.trim() || t('p.layout'); UP.push({ name: nm, layout: structuredClone(L) }); api.setPresets(UP); return pPresets(b); }
     const c = e.target.closest('.pvc');
@@ -629,20 +629,27 @@ function bento() { // the mosaic layout: glass tiles on a grid, scaled to your s
     P(mk('count', 0, 0), 1162, 0, 240, 64, { r: Math.round(18 * k) }), dk
   ];
 }
+const CRIMSON = [{"type":"vinyl","x":428,"y":286,"w":436,"h":436,"o":{},"top":false,"s":{"bg":"#7a1219","a":0.96,"r":39,"blur":0,"c":"#ffffff","fs":1,"shape":"rect","rot":0,"grad":true,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"","fontFile":"","theme":true,"glass":false}},{"type":"image","x":883,"y":286,"w":208,"h":208,"o":{"src":"sample:red","fit":"cover","filter":"","caption":"","folder":"","every":10},"top":false,"s":{"bg":"#c9ced6","a":0.22,"r":39,"blur":0,"c":"#ffffff","fs":1,"shape":"rect","rot":0,"grad":true,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"","fontFile":"","theme":true,"glass":true}},{"type":"clock","x":1111,"y":286,"w":436,"h":208,"o":{},"top":false,"s":{"bg":"#c9ced6","a":0.22,"r":39,"blur":0,"c":"#ffffff","fs":1,"shape":"rect","rot":0,"grad":true,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"","fontFile":"","theme":true,"glass":false}},{"type":"image","x":1566,"y":286,"w":208,"h":208,"o":{"src":"sample:night","fit":"cover","filter":"","caption":"","folder":"","every":10},"top":false,"s":{"bg":"#c9ced6","a":0.22,"r":39,"blur":0,"c":"#ffffff","fs":1,"shape":"rect","rot":0,"grad":true,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"","fontFile":"","theme":true,"glass":true}},{"type":"analog","x":1797,"y":286,"w":436,"h":436,"o":{"date":true},"top":false,"s":{"bg":"#c9ced6","a":0.22,"r":39,"blur":0,"c":"#ffffff","fs":1,"shape":"rect","rot":0,"grad":true,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"","fontFile":"","theme":true,"glass":false}},{"type":"custom","x":883,"y":514,"w":436,"h":208,"o":{"html":"<style>.b{display:flex;align-items:center;gap:7cqh;width:100%;height:100%;padding:0 9cqh}.r{width:64cqh;height:64cqh;flex:none}.t{display:flex;flex-direction:column;gap:2cqh;flex:1;text-align:left;min-width:0}\n.t small{font-size:8cqh;letter-spacing:.1em;color:var(--ac,#35e07a);font-weight:700}.t b{font-size:24cqh;line-height:1}.t span{font-size:9cqh;opacity:.7}.t .bar{width:100%}</style>\n<div class=\"b\"><div class=\"r\">{{ring:bat}}</div><div class=\"t\"><small>BATTERY</small><b>{{bat}}%</b><span>{{batstate}}</span>{{bar:bat}}</div></div>","label":"","date":""},"top":false,"s":{"bg":"#c9ced6","a":0.22,"r":39,"blur":0,"c":"#ffffff","fs":1,"shape":"rect","rot":0,"grad":true,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"","fontFile":"","theme":true,"glass":false}},{"type":"image","x":1339,"y":514,"w":436,"h":208,"o":{"src":"sample:landscape","fit":"cover","filter":"","caption":"","folder":"","every":10},"top":false,"s":{"bg":"#c9ced6","a":0.22,"r":39,"blur":0,"c":"#ffffff","fs":1,"shape":"rect","rot":0,"grad":true,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"","fontFile":"","theme":true,"glass":true}},{"type":"media","x":428,"y":741,"w":208,"h":208,"o":{},"top":false,"s":{"bg":"#8e1b22","a":0.95,"r":39,"blur":0,"c":"#ffffff","fs":1,"shape":"rect","rot":0,"grad":true,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"","fontFile":"","theme":true,"glass":false}},{"type":"image","x":656,"y":741,"w":208,"h":208,"o":{"src":"sample:poster2","fit":"cover","filter":"","caption":"","folder":"","every":10},"top":false,"s":{"bg":"#c9ced6","a":0.22,"r":39,"blur":0,"c":"#ffffff","fs":1,"shape":"rect","rot":0,"grad":true,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"","fontFile":"","theme":true,"glass":true}},{"type":"apps","x":428,"y":969,"w":436,"h":208,"o":{"items":[]},"top":false,"s":{"bg":"#c9ced6","a":0.22,"r":39,"blur":0,"c":"#ffffff","fs":1,"shape":"rect","rot":0,"grad":true,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"","fontFile":"","theme":true,"glass":false}},{"type":"image","x":1729,"y":754,"w":273,"h":436,"o":{"src":"sample:marble","fit":"cover","filter":"","caption":"","folder":"","every":10},"top":false,"s":{"bg":"#c9ced6","a":0.22,"r":39,"blur":0,"c":"#ffffff","fs":1,"shape":"rect","rot":0,"grad":true,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"","fontFile":"","theme":true,"glass":true}},{"type":"image","x":2024,"y":741,"w":208,"h":208,"o":{"src":"sample:poster","fit":"cover","filter":"","caption":"","folder":"","every":10},"top":false,"s":{"bg":"#c9ced6","a":0.22,"r":39,"blur":0,"c":"#ffffff","fs":1,"shape":"rect","rot":0,"grad":true,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"","fontFile":"","theme":true,"glass":true}},{"type":"image","x":2024,"y":982,"w":208,"h":208,"o":{"src":"sample:vinyl","fit":"cover","filter":"","caption":"","folder":"","every":10},"top":false,"s":{"bg":"#c9ced6","a":0.22,"r":39,"blur":0,"c":"#ffffff","fs":1,"shape":"rect","rot":0,"grad":true,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"","fontFile":"","theme":true,"glass":true}},{"type":"count","x":1320,"y":750,"w":390,"h":104,"o":{"label":"days until New Year","date":"2027-01-01"},"top":false,"s":{"bg":"#c9ced6","a":0.22,"r":29,"blur":0,"c":"#ffffff","fs":1,"shape":"rect","rot":0,"grad":true,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"","fontFile":"","theme":true,"glass":false}},{"type":"dock","x":830,"y":1350,"w":900,"h":72,"o":{"auto":true,"items":[{"k":"start"},{"k":"app","name":"File Explorer","path":"C:\\Windows\\explorer.exe"},{"k":"running"},{"k":"sep"},{"k":"lang"},{"k":"art"},{"k":"battery"},{"k":"cpu"},{"k":"ram"},{"k":"bell"},{"k":"more"},{"k":"sep"},{"k":"recycle"}]},"top":true,"s":{"bg":"#3a3f4a","a":0.62,"r":22,"blur":0,"c":"#ffffff","fs":1,"shape":"rect","rot":0,"grad":true,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"","fontFile":"","theme":true,"glass":false}}]; // saved from the author's desktop: red mosaic with vinyl, clock, tiles and dock
+function crimson() { // the saved layout, re-centered on whatever screen this is
+  const k = structuredClone(CRIMSON), dx = Math.round(SW / 2 - 1330), dy = Math.round(SH / 2 - 738);
+  k.forEach(w => { w.id = uid(); if (w.type === 'dock') { w.y = snap(SH - w.h - 8); w.x = snap((SW - w.w) / 2); } else { w.x += dx; w.y += dy; } });
+  return norm(k);
+}
 const STARTERS = {
   min: () => [at(mk('clock', 0, 0), 100, 120)],
   island: () => [isl0(), at(mk('dock', 0, 0), snap((SW - 560) / 2), snap(SH - 110)), at(mk('clock', 0, 0), 100, 120), at(WIDGET_PRESETS.sys(), 100, 300)],
   full: () => [...DEFAULT(), isl0()],
-  bento: () => bento()
+  bento: () => bento(),
+  crimson: () => crimson()
 };
 function toast(msg) { const e = $('#toast'); e.textContent = msg; e.style.display = 'block'; setTimeout(() => { e.style.display = 'none'; }, 9000); }
 function showWelcome() {
   const el = $('#welcome'); el.style.display = 'flex';
   el.innerHTML = `<div class="wc"><img src="assets/icon.png" width="64" height="64" alt=""><h2>${t('wel.title')}</h2><p class="mut">${t('wel.sub')}</p>
-    <div class="pg">${[['bento', 'wel.bento'], ['island', 'wel.island'], ['min', 'wel.min'], ['full', 'wel.full'], ['skip', 'wel.skip']].map(([k, l]) => `<button class="${k === 'skip' ? 'g' : ''}" data-w="${k}">${t(l)}</button>`).join('')}</div></div>`;
+    <div class="pg">${[['crimson', 'wel.crimson'], ['bento', 'wel.bento'], ['island', 'wel.island'], ['min', 'wel.min'], ['full', 'wel.full'], ['skip', 'wel.skip']].map(([k, l]) => `<button class="${k === 'skip' ? 'g' : ''}" data-w="${k}">${t(l)}</button>`).join('')}</div></div>`;
   el.onclick = e => {
     const x = e.target.closest('button'); if (!x) return;
-    L = x.dataset.w === 'skip' ? [] : STARTERS[x.dataset.w](); if (['bento', 'island', 'full'].includes(x.dataset.w)) replaceTaskbar(); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); el.style.display = 'none'; toast(t('wel.tip'));
+    L = x.dataset.w === 'skip' ? [] : STARTERS[x.dataset.w](); if (['bento', 'island', 'full', 'crimson'].includes(x.dataset.w)) replaceTaskbar(); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); el.style.display = 'none'; toast(t('wel.tip'));
   };
 }
 
