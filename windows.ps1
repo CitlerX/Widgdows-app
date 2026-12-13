@@ -66,7 +66,7 @@ namespace W2 {
       RC b = mi.rcMonitor;
       string info = "class=" + c + " window=" + r.L + "," + r.T + "," + r.R + "," + r.B + " screen=" + b.L + "," + b.T + "," + b.R + "," + b.B + " pid=" + pid;
       if (c == "WorkerW" || c == "Progman" || c == "Shell_TrayWnd") return "shell " + info;
-      bool full = r.L <= b.L && r.T <= b.T && r.R >= b.R && r.B >= b.B;
+      bool full = r.L <= b.L && r.T <= b.T && r.R >= b.R && r.B >= b.B && !IsZoomed(h); // a maximised window also covers the screen (its invisible frame sticks out), but it is not fullscreen
       return (full ? "fs " : "window ") + info;
     }
   }
