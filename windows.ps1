@@ -42,12 +42,25 @@ while ($true) {
   try {
     $list = @(Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -and $_.Id -ne $SelfPid -and $skip -notcontains $_.ProcessName } | ForEach-Object {
       $p = ''; try { $p = $_.Path } catch {}
-      [pscustomobject]@{ hwnd = [int64]$_.MainWindowHandle; name = $_.ProcessName; title = $_.MainWindowTitle; path = $p; vis = ([bool][W.WV]::IsWindowVisible($_.MainWindowHandle)) -and -not [W.WV]::IsIconic($_.MainWindowHandle) }
+      [pscustomobject]@{ hwnd = [int64]$_.MainWindowHandle; name = $_.ProcessName; title = $_.MainWindowTitle; path = $p; vis = ([bool][W.WV]::IsWindowVisible($_.MainWindowHandle)) }
     })
     $fs = $false; $info = ''
     try { $info = [W2.FS]::Check(); $fs = $info.StartsWith('fs ') } catch { $info = 'check failed: ' + $_ }
     if ($info -ne $lastInfo) { Log ('foreground: ' + $info + ' => fullscreen=' + $fs); $lastInfo = $info }
     $list += [pscustomobject]@{ hwnd = 0; name = '__fs__'; title = ''; path = ''; vis = $false; fs = $fs }
+    # background apps with no window on screen (Wallpaper Engine, tray programs): listed in the ▲ list
+    $seen = @{}; foreach ($x in $list) { if (-not $x.vis) { $seen[$x.name] = 1 } }
+    $skipBg = @('Widgdows', 'powershell', 'pwsh', 'conhost', 'WmiPrvSE', 'RuntimeBroker', 'dllhost', 'svchost')
+    $bg = @()
+    foreach ($pr in (Get-Process)) {
+      if ($pr.Id -eq $SelfPid -or $seen.ContainsKey($pr.ProcessName) -or $skipBg -contains $pr.ProcessName -or $skip -contains $pr.ProcessName) { continue }
+      $bp = ''; try { $bp = $pr.Path } catch {}
+      if (-not $bp -or $bp -notmatch 'Program Files|AppData|Users\\') { continue }
+      $bg += [pscustomobject]@{ hwnd = 0; name = $pr.ProcessName; title = ''; path = $bp; vis = $false; bg = $true }
+      $seen[$pr.ProcessName] = 1
+      if ($bg.Count -ge 40) { break }
+    }
+    $list += $bg
     ConvertTo-Json -InputObject $list -Compress
   } catch { '[]' }
   [Console]::Out.Flush()
