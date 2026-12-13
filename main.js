@@ -142,7 +142,7 @@ app.on('window-all-closed', () => {});
 /* ===== Notch (its own window on top of everything, hides itself) ===== */
 const NOTCH_DEF = { on: true, mode: 'autohide', w: 200, h: 34, ew: 400, eh: 112, x: 0, flush: false, player: true,
   compact: [{ k: 'media' }, { k: 'clock' }], nook: [{ k: 'media' }, { k: 'week' }, { k: 'status', list: ['battery', 'network', 'cpu'] }], tray: [] };
-const DEF_SET = { lang: 'da', fmt: 'language' }; // Danish by default (change it in the Language tab)
+const DEF_SET = { lang: 'en', fmt: 'language' }; // English by default (change it in the Language tab)
 const settingsOf = () => ({ ...DEF_SET, ...(readCfg().settings || {}) });
 const notchCfg = () => ({ ...NOTCH_DEF, ...(settingsOf().notch || {}) });
 function notchBounds() {
