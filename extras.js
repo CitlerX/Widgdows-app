@@ -168,7 +168,7 @@ api.on('edit', v => { if (v) DIAG = null; });
 PANELS.help = b => {
   if (!DIAG) { b.innerHTML = '<p class="mut">…</p>'; b.oninput = b.onclick = null; getDiag(() => { const n = $('#tb'); if (tab === 'help' && n) PANELS.help(n); }); return; }
   b.innerHTML = `<p class="mut">Widgdows ${esc(DIAG.version)} · Windows ${DIAG.win11 ? '11' : '10'} · ${esc(LANG)} / ${esc(SYS.locale || '')}</p>` + HELP.map(h =>
-    `<details${h.k === 'start' ? ' open' : ''}><summary>${h.ok ? (DIAG[h.ok] ? '✅ ' : '⚠️ ') : ''}${t('h.' + h.k + '.t')}${h.ok ? ` <span class="mut">(${t(DIAG[h.ok] ? 'h.ok' : 'h.no')})</span>` : ''}</summary>
+    `<details${h.k === 'start' ? ' open' : ''}><summary>${h.ok ? (DIAG[h.ok] ? GI('tick') + ' ' : GI('warn') + ' ') : ''}${t('h.' + h.k + '.t')}${h.ok ? ` <span class="mut">(${t(DIAG[h.ok] ? 'h.ok' : 'h.no')})</span>` : ''}</summary>
       <p class="mut" style="white-space:pre-line">${t('h.' + h.k + '.d')}</p>
       ${(h.cmds || []).map(c => `<div class="row"><code style="flex:1">${esc(c)}</code><button class="g" data-copy="${esc(c)}">${t('h.copy')}</button></div>`).join('')}
       ${h.btn ? `<button class="g" data-btn="${h.btn}">${t('h.' + h.btn)}</button>` : ''}</details>`).join('');
@@ -208,7 +208,7 @@ let nsT = 0;
 const nGet = () => ({ ...NOTCH_DEF, ...(SET.notch || {}) });
 function nSet(patch) { const v = { ...nGet(), ...patch }; SET.notch = v; clearTimeout(nsT); nsT = setTimeout(() => api.setSettings({ notch: v }), 120); }
 const nNew = k => k === 'text' ? { k, text: t('def.text') } : k === 'count' ? { k, label: t('def.count'), date: (new Date().getFullYear() + 1) + '-01-01' } : k === 'timer' ? { k, min: 25 } : k === 'status' ? { k, list: ['battery', 'network'] } : { k };
-const nItem = (it, n, key) => `<div class="row"><span style="flex:1">${t('i.' + it.k)}</span><button class="g" data-nm="${key}:${n}:-1">↑</button><button class="g" data-nm="${key}:${n}:1">↓</button><button class="r" data-nr="${key}:${n}">✕</button></div>`
+const nItem = (it, n, key) => `<div class="row"><span style="flex:1">${t('i.' + it.k)}</span><button class="g" data-nm="${key}:${n}:-1">${GI('arrowup')}</button><button class="g" data-nm="${key}:${n}:1">${GI('arrowdown')}</button><button class="r" data-nr="${key}:${n}">${GI('close')}</button></div>`
   + (it.k === 'text' ? `<input data-nf="${key}:${n}:text" value="${esc(it.text)}">` : '')
   + (it.k === 'count' ? `<input data-nf="${key}:${n}:label" value="${esc(it.label)}"><input type="date" data-nf="${key}:${n}:date" value="${esc(it.date)}">` : '')
   + (it.k === 'timer' ? `<input type="number" min="1" max="999" data-nf="${key}:${n}:min" value="${it.min || 25}">` : '')
@@ -226,7 +226,7 @@ PANELS.notch = b => {
     <b style="display:block;margin-top:14px">${t('n.compact')}</b>${list('compact', N_COMPACT)}
     <b style="display:block;margin-top:14px">${t('n.nook')}</b>${list('nook', N_NOOK)}
     <b style="display:block;margin-top:14px">${t('n.tray')}</b>
-    ${(n.tray || []).map((it, i) => `<div class="row"><span style="flex:1">${esc(it.name)}</span><button class="r" data-nt="${i}">✕</button></div>`).join('')}
+    ${(n.tray || []).map((it, i) => `<div class="row"><span style="flex:1">${esc(it.name)}</span><button class="r" data-nt="${i}">${GI('close')}</button></div>`).join('')}
     <button class="g" id="ntadd" style="margin-top:6px">${t('d.addapp')}</button>`;
   b.oninput = e => {
     const x = e.target;
@@ -253,8 +253,8 @@ PANELS.start = b => {
   const own = SET.start && SET.start.groups && SET.start.groups.length ? SET.start.groups : null, groups = own || SD.groups;
   b.innerHTML = `<b>${t('tab.start')}</b><p class="mut">${t('sm.note')}</p>
     <label><input type="checkbox" data-sw="winKey" style="width:auto" ${(SET.start || {}).winKey !== false ? 'checked' : ''}> ${t('sm.winkey')}</label>
-    ${groups.map((g, gi) => `<div class="card"><div class="row"><input data-gn="${gi}" value="${esc(g.key === 'pinned' ? t('sm.pinned') : g.name)}" ${g.key === 'pinned' ? 'readonly' : ''}><button class="r" data-gd="${gi}">✕</button></div>
-      <div>${g.apps.map((a, ai) => `<span class="chip2">${esc(a.name)} <i data-ar="${gi}:${ai}">✕</i></span>`).join('')}</div>
+    ${groups.map((g, gi) => `<div class="card"><div class="row"><input data-gn="${gi}" value="${esc(g.key === 'pinned' ? t('sm.pinned') : g.name)}" ${g.key === 'pinned' ? 'readonly' : ''}><button class="r" data-gd="${gi}">${GI('close')}</button></div>
+      <div>${g.apps.map((a, ai) => `<span class="chip2">${esc(a.name)} <i data-ar="${gi}:${ai}">${GI('close')}</i></span>`).join('')}</div>
       <input list="apps-dl" data-ga="${gi}" placeholder="${t('sm.pick')}"></div>`).join('')}
     <datalist id="apps-dl">${SD.apps.map(a => `<option value="${esc(a.name)}">`).join('')}</datalist>
     <div class="row"><input id="sgn" placeholder="${t('sm.gname')}"><button id="sgadd">${t('sm.addgroup')}</button></div>

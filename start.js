@@ -36,7 +36,7 @@ function render() {
     body.innerHTML = shown.length ? `<div class="list res">${shown.map((a, i) => `<div class="row${i === 0 ? ' sel' : ''}" ${attrs(a)}>${icon(a)}<span>${esc(a.name)}</span></div>`).join('')}</div>` : `<div class="none">${t('sm.none')}</div>`;
   } else {
     shown = [];
-    $('#hdr').innerHTML = `<b>${t(view === 'grid' ? 'sm.pinned' : 'sm.all')}</b><span class="ho"><button class="vb" data-view="${view === 'grid' ? 'list' : 'grid'}">${view === 'grid' ? '☰ ' + t('sm.list') : '▦ ' + t('sm.grid')}</button><span title="Theme">◐</span><span title="Edit">✎</span><span>⋯</span></span>`;
+    $('#hdr').innerHTML = `<b>${t(view === 'grid' ? 'sm.pinned' : 'sm.all')}</b><span class="ho"><button class="vb" data-view="${view === 'grid' ? 'list' : 'grid'}">${view === 'grid' ? GI('list') + ' ' + t('sm.list') : GI('grid') + ' ' + t('sm.grid')}</button><span title="Theme">${GI('theme')}</span><span title="Edit">${GI('edit')}</span><span>${GI('more')}</span></span>`;
     body.innerHTML = view === 'grid' ? `<div class="folds">${D.groups.map(folder).join('')}</div>`
       : `<div class="list">${D.apps.map(a => `<div class="row" ${attrs(a)}>${icon(a)}<span>${esc(a.name)}</span></div>`).join('')}</div>`;
   }

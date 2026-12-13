@@ -35,14 +35,14 @@ function cell(i, key, compact) {
   switch (i.k) {
     case 'media': return (compact ? playing : m.title) ? `<span class="ic"><i class="eq${playing ? ' on' : ''}"><u></u><u></u><u></u></i><span class="tx"><b>${esc(m.title)}</b>${m.artist ? `<small>${esc(m.artist)}</small>` : ''}</span></span>` : '';
     case 'clock': return `<span class="ic"><b>${hm(d).join(':')}</b></span>`;
-    case 'battery': return S.bat ? `<span class="ic"><b>${Math.round(S.bat.level * 100)}%</b>${S.bat.charging ? '<small>⚡</small>' : ''}</span>` : '';
+    case 'battery': return S.bat ? `<span class="ic"><b>${Math.round(S.bat.level * 100)}%</b>${S.bat.charging ? `<small>${GI('bolt')}</small>` : ''}</span>` : '';
     case 'cpu': return `<span class="ic"><small>CPU</small><b>${S.cpu}%</b></span>`;
     case 'ram': return `<span class="ic"><small>RAM</small><b>${S.ram}%</b></span>`;
     case 'network': return `<span class="ic"><i class="dot${S.online ? ' on' : ''}"></i><small>${t(S.online ? 'nt.online' : 'nt.offline')}</small></span>`;
     case 'uptime': return `<span class="ic"><small>${t('i.uptime')}</small><b>${Math.floor(S.up / 3600)}h ${Math.floor(S.up % 3600 / 60)}m</b></span>`;
     case 'text': return `<span class="ic"><b>${esc(i.text)}</b></span>`;
     case 'count': return `<span class="ic"><b>${i.date ? Math.max(0, Math.ceil((new Date(i.date) - d) / 864e5)) : 0}</b><small>${esc(i.label)}</small></span>`;
-    case 'timer': { const s = tmr(key, i); return `<span class="ic" data-a="timer:${key}" style="cursor:pointer"><b>${mmss(s.left)}</b><small>${s.run ? '⏸' : '▶'}</small></span>`; }
+    case 'timer': { const s = tmr(key, i); return `<span class="ic" data-a="timer:${key}" style="cursor:pointer"><b>${mmss(s.left)}</b><small>${s.run ? GI('pause') : GI('play')}</small></span>`; }
     default: return '';
   }
 }
@@ -57,8 +57,8 @@ function weekHtml() {
 function section(s, n) {
   const m = S.media || {}, playing = !!(m.title && m.playing);
   switch (s.k) {
-    case 'media': return `<div class="sec media"><div class="art" style="${S.art ? `background-image:url(${S.art})` : ''}">${S.art ? '' : '♪'}</div><div class="mt"><b>${esc(m.title || t('w.stopped'))}</b><span>${esc(m.artist || '')}</span>${m.dur ? (() => { const pos = Math.min(m.dur, (m.pos || 0) + (playing && m.at ? (Date.now() - m.at) / 1000 : 0)), f = x => Math.floor(x / 60) + ':' + String(Math.round(x) % 60).padStart(2, '0'); return `<div class="pgb"><small>${f(pos)}</small><i><u style="width:${pos / m.dur * 100}%"></u></i><small>${f(m.dur)}</small></div>`; })() : ''}
-      <div class="ctl"><button data-a="prev">⏮</button><button data-a="pp">${playing ? '⏸' : '▶'}</button><button data-a="next">⏭</button></div></div></div>`;
+    case 'media': return `<div class="sec media"><div class="art" style="${S.art ? `background-image:url(${S.art})` : ''}">${S.art ? '' : GI('note')}</div><div class="mt"><b>${esc(m.title || t('w.stopped'))}</b><span>${esc(m.artist || '')}</span>${m.dur ? (() => { const pos = Math.min(m.dur, (m.pos || 0) + (playing && m.at ? (Date.now() - m.at) / 1000 : 0)), f = x => Math.floor(x / 60) + ':' + String(Math.round(x) % 60).padStart(2, '0'); return `<div class="pgb"><small>${f(pos)}</small><i><u style="width:${pos / m.dur * 100}%"></u></i><small>${f(m.dur)}</small></div>`; })() : ''}
+      <div class="ctl"><button data-a="prev">${GI('prev')}</button><button data-a="pp">${playing ? GI('pause') : GI('play')}</button><button data-a="next">${GI('next')}</button></div></div></div>`;
     case 'week': return weekHtml();
     case 'status': return `<div class="sec st">${(s.list || []).map(k => `<div class="chip">${cell({ k }, 'x', false)}</div>`).join('')}</div>`;
     case 'text': return `<div class="sec txt"><b>${esc(s.text)}</b></div>`;
@@ -66,7 +66,7 @@ function section(s, n) {
     default: return '';
   }
 }
-const trayHtml = () => `<div class="sec tray">${(CFG.tray || []).map((it, n) => `<div class="tile" data-a="run:${n}" title="${esc(it.path)}">${it.icon ? `<img src="${it.icon}" alt="">` : `<span class="ph">${esc((it.name || '?')[0])}</span>`}<span>${esc(it.name)}</span><i class="x" data-a="rm:${n}">✕</i></div>`).join('')}<div class="drop">${t('nt.drop')}</div></div>`;
+const trayHtml = () => `<div class="sec tray">${(CFG.tray || []).map((it, n) => `<div class="tile" data-a="run:${n}" title="${esc(it.path)}">${it.icon ? `<img src="${it.icon}" alt="">` : `<span class="ph">${esc((it.name || '?')[0])}</span>`}<span>${esc(it.name)}</span><i class="x" data-a="rm:${n}">${GI('close')}</i></div>`).join('')}<div class="drop">${t('nt.drop')}</div></div>`;
 function compactHtml() { const h = (CFG.compact || []).map((i, n) => cell(i, 'c' + n, true)).filter(Boolean).join('<i class="dv"></i>'); return h ? `<div class="cvi">${h}</div>` : ''; }
 function fitCompact() { // the closed notch gets as wide as its content needs (up to 460 px)
   const i = $('#cv .cvi'), w = i ? Math.min(460, Math.max(CFG.w, i.offsetWidth + 44)) : CFG.w;
@@ -76,14 +76,14 @@ const IC = { shuf: '<path d="M3 7h3l9 10h6M3 17h3l3-3.5M15 7h6M18 4l3 3-3 3M18 1
 const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
 function playerHtml() { // the compact player card, like the reference picture
   const m = S.media || {}, playing = !!(m.title && m.playing), dur = m.dur || 0, pos = Math.min(dur, (m.pos || 0) + (playing && m.at ? (Date.now() - m.at) / 1000 : 0)), f = x => Math.floor(x / 60) + ':' + String(Math.round(x) % 60).padStart(2, '0');
-  return `<div class="pc"><div class="pr"><div class="pa" style="${S.art ? `background-image:url(${S.art})` : ''}">${S.art ? '' : '♪'}</div><div class="pm2"><b>${esc(m.title || t('w.stopped'))}</b><span>${esc(m.artist || '')}</span></div><i class="eq${playing ? ' on' : ''}"><u></u><u></u><u></u><u></u></i></div>
+  return `<div class="pc"><div class="pr"><div class="pa" style="${S.art ? `background-image:url(${S.art})` : ''}">${S.art ? '' : GI('note')}</div><div class="pm2"><b>${esc(m.title || t('w.stopped'))}</b><span>${esc(m.artist || '')}</span></div><i class="eq${playing ? ' on' : ''}"><u></u><u></u><u></u><u></u></i></div>
   <div class="pgb"><small>${f(pos)}</small><i><u style="width:${dur ? pos / dur * 100 : 0}%"></u></i><small>${f(dur)}</small></div>
   <div class="pk"><button>${svg('shuf')}</button><button data-a="prev">${svg('prev')}</button><button class="mn" data-a="pp">${svg(playing ? 'pause' : 'play')}</button><button data-a="next">${svg('next')}</button><button>${svg('star')}</button></div></div>`;
 }
 function openHtml() {
   if (CFG.player) return playerHtml();
   const tabs = ['home', 'tray'].map(k => `<button class="tb${tab === k ? ' on' : ''}" data-a="tab:${k}">${t('nt.' + k)}</button>`).join('');
-  return `<div class="hd"><div class="tabs">${tabs}</div><button class="gear" data-a="gear">⚙</button></div><div class="bd">${tab === 'home' ? (CFG.nook || []).map(section).filter(Boolean).join('') : trayHtml()}</div>`;
+  return `<div class="hd"><div class="tabs">${tabs}</div><button class="gear" data-a="gear">${GI('gear')}</button></div><div class="bd">${tab === 'home' ? (CFG.nook || []).map(section).filter(Boolean).join('') : trayHtml()}</div>`;
 }
 function draw(force) {
   const c = compactHtml(), o = st === 'open' ? openHtml() : null;

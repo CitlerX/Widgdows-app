@@ -22,6 +22,7 @@
       "preload.js",
       "renderer.js",
       "extras.js",
+      "icons.js",
       "index.html",
       "notch.html",
       "notch.js",

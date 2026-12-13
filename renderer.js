@@ -71,14 +71,14 @@ function tpl(o) {
   const d = new Date(), z = n => String(n).padStart(2, '0'), m = S.media || {};
   const D = { time: timeStr(d), hour: hm(d)[0], min: hm(d)[1], sec: z(d.getSeconds()), ampm: h12() ? (d.getHours() < 12 ? 'AM' : 'PM') : '',
     date: d.toLocaleDateString(loc(), { day: 'numeric', month: 'long' }), weekday: d.toLocaleDateString(loc(), { weekday: 'long' }),
-    cpu: S.cpu, ram: S.ram, bat: S.bat ? Math.round(S.bat.level * 100) : 0, batstate: S.bat ? t(S.bat.charging ? 'w.charging' : 'w.onbat') : t('w.nobat'), charging: S.bat && S.bat.charging ? '⚡' : '',
+    cpu: S.cpu, ram: S.ram, bat: S.bat ? Math.round(S.bat.level * 100) : 0, batstate: S.bat ? t(S.bat.charging ? 'w.charging' : 'w.onbat') : t('w.nobat'), charging: S.bat && S.bat.charging ? GI('bolt') : '',
     title: esc(m.title), artist: esc(m.artist), label: esc(o.label), days: o.date ? Math.max(0, Math.ceil((new Date(o.date) - d) / 864e5)) : 0 };
   return String(o.html).replace(/\{\{(\w+)(?::(\w+))?\}\}/g, (_, a, b) =>
     a === 'ring' ? ringSvg(D[b] ?? 0, D[b] ?? 0) : a === 'bar' ? `<i class="bar"><u style="width:${D[b] ?? 0}%"></u></i>` : (D[a] ?? ''));
 }
 
 /* ===== Widget types: add new ones here ===== */
-const VOL_ICON = m => m ? `<svg viewBox="0 0 24 24" width="60%" height="60%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6"/></svg>` : `<svg viewBox="0 0 24 24" width="60%" height="60%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>`;
+const VOL_ICON = m => GI(m ? 'mute' : 'vol', '60%');
 const big = (v, sz = 40) => `<b style="font-size:calc(${sz}cqmin*var(--fs))">${v}</b>`;
 const meter = (label, v) => `<div class="in"><small>${label}</small>${big(v + '%', 30)}<i class="bar"><u style="width:${v}%"></u></i></div>`;
 const MINI = ['start', 'running', 'sep', 'clock', 'art', 'battery', 'cpu', 'ram', 'recycle'];
@@ -164,7 +164,7 @@ const TYPES = {
           case 'app': { const r = runAll.get((i.target || i.path).toLowerCase());
             return `<div class="it" data-di="${n}" ${r ? `data-focus="${r.hwnd}"` : `data-launch="${esc(i.path)}"`} title="${esc(i.name)}">${pic(i.icon || ico(i.path), i.name)}${r ? '<i class="dot"></i>' : ''}</div>`; }
           case 'more': { const bg = (S.wins || []).filter(r => r.vis === false);
-            return `<div class="it" data-act="more" title="Background apps"><div class="ph sg">▲</div>${moreOpen ? `<div class="mpop">${bg.length ? bg.map(r => `<div class="mi" ${r.hwnd ? `data-focus="${r.hwnd}"` : `data-launch="${esc(r.path)}"`}>${pic(ico(r.path), r.name)}<span>${esc(r.name)}</span></div>`).join('') : '<div class="mi"><span>No apps in the background</span></div>'}</div>` : ''}</div>`; }
+            return `<div class="it" data-act="more" title="Background apps"><div class="ph sg">${GI('up')}</div>${moreOpen ? `<div class="mpop">${bg.length ? bg.map(r => `<div class="mi" ${r.hwnd ? `data-focus="${r.hwnd}"` : `data-launch="${esc(r.path)}"`}>${pic(ico(r.path), r.name)}<span>${esc(r.name)}</span></div>`).join('') : '<div class="mi"><span>No apps in the background</span></div>'}</div>` : ''}</div>`; }
           case 'running': return [...run].filter(([k]) => !pinned.has(k)).map(([, r]) => `<div class="it" data-focus="${r.hwnd}" title="${esc(r.title)}">${pic(ico(r.path), r.name)}<i class="dot"></i></div>`).join('');
           case 'start': return `<div class="it" data-act="start" title="Start"><div class="ph sg">${GRID_SVG}</div></div>`;
           case 'vol': return S.volFlash > Date.now() && S.vol ? `<div class="it lng" title="Volume"><span class="lc">${VOL_ICON(S.vol.m)}</span><span>${S.vol.m ? '' : S.vol.v + '%'}</span></div>` : '';
@@ -176,7 +176,7 @@ const TYPES = {
           case 'battery': return S.bat ? ring(S.bat.level * 100, Math.round(S.bat.level * 100), 'var(--ac,#35e07a)') : '';
           case 'cpu': return ring(S.cpu, S.cpu, 'var(--ac,#7fb2ff)');
           case 'ram': return ring(S.ram, S.ram, 'var(--ac,#c79bff)');
-          case 'recycle': return `<div class="it" data-act="recycle" title="${t('w.recycle')}"><div class="ph">🗑️</div></div>`;
+          case 'recycle': return `<div class="it" data-act="recycle" title="${t('w.recycle')}"><div class="ph">${GI('trash')}</div></div>`;
           default: return '';
         }
       };
@@ -189,12 +189,12 @@ const TYPES = {
         switch (i.k) {
           case 'media': return playing || !o.hideIdle ? `<span class="ic"><i class="eq${playing ? ' on' : ''}"><u></u><u></u><u></u></i><span class="tx"><b>${esc(m.title || t('w.stopped'))}</b>${m.artist ? `<small>${esc(m.artist)}</small>` : ''}</span></span>` : '';
           case 'clock': return `<span class="ic"><b>${hm(d).join(':')}</b></span>`;
-          case 'battery': return S.bat ? `<span class="ic"><b>${Math.round(S.bat.level * 100)}%</b>${S.bat.charging ? '<small>⚡</small>' : ''}</span>` : '';
+          case 'battery': return S.bat ? `<span class="ic"><b>${Math.round(S.bat.level * 100)}%</b>${S.bat.charging ? `<small>${GI('bolt')}</small>` : ''}</span>` : '';
           case 'cpu': return `<span class="ic"><small>CPU</small><b>${S.cpu}%</b></span>`;
           case 'ram': return `<span class="ic"><small>RAM</small><b>${S.ram}%</b></span>`;
           case 'text': return `<span class="ic"><b>${esc(i.text)}</b></span>`;
           case 'count': return `<span class="ic"><b>${i.date ? Math.max(0, Math.ceil((new Date(i.date) - d) / 864e5)) : 0}</b><small>${esc(i.label)}</small></span>`;
-          case 'timer': { const key = w.id + ':' + n, s = tmr(key, i); return `<span class="ic tm" data-act="timer:${key}"><b>${mmss(s.left)}</b><small>${s.run ? '⏸' : '▶'}</small></span>`; }
+          case 'timer': { const key = w.id + ':' + n, s = tmr(key, i); return `<span class="ic tm" data-act="timer:${key}"><b>${mmss(s.left)}</b><small>${s.run ? GI('pause') : GI('play')}</small></span>`; }
           default: return '';
         }
       };
@@ -204,9 +204,9 @@ const TYPES = {
     return `<div class="vin${on ? ' spin' : ''}" data-act="media:playpause"><div class="rec"><div class="lab" style="${S.art ? `background-image:url(${S.art})` : ''}"></div></div><i class="arm"></i>
       <div class="vt"><b>${esc(m.title || t('w.stopped'))}</b><small>${esc(m.artist || '')}</small></div></div>`; } },
   player: { w: 360, h: 140, o: {}, html: () => { const m = S.media || {}, on = !!(m.title && m.playing), dur = m.dur || 0, pos = Math.min(dur, (m.pos || 0) + (on && m.at ? (Date.now() - m.at) / 1000 : 0));
-    return `<div class="pl"><div class="pa" style="${S.art ? `background-image:url(${S.art})` : ''}">${S.art ? '' : '♪'}</div><div class="pt"><b>${esc(m.title || t('w.stopped'))}</b><small>${esc(m.artist || '')}</small></div>
+    return `<div class="pl"><div class="pa" style="${S.art ? `background-image:url(${S.art})` : ''}">${S.art ? '' : GI('note')}</div><div class="pt"><b>${esc(m.title || t('w.stopped'))}</b><small>${esc(m.artist || '')}</small></div>
       <div class="pb"><small>${mmss2(pos)}</small><i class="bar"><u style="width:${dur ? pos / dur * 100 : 0}%"></u></i><small>${mmss2(dur)}</small></div>
-      <div class="pc"><span data-act="media:prev">⏮</span><span data-act="media:playpause">${on ? '⏸' : '▶'}</span><span data-act="media:next">⏭</span></div></div>`; } },
+      <div class="pc"><span data-act="media:prev">${GI('prev')}</span><span data-act="media:playpause">${on ? GI('pause') : GI('play')}</span><span data-act="media:next">${GI('next')}</span></div></div>`; } },
   apps: { w: 280, h: 130, o: { items: [] }, f: [['items', 'applist', 'f.apps']],
     html: o => o.items.length ? `<div class="al">${o.items.map(i => `<div class="ai" ${i.uwp ? `data-uwp="${esc(i.uwp)}"` : `data-launch="${esc(i.path)}"`} title="${esc(i.name)}">${i.icon ? `<img src="${i.icon}" alt="">` : `<span class="ph">${esc((i.name || '?')[0])}</span>`}<small>${esc(i.name)}</small></div>`).join('')}</div>` : `<div class="in"><small>${t('w.adddock')}</small></div>` },
   custom: { w: 240, h: 140, o: { html: DEFAULT_HTML, label: '', date: '' }, f: [['html', 'code', 'f.html'], ['label', 'text', 'f.label'], ['date', 'date', 'f.date']], html: o => tpl(o) }
@@ -393,7 +393,7 @@ function panel() {
 }
 const newIsl = k => k === 'text' ? { k, text: t('def.text') } : k === 'count' ? { k, label: t('def.count'), date: (new Date().getFullYear() + 1) + '-01-01' } : k === 'timer' ? { k, min: 25 } : { k };
 const islandHtml = w => `<label>${t('i.items')}</label>` + w.o.items.map((i, n) =>
-  `<div class="row"><span style="flex:1">${t('i.' + i.k)}</span><button class="g" data-mv="${n},-1">↑</button><button class="g" data-mv="${n},1">↓</button><button class="r" data-rm="${n}">✕</button></div>`
+  `<div class="row"><span style="flex:1">${t('i.' + i.k)}</span><button class="g" data-mv="${n},-1">${GI('arrowup')}</button><button class="g" data-mv="${n},1">${GI('arrowdown')}</button><button class="r" data-rm="${n}">${GI('close')}</button></div>`
   + (i.k === 'text' ? `<input data-ix="${n}" data-f="text" value="${esc(i.text)}">` : '')
   + (i.k === 'count' ? `<input data-ix="${n}" data-f="label" value="${esc(i.label)}"><input type="date" data-ix="${n}" data-f="date" value="${esc(i.date)}">` : '')
   + (i.k === 'timer' ? `<label>${t('i.min')}</label><input type="number" min="1" max="999" data-ix="${n}" data-f="min" value="${i.min || 25}">` : '')).join('')
@@ -401,7 +401,7 @@ const islandHtml = w => `<label>${t('i.items')}</label>` + w.o.items.map((i, n) 
      <label>${t('i.grow')}</label><input type="range" data-o="grow" min="0" max="100" value="${w.o.grow || 0}">
      <label><input type="checkbox" data-o="hideIdle" style="width:auto" ${w.o.hideIdle ? 'checked' : ''}> ${t('i.hide')}</label>`;
 const appListHtml = w => `<label>${t('f.apps')}</label>` + w.o.items.map((i, n) =>
-  `<div class="row"><span style="flex:1">${esc(i.name)}</span><button class="g" data-mv="${n},-1">↑</button><button class="g" data-mv="${n},1">↓</button><button class="r" data-rm="${n}">✕</button></div>`).join('')
+  `<div class="row"><span style="flex:1">${esc(i.name)}</span><button class="g" data-mv="${n},-1">${GI('arrowup')}</button><button class="g" data-mv="${n},1">${GI('arrowdown')}</button><button class="r" data-rm="${n}">${GI('close')}</button></div>`).join('')
   + `<div class="row" style="margin-top:6px"><button class="g" id="addapp">${t('d.addapp')}</button><button class="g" id="fillapps">${t('f.fillapps')}</button></div>`;
 async function fillApps(w, n = 4) { // take the first apps from the start menu's "Pinned" group, with real icons
   const d = await api.startData(), g = (d.groups[0] || { apps: [] }).apps.slice(0, n);
@@ -409,7 +409,7 @@ async function fillApps(w, n = 4) { // take the first apps from the start menu's
   cache[w.id] = null; fill(); save();
 }
 const appsHtml = w => `<label><input type="checkbox" data-o="auto" style="width:auto" ${w.o.auto !== false ? 'checked' : ''}> ${t('dock.auto')}</label><label>${t('d.items')}</label>` + w.o.items.map((i, n) =>
-  `<div class="row"><span style="flex:1">${esc(i.name || t('m.' + i.k))}</span><button class="g" data-mv="${n},-1">↑</button><button class="g" data-mv="${n},1">↓</button><button class="r" data-rm="${n}">✕</button></div>`).join('')
+  `<div class="row"><span style="flex:1">${esc(i.name || t('m.' + i.k))}</span><button class="g" data-mv="${n},-1">${GI('arrowup')}</button><button class="g" data-mv="${n},1">${GI('arrowdown')}</button><button class="r" data-rm="${n}">${GI('close')}</button></div>`).join('')
   + `<button class="g" id="addapp" style="margin-top:8px">${t('d.addapp')}</button><label>${t('d.addel')}</label>
      <div class="row"><select id="minisel">${MINI.map(k => `<option value="${k}">${t('m.' + k)}</option>`).join('')}</select><button id="addmini">${t('d.add')}</button></div>`;
 
@@ -489,11 +489,11 @@ function pPresets(b) {
     <div class="pvg">${Object.keys(LAYOUT_NAMES).map(k => `<div class="pvc" data-ls="${k}"><div class="pvb lay" data-lp="${k}"></div><span>${esc(t(LAYOUT_NAMES[k]))}</span></div>`).join('')}</div>
     <label>${t('p.layname')}</label><input id="plname">
     <div class="row" style="margin-top:8px"><button id="pslay">${t('p.savelay')}</button></div>
-    <div class="pvg">${UPL().map(u => `<div class="pvc" data-lu="${u.i}"><div class="pvb lay"><i>▤</i></div><span>${esc(u.name)}</span><i class="pvx" data-lud="${u.i}">✕</i></div>`).join('')}</div>
+    <div class="pvg">${UPL().map(u => `<div class="pvc" data-lu="${u.i}"><div class="pvb lay"><i>${GI('layout')}</i></div><span>${esc(u.name)}</span><i class="pvx" data-lud="${u.i}">${GI('close')}</i></div>`).join('')}</div>
     <b>${t('p.widgets')}</b><div class="pvg">${Object.keys(WIDGET_PRESETS).map(k => card(WIDGET_PRESETS[k], `data-pw="${k}"`, t('pw.' + k))).join('')}</div>
     <b style="display:block;margin-top:14px">${t('pv.types')}</b><div class="pvg">${Object.keys(TYPES).map(k => card(() => mk(k, 0, 0), `data-pt="${k}"`, t('t.' + k))).join('')}</div>
     <b style="display:block;margin-top:14px">${t('p.mine')}</b>
-    ${UP.some(x => x.widget) ? `<div class="pvg">${UP.map((u, n) => u.widget ? card(() => reID(structuredClone(u.widget)), `data-up="${n}"`, u.name, `<i class="pvx" data-ud="${n}">✕</i>`) : '').join('')}</div>` : `<p class="mut">${t('p.empty')}</p>`}
+    ${UP.some(x => x.widget) ? `<div class="pvg">${UP.map((u, n) => u.widget ? card(() => reID(structuredClone(u.widget)), `data-up="${n}"`, u.name, `<i class="pvx" data-ud="${n}">${GI('close')}</i>`) : '').join('')}</div>` : `<p class="mut">${t('p.empty')}</p>`}
     <label>${t('p.name')}</label><input id="pname">
     <div class="row" style="margin-top:8px"><button id="psave" ${one ? '' : 'disabled'}>${t('p.save')}</button></div>
     <div class="row"><button class="g" id="pimp">${t('p.import')}</button><button class="g" id="pexp" ${one ? '' : 'disabled'}>${t('p.export')}</button></div>
@@ -684,7 +684,7 @@ function drawGallery() {
   const el = $('#wg'), cats = ['all', 'featured', 'clocks', 'system', 'media', 'photos', 'other', 'mine'], q = wgQ.toLowerCase();
   clearGV();
   const items = galleryItems().filter(i => (wgCat === 'all' || i.cat === wgCat) && (!q || i.label.toLowerCase().includes(q)));
-  el.innerHTML = `<div class="wgh"><b>${t('wg.title')}</b><input id="wgq" placeholder="${t('wg.search')}" value="${esc(wgQ)}"><button class="g" id="wgx">✕</button></div>
+  el.innerHTML = `<div class="wgh"><b>${t('wg.title')}</b><input id="wgq" placeholder="${t('wg.search')}" value="${esc(wgQ)}"><button class="g" id="wgx">${GI('close')}</button></div>
     <div class="wgc">${cats.map(c => `<button class="${c === wgCat ? 'on' : ''}" data-cat="${c}">${t('wg.' + c)}</button>`).join('')}</div>
     <div class="wgg">${items.map((it, i) => { const w = it.make(); w.x = 0; w.y = 0; if (SET.match !== false) applyStyle(w); GV.push(w);
       return `<div class="wgi" data-i="${i}"><div class="wgb" data-gv="${w.id}"></div><span>${esc(it.label)}</span></div>`; }).join('') || `<p class="mut">${t('sm.none')}</p>`}</div>
@@ -720,7 +720,7 @@ async function startApp() {
   const cur = SCR.find(s => s.id === String(Q.d)) || SCR[0]; if (cur) { SW = cur.w; SH = cur.h; }
   fit(); addEventListener('resize', fit);
   const sc = $('#scr');
-  if (SCR.length > 1) { sc.style.display = ''; sc.innerHTML = SCR.map(s => `<option value="${s.id}"${s.id === String(Q.d) ? ' selected' : ''}>${t('scr')} ${s.n}${s.primary ? ' ★' : ''} (${s.w}×${s.h})</option>`).join(''); sc.onchange = () => switchScreen(sc.value); }
+  if (SCR.length > 1) { sc.style.display = ''; sc.innerHTML = SCR.map(s => `<option value="${s.id}"${s.id === String(Q.d) ? ' selected' : ''}>${t('scr')} ${s.n}${s.primary ? ' (main)' : ''} (${s.w}×${s.h})</option>`).join(''); sc.onchange = () => switchScreen(sc.value); }
   Promise.resolve(api.wallpaper(640)).then(u => { if (u && !WP) $('#screen').style.backgroundImage = `url(${u})`; }).catch(() => {});
 }
 async function switchScreen(id) {
