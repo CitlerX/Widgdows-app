@@ -600,7 +600,6 @@ function pTaskbar(b) {
     <label><input type="checkbox" data-t="hide" style="width:auto" ${T.hide ? 'checked' : ''}> ${t('tb.hide')}</label>
     <label><input type="checkbox" data-t="gone" style="width:auto" ${T.gone ? 'checked' : ''}> ${t('tb.gone')}</label>
     <label><input type="checkbox" data-t="front" style="width:auto" ${T.front ? 'checked' : ''}> ${t('tb.front')}</label>
-    <label><input type="checkbox" data-sdots="1" style="width:auto" ${SET.dots !== false ? 'checked' : ''}> ${t('tb.dots')}</label>
     <label>${t('tb.glass')}</label><select data-sglass="1">${['acrylic', 'mica', 'off'].map(v => `<option value="${v}"${(SET.glass || 'acrylic') === v ? ' selected' : ''}>${t('gl.' + v)}</option>`).join('')}</select>
     <label><input type="checkbox" data-sdesk="1" style="width:auto" ${SET.desk !== false ? 'checked' : ''}> ${t('tb.desk')}</label>
     <label><input type="checkbox" data-t="snap" style="width:auto" ${T.snap !== false ? 'checked' : ''}> ${t('tb.snap')}</label>
@@ -704,7 +703,8 @@ api.on('layout', d => { if (!APP && String(d.id) === String(Q.d)) { L = mine(nor
 api.on('stats', d => Object.assign(S, d));
 // Red / yellow / green buttons on every program window (drawn over the top-right corner, covering the Windows buttons)
 function drawDots() {
-  if (LAYER !== 'top' || APP) return;
+  return; // the red/yellow/green buttons now exist only in the editor's own title bar
+  if (LAYER !== 'top' || APP) return; // eslint-disable-line no-unreachable
   let host = document.getElementById('wdots'); if (!host) { host = document.createElement('div'); host.id = 'wdots'; document.body.appendChild(host); host.addEventListener('click', e => { const b = e.target.closest('[data-wc]'); if (b) api.wctl(+b.dataset.h, b.dataset.wc); }); }
   const on = SET.dots !== false && !S.fs && !dockHidden, z = S.z || [], ox = screenX, oy = screenY, W = 132, H = 32; let html = '';
   if (on) z.forEach((w, i) => {
