@@ -4,7 +4,7 @@ const { spawn, execFile } = require('child_process');
 
 let mediaAt = 0, winsAt = 0, tbReady = false, ghToken = null, lastWp = 0;
 const wins = new Map(); // display-id -> BrowserWindow (one overlay per screen)
-let deskProc = null, tray, binProc = null, volProc = null, mediaProc, winProc, tbProc, tbCfg = null, editing = false;
+let glassProc = null, deskProc = null, tray, binProc = null, volProc = null, mediaProc, winProc, tbProc, tbCfg = null, editing = false;
 let appWin = null, quitting = false;
 let startWin = null, notchWin = null, lastStartHide = 0, winkeyProc = null, winkeyOn = false, lastTitle = '', artBusy = false, appCache = null, appCacheAt = 0;
 let dockShown = true;
@@ -51,9 +51,16 @@ function deskSend(w, d, attach) {
   if (!deskProc || w.isDestroyed()) return;
   try { const hw = w.getNativeWindowHandle().readBigUInt64LE(0), r = screen.dipToScreenRect(null, d.bounds); deskProc.stdin.write(`${attach ? 'attach' : 'detach'} ${hw} ${r.x} ${r.y} ${r.width} ${r.height}\n`); } catch {}
 }
+function glassSync() { // glass backdrop + rounded corners on other windows (Windows 11)
+  if (process.platform !== 'win32') return;
+  const mf = path.join(app.getPath('userData'), 'glass.mode'), mode = ['off', 'mica', 'acrylic'].includes(settingsOf().glass) ? settingsOf().glass : 'acrylic';
+  try { if (!fs.existsSync(mf) || fs.readFileSync(mf, 'utf8').trim() !== mode) fs.writeFileSync(mf, mode); } catch {}
+  if (!glassProc) { glassProc = spawn('powershell', psArgs('glass.ps1', String(process.pid), mf), { stdio: 'ignore', windowsHide: true }); glassProc.on('exit', () => { glassProc = null; }); }
+}
 function deskSync() { // called every few seconds: (re)attach everything, or release it while editing
   if (process.platform !== 'win32') return;
   if (!deskProc) { deskProc = spawn('powershell', psArgs('desk.ps1'), { stdio: ['pipe', 'ignore', 'ignore'] }); deskProc.on('exit', () => { deskProc = null; }); deskProc.stdin.on('error', () => {}); }
+  glassSync();
   const on = deskOn();
   screen.getAllDisplays().forEach(d => { const w = wins.get(d.id); if (w) deskSend(w, d, on); });
 }
@@ -557,6 +564,7 @@ ipcMain.on('set-edit', (_, v) => setEdit(v));
 ipcMain.on('quit', () => app.quit());
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
+  if (glassProc) glassProc.kill(); if (deskProc) deskProc.kill(); if (volProc) volProc.kill(); if (binProc) binProc.kill();
   if (mediaProc) mediaProc.kill();
   if (winProc) winProc.kill();
   if (winkeyProc) winkeyProc.kill();

@@ -298,7 +298,7 @@
  "gl.screen": "Snapshot of my screen",
  "gl.file": "Picture…",
  "gl.all": "Glass on all widgets",
- "gl.off": "Glass off",
+ "gl.off": "Off",
  "sm.list": "List",
  "sm.grid": "Folders",
  "sm.explorer": "File Explorer",
@@ -390,5 +390,8 @@
  "wel.dash": "Dashboard (system meters)",
  "wel.music": "Music (vinyl + lyrics)",
  "wel.zen": "Zen (moon + year in dots)",
- "wel.neon": "Neon (cyan glow)"
+ "wel.neon": "Neon (cyan glow)",
+ "tb.glass": "Glass look for other windows (Windows 11)",
+ "gl.acrylic": "Liquid glass (acrylic)",
+ "gl.mica": "Mica"
 }

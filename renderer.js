@@ -600,6 +600,7 @@ function pTaskbar(b) {
     <label><input type="checkbox" data-t="hide" style="width:auto" ${T.hide ? 'checked' : ''}> ${t('tb.hide')}</label>
     <label><input type="checkbox" data-t="gone" style="width:auto" ${T.gone ? 'checked' : ''}> ${t('tb.gone')}</label>
     <label><input type="checkbox" data-t="front" style="width:auto" ${T.front ? 'checked' : ''}> ${t('tb.front')}</label>
+    <label>${t('tb.glass')}</label><select data-sglass="1">${['acrylic', 'mica', 'off'].map(v => `<option value="${v}"${(SET.glass || 'acrylic') === v ? ' selected' : ''}>${t('gl.' + v)}</option>`).join('')}</select>
     <label><input type="checkbox" data-sdesk="1" style="width:auto" ${SET.desk !== false ? 'checked' : ''}> ${t('tb.desk')}</label>
     <label><input type="checkbox" data-t="snap" style="width:auto" ${T.snap !== false ? 'checked' : ''}> ${t('tb.snap')}</label>
     <label><input type="checkbox" data-t="center" style="width:auto" ${T.center !== false ? 'checked' : ''}> ${t('tb.center')}</label>
@@ -616,7 +617,7 @@ function pTaskbar(b) {
     pTaskbar(b);
   };
   b.oninput = e => {
-    const x = e.target, k = x.dataset.t; if (x.dataset.sdesk) { SET.desk = x.checked; api.setSettings({ desk: x.checked }); return; } if (!k) return;
+    const x = e.target, k = x.dataset.t; if (x.dataset.sglass) { SET.glass = x.value; api.setSettings({ glass: x.value }); return; } if (x.dataset.sdesk) { SET.desk = x.checked; api.setSettings({ desk: x.checked }); return; } if (!k) return;
     if (k === 'center' || k === 'snap') { L.forEach(w => { if (w.type === 'dock') cache[w.id] = null; }); fill(); }
     if (k === 'front') { L.forEach(w => { if (w.type === 'dock') w.top = x.checked; }); render(); save(); }
     T[k] = x.type === 'checkbox' ? x.checked : x.type === 'range' ? +x.value : x.value;

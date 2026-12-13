@@ -298,7 +298,7 @@
  "gl.screen": "Øjebliksbillede af skærmen",
  "gl.file": "Billede…",
  "gl.all": "Glas på alle widgets",
- "gl.off": "Glas fra",
+ "gl.off": "Fra",
  "sm.list": "Liste",
  "sm.grid": "Mapper",
  "sm.explorer": "Stifinder",
@@ -384,5 +384,8 @@
  "wel.dash": "Dashboard (systemmålere)",
  "wel.music": "Musik (vinyl + sangtekster)",
  "wel.zen": "Zen (måne + året i prikker)",
- "wel.neon": "Neon (cyan glød)"
+ "wel.neon": "Neon (cyan glød)",
+ "tb.glass": "Glas-look på andre vinduer (Windows 11)",
+ "gl.acrylic": "Liquid glass (acrylic)",
+ "gl.mica": "Mica"
 }
