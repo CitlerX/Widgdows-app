@@ -7,6 +7,8 @@ const wins = new Map(); // display-id -> BrowserWindow (one overlay per screen)
 let glassProc = null, deskProc = null, tray, binProc = null, volProc = null, mediaProc, winProc, tbProc, tbCfg = null, editing = false;
 let appWin = null, quitting = false;
 let startWin = null, notchWin = null, lastStartHide = 0, winkeyProc = null, winkeyOn = false, lastTitle = '', artBusy = false, appCache = null, appCacheAt = 0;
+process.on('uncaughtException', e => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'debug.log'), new Date().toTimeString().slice(0, 8) + ' UNCAUGHT ' + (e && e.stack || e) + '\n'); } catch {} });
+process.on('unhandledRejection', e => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'debug.log'), new Date().toTimeString().slice(0, 8) + ' REJECTED ' + (e && e.stack || e) + '\n'); } catch {} });
 let dockShown = true;
 const logLine = m => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'debug.log'), new Date().toTimeString().slice(0, 8) + ' ' + m + '\n'); } catch {} };
 const topWins = new Map(); // overlay layer that sits on top of apps (e.g. the dock)
@@ -300,9 +302,19 @@ app.whenReady().then(() => {
 });
 
 /* ===== IPC ===== */
-ipcMain.handle('load', async (_, id) => { const c = readCfg(); return { widgets: (c.screens[id] || {}).widgets || null, taskbar: c.taskbar || null, settings: { ...DEF_SET, ...(c.settings || {}) }, sys: await sysInfo() }; });
+/* Display ids change when Windows restarts the graphics stack, so layouts are also remembered by the screen's size and position */
+const skey = id => { const d = screen.getAllDisplays().find(x => String(x.id) === String(id)); return d ? `${d.size.width}x${d.size.height}@${d.bounds.x},${d.bounds.y}` : ''; };
+function screenEntry(c, id) {
+  if (c.screens[id]) return c.screens[id];
+  const live = new Set(screen.getAllDisplays().map(d => String(d.id))), k = skey(id);
+  let hit = Object.entries(c.screens).filter(([i, v]) => !live.has(i) && v && v.key === k).sort((a, b) => (b[1].at || 0) - (a[1].at || 0))[0];
+  if (!hit && String(id) === String(screen.getPrimaryDisplay().id)) hit = Object.entries(c.screens).filter(([i, v]) => !live.has(i) && v && v.widgets && !v.key).sort((a, b) => b[1].widgets.length - a[1].widgets.length)[0]; // old files without keys: the fullest layout
+  if (!hit) return null;
+  c.screens[id] = { ...hit[1], key: k }; delete c.screens[hit[0]]; try { writeCfg(c); } catch {} return c.screens[id];
+}
+ipcMain.handle('load', async (_, id) => { const c = readCfg(); return { widgets: (screenEntry(c, id) || {}).widgets || null, taskbar: c.taskbar || null, settings: { ...DEF_SET, ...(c.settings || {}) }, sys: await sysInfo() }; });
 const toOverlay = (id, widgets) => [wins.get(Number(id)), topWins.get(Number(id))].forEach(w => { if (w && !w.isDestroyed()) w.webContents.send('layout', { id: String(id), widgets }); });
-ipcMain.handle('save', (_, id, widgets) => { const c = readCfg(); c.screens[id] = { widgets }; writeCfg(c); toOverlay(id, widgets); });
+ipcMain.handle('save', (_, id, widgets) => { const c = readCfg(); const key = skey(id); for (const [i, v] of Object.entries(c.screens)) if (i !== String(id) && v && key && v.key === key) delete c.screens[i]; c.screens[id] = { widgets, key, at: Date.now() }; writeCfg(c); toOverlay(id, widgets); });
 ipcMain.on('layout-live', (_, id, widgets) => toOverlay(id, widgets)); // instant update while you drag
 ipcMain.handle('screens', () => screen.getAllDisplays().map((d, i) => ({ id: String(d.id), n: i + 1, w: d.bounds.width, h: d.bounds.height, primary: d.id === screen.getPrimaryDisplay().id })));
 ipcMain.handle('pick-image', async e => {

@@ -32,8 +32,9 @@ namespace W2 {
         var t = new StringBuilder(8); if (GetWindowText(h, t, 8) == 0) return true;
         int cloaked; DwmGetWindowAttribute(h, 14, out cloaked, 4); if (cloaked != 0) return true;
         uint pid; GetWindowThreadProcessId(h, out pid); if ((int)pid == selfPid) return true;
+        if ((GetWindowLong(h, -16) & 0xC00000) != 0xC00000) return true;
         var c = new StringBuilder(64); GetClassName(h, c, 64); string cn = c.ToString();
-        if (cn == "Progman" || cn == "WorkerW" || cn == "Shell_TrayWnd" || cn == "Shell_SecondaryTrayWnd") return true;
+        if (cn == "Progman" || cn == "WorkerW" || cn == "Shell_TrayWnd" || cn == "Shell_SecondaryTrayWnd" || cn.StartsWith("Windows.UI.") || cn.Contains("XamlExplorerHost") || cn.Contains("XamlIsland")) return true;
         RC r; if (DwmGetWindowAttribute(h, 9, out r, 16) != 0) GetWindowRect(h, out r);
         if (r.R - r.L < 200 || r.B - r.T < 100) return true;
         o.Append(h.ToInt64()).Append(',').Append(r.L).Append(',').Append(r.T).Append(',').Append(r.R).Append(',').Append(r.B).Append(',').Append(IsZoomed(h) ? 1 : 0).Append('\n'); return true;

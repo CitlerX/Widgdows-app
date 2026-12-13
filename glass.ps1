@@ -16,6 +16,7 @@ public static class GL {
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RC r);
   [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, uint f);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool GetMonitorInfo(IntPtr m, ref MI mi);
+  [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);
   [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int sz);
   public static HashSet<long> Done = new HashSet<long>();
   // returns the number of windows changed; backdrop: 0 auto, 2 mica, 3 acrylic
@@ -25,8 +26,10 @@ public static class GL {
       if (!IsWindowVisible(h)) return true;
       if ((GetWindowLong(h, -20) & 0x80) != 0) return true;       // tool windows
       if (GetWindowTextLength(h) == 0) return true;
+      if ((GetWindowLong(h, -16) & 0xC00000) != 0xC00000) return true; // only ordinary windows with a title bar: never Start, search, flyouts or other shell surfaces
       uint pid; GetWindowThreadProcessId(h, out pid); if ((int)pid == selfPid) return true;
       var c = new StringBuilder(64); GetClassName(h, c, 64); string cn = c.ToString();
+      if (cn.StartsWith("Windows.UI.") || cn.Contains("XamlExplorerHost") || cn.Contains("XamlIsland") || cn == "ApplicationFrameWindow" || cn == "ForegroundStaging" || cn == "MultitaskingViewFrame" || cn == "TaskSwitcherWnd" || cn == "Shell_InputSwitchTopLevelWindow") return true;
       if (cn == "Progman" || cn == "WorkerW" || cn == "Shell_TrayWnd" || cn == "Shell_SecondaryTrayWnd" || cn == "NotifyIconOverflowWindow") return true;
       RC r; GetWindowRect(h, out r); MI mi = new MI(); mi.cbSize = Marshal.SizeOf(typeof(MI)); GetMonitorInfo(MonitorFromWindow(h, 2), ref mi);
       if (r.L <= mi.rcMonitor.L && r.T <= mi.rcMonitor.T && r.R >= mi.rcMonitor.R && r.B >= mi.rcMonitor.B && (GetWindowLong(h, -16) & 0xC00000) == 0) return true; // fullscreen: leave games and video alone

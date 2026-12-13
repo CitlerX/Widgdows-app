@@ -754,7 +754,7 @@ Promise.all([api.load(Q.d), api.locales(), api.presets()]).then(([d, locs, up]) 
   if (APP) startApp();
   applyLang(); render(); setInterval(fill, 250); const pollDisk = () => api.disk().then(d => { S.disk = d; S.diskAt = Date.now(); }).catch(() => {}); pollDisk(); setInterval(pollDisk, 60000);
   if (first) showWelcome();
-  if (!APP && Q.p !== '0') { api.taskbar(T, tbPayload()); autoTheme(); }
+  if (!APP && Q.p !== '0') { api.taskbar(T, tbPayload()); const at = () => autoTheme(); if (document.readyState === 'complete') at(); else addEventListener('load', at); }
 });
 
 /* ===== Frosted glass: the picture behind glass widgets ===== */
