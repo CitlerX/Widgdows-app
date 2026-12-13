@@ -146,6 +146,22 @@ const TYPES = {
   date: { w: 220, h: 120, o: {}, html: () => { const d = new Date(); return `<div class="in">${big(String(d.getDate()), 44)}<small>${d.toLocaleDateString(loc(), { weekday: 'long', month: 'long' })}</small></div>`; } },
   worldclock: { w: 200, h: 120, o: { tz: 'America/New_York', label: 'New York' }, f: [['label', 'text', 'f.label'], ['tz', 'text', 'f.tz']], html: o => { let x = ''; try { x = new Date().toLocaleTimeString(loc(), { timeZone: o.tz || undefined, hour: '2-digit', minute: '2-digit' }); } catch { x = '--:--'; } return `<div class="in">${big(x, 34)}<small>${esc(o.label || o.tz || '')}</small></div>`; } },
   volume: { w: 220, h: 120, o: {}, html: () => S.vol ? `<div class="in">${big(S.vol.m ? `<span style="display:inline-block;width:.9em;height:.9em">${VOL_ICON(true)}</span>` : S.vol.v + '%', 38)}<small>${t('w.volume')}</small></div>` : `<div class="in"><small>${t('w.volume')}</small></div>` },
+  dayprogress: { w: 220, h: 120, o: {}, html: () => { const d = new Date(), p = Math.round((d.getHours() * 60 + d.getMinutes()) / 14.4); return `<div class="in">${big(p + '%', 38)}<small>${t('w.today')}</small><div class="bar"><i style="width:${p}%"></i></div></div>`; } },
+  weekbar: { w: 280, h: 110, o: {}, html: () => { const d = new Date(), td = (d.getDay() + 6) % 7, mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - td);
+      return `<div class="in wk">${[...Array(7)].map((_, i) => { const x = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i); return `<i class="${i === td ? 'td' : ''}"><u>${x.toLocaleDateString(loc(), { weekday: 'narrow' })}</u>${x.getDate()}</i>`; }).join('')}</div>`; } },
+  moon: { w: 160, h: 160, o: {}, html: () => { const p = (((Date.now() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5) % 29.530588 + 29.530588) % 29.530588 / 29.530588, q = p > 0.5 ? 1 - p : p, r = 38, rx = Math.abs(r * Math.cos(2 * Math.PI * q)), sw = q < 0.25 ? 0 : 1;
+      const lit = `M0 ${-r} A${r} ${r} 0 0 1 0 ${r} A${rx} ${r} 0 0 ${sw} 0 ${-r}z`, pc = Math.round(100 * (1 - Math.cos(2 * Math.PI * p)) / 2);
+      return `<div class="in"><svg viewBox="-50 -50 100 100" style="width:62%;height:62%"><circle r="${r}" fill="rgba(255,255,255,.14)"/><path d="${lit}" fill="currentColor" transform="${p > 0.5 ? 'scale(-1 1)' : ''}"/></svg><small>${pc}%</small></div>`; } },
+  uptime: { w: 200, h: 120, o: {}, html: () => { const s = S.disk && S.disk.up != null ? S.disk.up + (Date.now() - (S.diskAt || Date.now())) / 1000 : null; if (s == null) return `<div class="in"><small>${t('t.uptime')}</small></div>`;
+      const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return `<div class="in">${big(h >= 24 ? Math.floor(h / 24) + 'd ' + (h % 24) + 'h' : h + 'h ' + m + 'm', 34)}<small>${t('t.uptime')}</small></div>`; } },
+  greeting: { w: 300, h: 110, o: { name: '' }, f: [['name', 'text', 'f.name']], html: o => { const h = new Date().getHours(), k = h < 5 ? 'night' : h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
+      return `<div class="in">${big(t('gr.' + k) + (o.name ? ',' : ''), 22)}${o.name ? `<b style="font-size:calc(22cqmin*var(--fs))">${esc(o.name)}</b>` : ''}</div>`; } },
+  binary: { w: 260, h: 130, o: {}, html: () => { const d = new Date(), v = [d.getHours(), d.getMinutes(), d.getSeconds()];
+      return `<div class="in bn">${v.map(n => `<div>${[...Array(6)].map((_, i) => `<i class="${n >> (5 - i) & 1 ? 'on' : ''}"></i>`).join('')}</div>`).join('')}</div>`; } },
+  yeardots: { w: 300, h: 190, o: {}, html: () => { const d = new Date(), y = d.getFullYear(), n = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 366 : 365, doy = Math.floor((d - new Date(y, 0, 0)) / 864e5);
+      return `<div class="in yd">${[...Array(n)].map((_, i) => `<i class="${i < doy - 1 ? 'on' : i === doy - 1 ? 'td' : ''}"></i>`).join('')}</div>`; } },
+  decimal: { w: 220, h: 120, o: {}, html: () => { const d = new Date(), b = Math.floor(((d.getUTCHours() + 1) % 24 * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds()) / 86.4);
+      return `<div class="in">${big('@' + b, 38)}<small>${t('t.decimal')}</small></div>`; } },
   weather: { w: 220, h: 130, o: { city: 'Copenhagen' }, f: [['city', 'text', 'f.city']], html: o => {
       const c = (o.city || '').trim(), k = c.toLowerCase(), W = (S.wx = S.wx || {}), n = Date.now();
       if (c && (!W[k] || n - W[k].at > 10 * 60e3) && !(W[k] && W[k].busy)) { W[k] = { ...(W[k] || {}), busy: true, at: W[k] ? W[k].at : 0 }; api.weather(c).then(d => { W[k] = { d, at: Date.now() }; }); }
@@ -706,7 +722,7 @@ Promise.all([api.load(Q.d), api.locales(), api.presets()]).then(([d, locs, up]) 
   const first = APP && !d.widgets && Q.p === '1';
   L = d.widgets ? mine(norm(d.widgets)) : [];
   if (APP) startApp();
-  applyLang(); render(); setInterval(fill, 250); const pollDisk = () => api.disk().then(d => { S.disk = d; }).catch(() => {}); pollDisk(); setInterval(pollDisk, 60000);
+  applyLang(); render(); setInterval(fill, 250); const pollDisk = () => api.disk().then(d => { S.disk = d; S.diskAt = Date.now(); }).catch(() => {}); pollDisk(); setInterval(pollDisk, 60000);
   if (first) showWelcome();
   if (!APP && Q.p !== '0') { api.taskbar(T, tbPayload()); autoTheme(); }
 });

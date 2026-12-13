@@ -359,5 +359,19 @@
  "f.tint": "Tint color",
  "f.tintA": "Tint strength (0-100)",
  "i.wd": "Widgdows (open the editor)",
- "i.vol": "Volume"
+ "i.vol": "Volume",
+ "t.dayprogress": "Day progress",
+ "t.weekbar": "Week",
+ "t.moon": "Moon phase",
+ "t.uptime": "PC uptime",
+ "t.greeting": "Greeting",
+ "t.binary": "Binary clock",
+ "t.yeardots": "Year in dots",
+ "t.decimal": "Swatch beats",
+ "w.today": "Today",
+ "f.name": "Name",
+ "gr.morning": "Good morning",
+ "gr.afternoon": "Good afternoon",
+ "gr.evening": "Good evening",
+ "gr.night": "Good night"
 }

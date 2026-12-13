@@ -318,7 +318,7 @@ ipcMain.handle('weather', async (_, city) => {
     wxCache.set(city, { at: Date.now(), d }); return d;
   } catch { return null; }
 });
-ipcMain.handle('disk', () => { try { const s = fs.statfsSync(process.platform === 'win32' ? (process.env.SystemDrive || 'C:') + '\\' : '/'); const tot = s.blocks * s.bsize, free = s.bavail * s.bsize; return { pct: Math.round((1 - free / tot) * 100), freeGb: Math.round(free / 1e9) }; } catch { return null; } });
+ipcMain.handle('disk', () => { try { const s = fs.statfsSync(process.platform === 'win32' ? (process.env.SystemDrive || 'C:') + '\\' : '/'); const tot = s.blocks * s.bsize, free = s.bavail * s.bsize; return { pct: Math.round((1 - free / tot) * 100), freeGb: Math.round(free / 1e9), up: os.uptime() }; } catch { return null; } });
 let genericPng = null;
 const isGeneric = async img => { // the plain "blank program" icon Windows gives when an app has none of its own
   if (!genericPng) { const g = await app.getFileIcon('C:\\__widgdows_none__.exe', { size: 'large' }).catch(() => null); genericPng = g && !g.isEmpty() ? g.toPNG() : Buffer.alloc(0); }

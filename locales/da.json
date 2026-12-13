@@ -353,5 +353,19 @@
  "f.tint": "Farvetone",
  "f.tintA": "Styrke (0-100)",
  "i.wd": "Widgdows (åbn editoren)",
- "i.vol": "Lydstyrke"
+ "i.vol": "Lydstyrke",
+ "t.dayprogress": "Dagens fremskridt",
+ "t.weekbar": "Ugen",
+ "t.moon": "Månefase",
+ "t.uptime": "PC oppetid",
+ "t.greeting": "Hilsen",
+ "t.binary": "Binært ur",
+ "t.yeardots": "Året i prikker",
+ "t.decimal": "Swatch beats",
+ "w.today": "I dag",
+ "f.name": "Navn",
+ "gr.morning": "Godmorgen",
+ "gr.afternoon": "God eftermiddag",
+ "gr.evening": "Godaften",
+ "gr.night": "Godnat"
 }
