@@ -19,13 +19,18 @@ const all = (ch, d) => [...wins.values(), ...topWins.values(), appWin, notchWin,
 
 /* ===== Saved settings: { taskbar, screens: { <display-id>: { widgets } } } ===== */
 function readCfg() {
-  let c; try { c = JSON.parse(fs.readFileSync(cfgFile(), 'utf8')); } catch { return { screens: {} }; }
+  let c; try { c = JSON.parse(fs.readFileSync(cfgFile(), 'utf8')); }
+  catch { try { c = JSON.parse(fs.readFileSync(cfgFile().replace(/layout\.json$/, 'layout.bak.json'), 'utf8')); } catch { return { screens: {} }; } } // restore from backup if the main file is missing or broken
   const pid = screen.getPrimaryDisplay().id;
   if (Array.isArray(c)) return { screens: { [pid]: { widgets: c } } };                       // old format
   if (c.widgets) return { taskbar: c.taskbar, screens: { [pid]: { widgets: c.widgets } } };   // old format
   return { taskbar: c.taskbar, settings: c.settings, screens: c.screens || {} };
 }
-const writeCfg = c => fs.writeFileSync(cfgFile(), JSON.stringify(c, null, 2));
+const writeCfg = c => {
+  const txt = JSON.stringify(c, null, 2);
+  fs.writeFileSync(cfgFile(), txt);
+  try { fs.writeFileSync(cfgFile().replace(/layout\.json$/, 'layout.bak.json'), txt); } catch {}  // backup survives if the main file is lost in an update
+};
 
 /* ===== Windows ===== */
 function setEditFor(w, v) {
