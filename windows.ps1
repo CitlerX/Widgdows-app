@@ -6,9 +6,9 @@ Add-Type -Name WV -Namespace W -MemberDefinition '[DllImport("user32.dll")] publ
 $skip = 'TextInputHost', 'ShellExperienceHost', 'SearchHost', 'StartMenuExperienceHost', 'LockApp'
 while ($true) {
   try {
-    $list = @(Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -and $_.Id -ne $SelfPid -and $skip -notcontains $_.ProcessName -and [W.WV]::IsWindowVisible($_.MainWindowHandle) } | ForEach-Object {
+    $list = @(Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -and $_.Id -ne $SelfPid -and $skip -notcontains $_.ProcessName } | ForEach-Object {
       $p = ''; try { $p = $_.Path } catch {}
-      [pscustomobject]@{ hwnd = [int64]$_.MainWindowHandle; name = $_.ProcessName; title = $_.MainWindowTitle; path = $p }
+      [pscustomobject]@{ hwnd = [int64]$_.MainWindowHandle; name = $_.ProcessName; title = $_.MainWindowTitle; path = $p; vis = [bool][W.WV]::IsWindowVisible($_.MainWindowHandle) }
     })
     ConvertTo-Json -InputObject $list -Compress
   } catch { '[]' }

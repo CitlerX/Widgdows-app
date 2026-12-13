@@ -274,8 +274,9 @@ ipcMain.handle('pick-app', async e => {
 ipcMain.handle('icon', async (_, p) => { // a real icon or nothing (the UI then shows the app's letter, never a blank box)
   if (!p) return ''; if (iconCache.has(p)) return iconCache.get(p);
   try {
-    let img = await app.getFileIcon(p, { size: 'large' });
-    if (img.isEmpty()) img = await app.getFileIcon(p, { size: 'normal' });
+    let src = p; if (/\.lnk$/i.test(p)) { try { const tg = shell.readShortcutLink(p).target; if (tg && /\.exe$/i.test(tg)) src = tg; } catch {} } // a shortcut shows its program's icon
+    let img = await app.getFileIcon(src, { size: 'large' }).catch(() => null); if (!img) img = nativeImage.createEmpty();
+    if (img.isEmpty()) img = await app.getFileIcon(src, { size: 'normal' }).catch(() => nativeImage.createEmpty());
     const u = img.isEmpty() ? '' : img.toDataURL(); iconCache.set(p, u); return u;
   } catch { return ''; }
 });

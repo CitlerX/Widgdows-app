@@ -104,11 +104,11 @@ function timerToggle(key) {
   cache[id] = null; fill();
 }
 function dockCount(o) { // how many icons the dock has right now (the width follows the number of open apps)
-  const run = new Map(); (S.wins || []).forEach(r => { const k = (r.path || r.name || '').toLowerCase(); if (k && !run.has(k)) run.set(k, r); });
+  const run = new Map(); (S.wins || []).forEach(r => { const k = (r.path || r.name || '').toLowerCase(); if (k && r.vis !== false && !run.has(k)) run.set(k, r); });
   const pinned = new Set(o.items.filter(i => (i.k || 'app') === 'app').map(i => (i.target || i.path).toLowerCase()));
   let n = 0, sep = 0;
   for (const i of o.items) { const k = i.k || 'app';
-    if (k === 'app' || k === 'clock' || k === 'bell' || k === 'cpu' || k === 'ram' || k === 'recycle') n++; else if (k === 'battery') n += S.bat ? 1 : 0; else if (k === 'start') n++; else if (k === 'lang') n += 2; else if (k === 'art') n += S.art ? 1 : 0;
+    if (k === 'app' || k === 'clock' || k === 'bell' || k === 'cpu' || k === 'ram' || k === 'recycle') n++; else if (k === 'battery') n += S.bat ? 1 : 0; else if (k === 'start' || k === 'more') n++; else if (k === 'lang') n += 2; else if (k === 'art') n += S.art ? 1 : 0;
     else if (k === 'running') n += [...run.keys()].filter(x => !pinned.has(x)).length; else if (k === 'sep') sep++; }
   return { n, sep };
 }
@@ -147,9 +147,9 @@ const TYPES = {
       return `<div class="img" style="background-image:url('${imgUrl(p)}');background-size:${o.fit === 'contain' ? 'contain' : 'cover'};background-repeat:no-repeat;filter:${FILT[o.filter] || 'none'}"></div>${o.caption ? `<div class="cap">${esc(o.caption)}</div>` : ''}`; } },
   text: { w: 240, h: 100, o: { text: '' }, f: [['text', 'area', 'f.text']],
     html: o => `<div class="in" style="white-space:pre-wrap">${big(esc(o.text), 20)}</div>` },
-  dock: { w: 560, h: 84, o: { auto: true, items: [{ k: 'start' }, { k: 'running' }, { k: 'sep' }, { k: 'lang' }, { k: 'art' }, { k: 'battery' }, { k: 'cpu' }, { k: 'ram' }, { k: 'bell' }, { k: 'recycle' }] }, f: [['items', 'apps', 'd.items']],
+  dock: { w: 560, h: 84, o: { auto: true, items: [{ k: 'start' }, { k: 'running' }, { k: 'sep' }, { k: 'lang' }, { k: 'art' }, { k: 'battery' }, { k: 'cpu' }, { k: 'ram' }, { k: 'bell' }, { k: 'more' }, { k: 'recycle' }] }, f: [['items', 'apps', 'd.items']],
     html: o => {
-      const run = new Map(); (S.wins || []).forEach(r => { const k = (r.path || r.name || '').toLowerCase(); if (k && !run.has(k)) run.set(k, r); });
+      const run = new Map(); (S.wins || []).forEach(r => { const k = (r.path || r.name || '').toLowerCase(); if (k && r.vis !== false && !run.has(k)) run.set(k, r); });
       const pinned = new Set(o.items.filter(i => (i.k || 'app') === 'app').map(i => (i.target || i.path).toLowerCase()));
       const pic = (src, name) => src ? `<img src="${src}">` : `<div class="ph">${esc((name || '?')[0])}</div>`;
       const ico = p => { if (p && !ICONS[p] && !pend[p]) { pend[p] = 1; api.icon(p).then(u => { ICONS[p] = u; }); } return ICONS[p]; };
@@ -158,6 +158,8 @@ const TYPES = {
         switch (i.k || 'app') {
           case 'app': { const r = run.get((i.target || i.path).toLowerCase());
             return `<div class="it" ${r ? `data-focus="${r.hwnd}"` : `data-launch="${esc(i.path)}"`} title="${esc(i.name)}">${pic(i.icon, i.name)}${r ? '<i class="dot"></i>' : ''}</div>`; }
+          case 'more': { const bg = (S.wins || []).filter(r => r.vis === false);
+            return `<div class="it" data-act="more" title="Background apps"><div class="ph sg">▲</div>${moreOpen && bg.length ? `<div class="mpop">${bg.map(r => `<div class="mi" data-focus="${r.hwnd}">${pic(ico(r.path), r.name)}<span>${esc(r.name)}</span></div>`).join('')}</div>` : ''}</div>`; }
           case 'running': return [...run].filter(([k]) => !pinned.has(k)).map(([, r]) => `<div class="it" data-focus="${r.hwnd}" title="${esc(r.title)}">${pic(ico(r.path), r.name)}<i class="dot"></i></div>`).join('');
           case 'start': return `<div class="it" data-act="start" title="Start"><div class="ph sg">${GRID_SVG}</div></div>`;
           case 'art': return S.art ? `<div class="it" data-act="media:playpause"><img src="${S.art}" alt="" style="border-radius:22%;object-fit:cover"></div>` : '';
@@ -579,7 +581,7 @@ function bento() { // the mosaic layout: glass tiles on a grid, scaled to your s
   const glass = { glass: true, bg: '#c9ced6', a: 0.22, blur: 0, c: '#ffffff', r: Math.round(24 * k) };
   const P = (w, x, y, ww, hh, s = {}, o = {}) => { w.x = Math.round(ox + x * k); w.y = Math.round(oy + y * k); w.w = Math.round(ww * k); w.h = Math.round(hh * k); w.s = { ...w.s, ...glass, ...s }; Object.assign(w.o, o); return w; };
   const pic = n => { const w = mk('image', 0, 0); w.o.src = 'sample:' + n; return w; };
-  const dk = mk('dock', 0, 0); dk.h = 72; dk.w = 900; dk.x = snap((SW - 900) / 2); dk.y = snap(SH - 72 - 16); dk.s = { ...dk.s, ...glass, bg: '#3a3f4a', a: 0.62, r: 22 }; dk.o.items = [{ k: 'start' }, { k: 'app', name: 'File Explorer', path: 'C:\\Windows\\explorer.exe' }, { k: 'running' }, { k: 'sep' }, { k: 'lang' }, { k: 'art' }, { k: 'battery' }, { k: 'cpu' }, { k: 'ram' }, { k: 'bell' }, { k: 'sep' }, { k: 'recycle' }];
+  const dk = mk('dock', 0, 0); dk.h = 72; dk.w = 900; dk.x = snap((SW - 900) / 2); dk.y = snap(SH - 72 - 16); dk.s = { ...dk.s, ...glass, bg: '#3a3f4a', a: 0.62, r: 22 }; dk.o.items = [{ k: 'start' }, { k: 'app', name: 'File Explorer', path: 'C:\\Windows\\explorer.exe' }, { k: 'running' }, { k: 'sep' }, { k: 'lang' }, { k: 'art' }, { k: 'battery' }, { k: 'cpu' }, { k: 'ram' }, { k: 'bell' }, { k: 'more' }, { k: 'sep' }, { k: 'recycle' }];
   return [
     P(mk('vinyl', 0, 0), 177, 176, 268, 268, { glass: false, bg: '#7a1219', a: 0.96 }),
     P(pic('red'), 457, 176, 128, 128), P(mk('clock', 0, 0), 597, 176, 268, 128), P(pic('night'), 877, 176, 128, 128),
@@ -709,6 +711,7 @@ async function switchScreen(id) {
   const d = await api.load(Q.d); L = d.widgets ? norm(d.widgets) : []; render(); panel();
 }
 
+let moreOpen = false; // the chevron in the dock lists the apps that run in the background
 /* clicks on dock shortcuts also work outside editing */
 let over = false;
 addEventListener('mousemove', e => {
@@ -722,5 +725,5 @@ addEventListener('click', e => {
   const d = el.dataset;
   if (d.focus) api.focus(d.focus); else if (d.launch) api.launch(d.launch); else if (d.uwp) api.startLaunch({ uwp: d.uwp });
   else if (d.act && d.act.startsWith('timer:')) timerToggle(d.act.slice(6)); else if (d.act && d.act.startsWith('media:')) api.mediaKey(d.act.slice(6));
-  else if (d.act === 'start') api.startToggle(); else if (d.act) api.act(d.act);
+  else if (d.act === 'start') api.startToggle(); else if (d.act === 'more') { moreOpen = !moreOpen; L.forEach(x => { if (x.type === 'dock') cache[x.id] = null; }); fill(); } else if (d.act) api.act(d.act);
 });
