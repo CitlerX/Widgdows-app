@@ -154,12 +154,12 @@ const TYPES = {
       const pic = (src, name) => src ? `<img src="${src}">` : `<div class="ph">${esc((name || '?')[0])}</div>`;
       const ico = p => { if (p && !ICONS[p] && !pend[p]) { pend[p] = 1; api.icon(p).then(u => { ICONS[p] = u; }); } return ICONS[p]; };
       const ring = (v, txt, col) => `<div class="it mini">${ringSvg(v, txt, col)}</div>`;
-      const one = i => {
+      const one = (i, n) => {
         switch (i.k || 'app') {
           case 'app': { const r = run.get((i.target || i.path).toLowerCase());
-            return `<div class="it" ${r ? `data-focus="${r.hwnd}"` : `data-launch="${esc(i.path)}"`} title="${esc(i.name)}">${pic(i.icon || ico(i.path), i.name)}${r ? '<i class="dot"></i>' : ''}</div>`; }
+            return `<div class="it" data-di="${n}" ${r ? `data-focus="${r.hwnd}"` : `data-launch="${esc(i.path)}"`} title="${esc(i.name)}">${pic(i.icon || ico(i.path), i.name)}${r ? '<i class="dot"></i>' : ''}</div>`; }
           case 'more': { const bg = (S.wins || []).filter(r => r.vis === false);
-            return `<div class="it" data-act="more" title="Background apps"><div class="ph sg">▲</div>${moreOpen && bg.length ? `<div class="mpop">${bg.map(r => `<div class="mi" data-focus="${r.hwnd}">${pic(ico(r.path), r.name)}<span>${esc(r.name)}</span></div>`).join('')}</div>` : ''}</div>`; }
+            return `<div class="it" data-act="more" title="Background apps"><div class="ph sg">▲</div>${moreOpen ? `<div class="mpop">${bg.length ? bg.map(r => `<div class="mi" data-focus="${r.hwnd}">${pic(ico(r.path), r.name)}<span>${esc(r.name)}</span></div>`).join('') : '<div class="mi"><span>No apps in the background</span></div>'}</div>` : ''}</div>`; }
           case 'running': return [...run].filter(([k]) => !pinned.has(k)).map(([, r]) => `<div class="it" data-focus="${r.hwnd}" title="${esc(r.title)}">${pic(ico(r.path), r.name)}<i class="dot"></i></div>`).join('');
           case 'start': return `<div class="it" data-act="start" title="Start"><div class="ph sg">${GRID_SVG}</div></div>`;
           case 'art': return S.art ? `<div class="it" data-act="media:playpause"><img src="${S.art}" alt="" style="border-radius:22%;object-fit:cover"></div>` : '';
@@ -174,7 +174,7 @@ const TYPES = {
           default: return '';
         }
       };
-      return `<div class="in" style="flex-direction:row;gap:4.5cqh;padding:6cqh 3cqh">${o.items.map(one).join('') || `<small>${t('w.adddock')}</small>`}</div>`;
+      return `<div class="in" style="flex-direction:row;gap:4.5cqh;padding:6cqh 3cqh">${o.items.map((i, n) => one(i, n)).join('') || `<small>${t('w.adddock')}</small>`}</div>`;
     } },
   island: { w: 380, h: 56, o: { items: [{ k: 'media' }, { k: 'clock' }], grow: 30, hideIdle: true }, f: [['items', 'island', 'i.items']],
     html: (o, w) => {
@@ -714,16 +714,32 @@ async function switchScreen(id) {
   const d = await api.load(Q.d); L = d.widgets ? norm(d.widgets) : []; render(); panel();
 }
 
-let moreOpen = false; // the chevron in the dock lists the apps that run in the background
+let moreOpen = false, dragI = null, dragX = 0, dragMoved = false; // the chevron in the dock lists the apps that run in the background
 /* clicks on dock shortcuts also work outside editing */
 let over = false;
+addEventListener('mousedown', e => { // hold an app in the dock and drag it to another place
+  if (edit || e.button !== 0) return;
+  const el = e.target.closest('[data-di]'); if (!el) return;
+  dragI = +el.dataset.di; dragX = e.clientX; dragMoved = false; api.hit(true);
+});
 addEventListener('mousemove', e => {
   if (edit) return;
+  if (dragI !== null) {
+    if (!dragMoved && Math.abs(e.clientX - dragX) < 6) return;
+    dragMoved = true; const el = e.target.closest('[data-di]'), dk = L.find(w => w.type === 'dock'); if (!el || !dk) return;
+    const to = +el.dataset.di; if (to === dragI) return;
+    const [it] = dk.o.items.splice(dragI, 1); dk.o.items.splice(to, 0, it); dragI = to; cache[dk.id] = null; fill(); return;
+  }
   const h = !!e.target.closest('[data-launch],[data-focus],[data-act],[data-uwp]');
   if (h !== over) { over = h; api.hit(h); }
 });
+addEventListener('mouseup', () => { // end the drag and save the new order
+  if (dragI === null) return; const moved = dragMoved; dragI = null; over = false; api.hit(false);
+  if (moved) { save(); }
+});
 addEventListener('click', e => {
   if (edit) return;
+  if (dragMoved) { dragMoved = false; return; } // a drag is not a click
   const el = e.target.closest('[data-launch],[data-focus],[data-act],[data-uwp]'); if (!el) return;
   const d = el.dataset;
   if (d.focus) api.focus(d.focus); else if (d.launch) api.launch(d.launch); else if (d.uwp) api.startLaunch({ uwp: d.uwp });
