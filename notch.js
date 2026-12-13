@@ -137,6 +137,7 @@ function applyCfg() {
   nt.className = cls(st); draw(true);
 }
 api.on('stats', d => { Object.assign(S, d); draw(); });
+api.on('wins', d => { nt.style.opacity = (d || []).some(x => x.fs) ? '0' : ''; }); // the notch steps aside for fullscreen apps
 api.on('media', m => { S.media = { ...(m || {}), at: Date.now() }; const title = S.media.title || ''; if (title !== lastTitle) { lastTitle = title; S.art = ''; if (title) peek(); } draw(); });
 api.on('art', u => { S.art = u || ''; draw(); });
 api.on('settings', s => {

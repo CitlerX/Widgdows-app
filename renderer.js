@@ -624,7 +624,7 @@ api.on('media', d => { S.media = { ...(d || {}), at: Date.now() }; });
 api.on('art', u => { S.art = u || ''; });
 api.on('glass', u => setWP(u));
 api.on('wallpaper-changed', () => Promise.resolve(api.glass && api.glass()).then(setWP).catch(() => {}));
-api.on('wins', d => { S.wins = d; });
+api.on('wins', d => { const all = d || []; S.fs = all.some(x => x.fs); S.wins = all.filter(x => !x.fs); document.body.classList.toggle('fsmode', !!S.fs && LAYER === 'top'); }); // a fullscreen app hides the dock layer
 api.on('pin-app', it => { const dk = L.find(w => w.type === 'dock'); if (!dk) return toast('Add a dock first'); if (dk.o.items.some(i => (i.path || '') === (it.path || '') && (i.uwp || '') === (it.uwp || ''))) return; dk.o.items.splice(Math.max(0, dk.o.items.findIndex(i => i.k === 'more')), 0, { k: 'app', name: it.name, path: it.path || '', uwp: it.uwp || '' }); cache[dk.id] = null; render(); save(); });
 api.on('taskbar-cfg', c => { T = c; if (edit && tab === 'taskbar') panel(); });
 api.on('settings', s => { SET = { ...SET, ...s }; THEME = { ...THEME, ...(SET.theme || {}) }; const old = LANG; LANG = resolveLang(SET.lang); if (LANG !== old) applyLang(); render(); });
