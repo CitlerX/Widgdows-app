@@ -286,6 +286,7 @@ function migrateOld() { // moves layout and presets from the old folder (before 
   } catch {}
 }
 app.whenReady().then(() => {
+  iconGuardInit();
   if (!gotLock) return;
   migrateOld();
   syncWindows();
@@ -377,9 +378,21 @@ const isGeneric = async img => { // the plain "blank program" icon Windows gives
 };
 let iconQ = Promise.resolve(); // icons are fetched one at a time: Windows' icon extraction is not safe to run many at once, and the last log line then names the culprit if it ever fails
 ipcMain.handle('icon', (_, p) => { if (!p) return ''; if (iconCache.has(p)) return iconCache.get(p); const r = iconQ.then(() => iconLoad(p)).catch(() => ''); iconQ = r.then(() => {}, () => {}); return r; });
+/* Crash guard: before each icon lookup the path is written to a small file. If Windows' icon code ever kills the app on one file, the next start finds that
+   file still there, remembers the path as bad and never asks for its icon again (the letter is shown instead). */
+const iconPending = () => path.join(app.getPath('userData'), 'icon.pending'), iconBadFile = () => path.join(app.getPath('userData'), 'icon.bad.json');
+let iconBad = new Set();
+function iconGuardInit() {
+  try { iconBad = new Set(JSON.parse(fs.readFileSync(iconBadFile(), 'utf8'))); } catch {}
+  try { const p = fs.readFileSync(iconPending(), 'utf8'); if (p) { iconBad.add(p); fs.writeFileSync(iconBadFile(), JSON.stringify([...iconBad])); logLine('icon crash guard: ' + p + ' will no longer be loaded'); } fs.unlinkSync(iconPending()); } catch {}
+}
 async function iconLoad(p) {
   if (iconCache.has(p)) return iconCache.get(p);
-  logLine('icon ' + p);
+  if (iconBad.has(p)) { iconCache.set(p, ''); return ''; }
+  logLine('icon ' + p); try { fs.writeFileSync(iconPending(), p); } catch {}
+  try { return await iconLoad2(p); } finally { try { fs.unlinkSync(iconPending()); } catch {} }
+}
+async function iconLoad2(p) {
   if (/^uwp:/.test(p)) { const u = await uwpIcon(p.slice(4)); iconCache.set(p, u || ''); return u || ''; }
   const good = img => img && !img.isEmpty();
   const tries = [];
