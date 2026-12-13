@@ -80,7 +80,7 @@ function createWin(d, n) {
   topWins.set(d.id, t);
 }
 setInterval(() => topWins.forEach(w => { if (!w.isDestroyed()) w.setAlwaysOnTop(true, 'screen-saver'); }), 3000); // Windows sometimes drops the top layer
-setInterval(() => [...wins.values(), ...topWins.values()].forEach(w => { // Win+D (show desktop) minimises windows: bring the widgets back
+setInterval(() => [...wins.values(), ...(dockShown ? topWins.values() : [])].forEach(w => { // Win+D (show desktop) minimises windows: bring the widgets back
   if (w.isDestroyed()) return; if (w.isMinimized()) w.restore(); if (!w.isVisible()) w.showInactive(); }), 1000);
 function syncWindows() { // called at start and when screens are connected, removed or changed
   const ds = screen.getAllDisplays();
