@@ -10,6 +10,10 @@ let startWin = null, notchWin = null, lastStartHide = 0, winkeyProc = null, wink
 process.on('uncaughtException', e => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'debug.log'), new Date().toTimeString().slice(0, 8) + ' UNCAUGHT ' + (e && e.stack || e) + '\n'); } catch {} });
 process.on('unhandledRejection', e => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'debug.log'), new Date().toTimeString().slice(0, 8) + ' REJECTED ' + (e && e.stack || e) + '\n'); } catch {} });
 let dockShown = true;
+app.on('render-process-gone', (_, wc, d) => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'debug.log'), new Date().toTimeString().slice(0, 8) + ' RENDER-GONE ' + JSON.stringify(d) + ' ' + (wc && wc.getURL ? wc.getURL().slice(-80) : '') + '\n'); } catch {} });
+app.on('child-process-gone', (_, d) => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'debug.log'), new Date().toTimeString().slice(0, 8) + ' CHILD-GONE ' + JSON.stringify(d) + '\n'); } catch {} });
+process.on('exit', c => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'debug.log'), new Date().toTimeString().slice(0, 8) + ' EXIT code=' + c + '\n'); } catch {} });
+for (const sg of ['SIGTERM', 'SIGINT', 'SIGHUP']) try { process.on(sg, () => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'debug.log'), new Date().toTimeString().slice(0, 8) + ' SIGNAL ' + sg + '\n'); } catch {} app.quit(); }); } catch {}
 const logLine = m => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'debug.log'), new Date().toTimeString().slice(0, 8) + ' ' + m + '\n'); } catch {} };
 const topWins = new Map(); // overlay layer that sits on top of apps (e.g. the dock)
 const gotLock = app.requestSingleInstanceLock();
@@ -200,9 +204,13 @@ function createStart() {
   startWin.setAlwaysOnTop(true, 'pop-up-menu');
   startWin.loadFile('start.html');
   startWin.on('blur', () => hideStart());
+  startWin.webContents.on('console-message', (_, lv, m) => { if (lv >= 2) logLine('start.html: ' + m); });
+  startWin.webContents.on('did-fail-load', (_, c, d) => logLine('start load failed ' + c + ' ' + d));
 }
 function hideStart() { if (startWin && !startWin.isDestroyed() && startWin.isVisible()) { startWin.hide(); lastStartHide = Date.now(); } }
-function toggleStart() {
+function toggleStart() { try { toggleStart2(); } catch (e) { logLine('start FAILED ' + (e && e.stack || e)); } }
+function toggleStart2() {
+  logLine('start toggle (visible=' + !!(startWin && !startWin.isDestroyed() && startWin.isVisible()) + ')');
   if (startWin && !startWin.isDestroyed() && startWin.isVisible()) return hideStart();
   if (Date.now() - lastStartHide < 250) return; // the Windows key just closed it (via blur)
   if (!startWin || startWin.isDestroyed()) createStart();
@@ -216,8 +224,8 @@ function syncWinKey() { // helper script that listens for the Windows key on its
   if (on && !winkeyProc) {
     winkeyProc = spawn('powershell', psArgs('winkey.ps1'), { stdio: ['pipe', 'pipe', 'ignore'] });
     let buf = '';
-    winkeyProc.stdout.on('data', d => { buf += d.toString(); const ls = buf.split(/\r?\n/); buf = ls.pop(); ls.forEach(l => { if (l.trim() === 'ready') winkeyOn = true; else if (l.trim() === 'win') toggleStart(); }); });
-    winkeyProc.on('error', () => {}); winkeyProc.on('exit', () => { winkeyProc = null; winkeyOn = false; });
+    winkeyProc.stdout.on('data', d => { buf += d.toString(); const ls = buf.split(/\r?\n/); buf = ls.pop(); ls.forEach(l => { if (l.trim() === 'ready') winkeyOn = true; else if (l.trim() === 'win') { logLine('windows key'); toggleStart(); } }); });
+    winkeyProc.on('error', e => logLine('winkey error ' + e)); winkeyProc.on('exit', c => { logLine('winkey exited ' + c); winkeyProc = null; winkeyOn = false; });
   } else if (!on && winkeyProc) { winkeyProc.kill(); winkeyProc = null; winkeyOn = false; }
 }
 async function scanApps() { // installed apps = Start menu shortcuts + Windows Store apps
