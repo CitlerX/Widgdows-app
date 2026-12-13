@@ -13,13 +13,14 @@ public class TB {
   [DllImport("user32.dll")] public static extern int SetWindowCompositionAttribute(IntPtr h, ref WCAD d);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
   [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
   public static void Focus(IntPtr h) { keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); if (IsIconic(h)) ShowWindow(h, 9); SetForegroundWindow(h); }
   public static void Visible(bool v) { // hide/show the taskbar windows themselves (all screens)
     foreach (string cls in new string[] { "Shell_TrayWnd", "Shell_SecondaryTrayWnd" }) {
       IntPtr h = FindWindowEx(IntPtr.Zero, IntPtr.Zero, cls, null);
-      while (h != IntPtr.Zero) { ShowWindow(h, v ? 5 : 0); h = FindWindowEx(IntPtr.Zero, h, cls, null); }
+      while (h != IntPtr.Zero) { if (IsWindowVisible(h) != v) ShowWindow(h, v ? 5 : 0); h = FindWindowEx(IntPtr.Zero, h, cls, null); } // only when it changes: repeated calls make Explorer re-arrange the desktop icons
     }
   }
   [StructLayout(LayoutKind.Sequential)] public struct WR { public int l, t, r, b; }
