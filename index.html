@@ -33,6 +33,7 @@ body.edit .gin .w{pointer-events:none}
 .ph{display:flex;align-items:center;justify-content:center;font-size:42cqh;border-radius:22%;background:rgba(255,255,255,.12)}
 .it:hover{transform:scale(1.4)}
 .it:hover+.it,.it:has(+.it:hover){transform:scale(1.18)}
+.it[data-act="more"],.it[data-act="more"]:hover,.it:hover+.it[data-act="more"],.it:has(+.it[data-act="more"]:hover){transform:none!important;transition:none}
 .dot{position:absolute;bottom:-9cqh;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:currentColor;opacity:.85}
 .sp{width:2px;height:58%;background:rgba(255,255,255,.22);flex:none}
 .mpop{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:14px;background:rgba(28,30,36,.94);border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:2px;min-width:220px;max-height:60vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.5);z-index:5}
