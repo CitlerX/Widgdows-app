@@ -174,7 +174,7 @@ const TYPES = {
           default: return '';
         }
       };
-      return `<div class="in" style="flex-direction:row;gap:2.5cqh;padding:6cqh 3cqh">${o.items.map(one).join('') || `<small>${t('w.adddock')}</small>`}</div>`;
+      return `<div class="in" style="flex-direction:row;gap:4.5cqh;padding:6cqh 3cqh">${o.items.map(one).join('') || `<small>${t('w.adddock')}</small>`}</div>`;
     } },
   island: { w: 380, h: 56, o: { items: [{ k: 'media' }, { k: 'clock' }], grow: 30, hideIdle: true }, f: [['items', 'island', 'i.items']],
     html: (o, w) => {
@@ -210,7 +210,7 @@ const TYPES = {
 const uid = () => 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const reID = w => { w.id = uid(); if (w.type === 'group') w.o.children.forEach(reID); return w; };
 const walk = (list, fn) => list.forEach(w => { fn(w); if (w.type === 'group') walk(w.o.children, fn); });
-const norm = list => { list.forEach(w => { w.s = { ...STYLE, ...w.s }; if (w.type === 'group') norm(w.o.children); if (w.type === 'dock') w.o.items = w.o.items || []; }); return list; };
+const norm = list => { list.forEach(w => { w.s = { ...STYLE, ...w.s }; if (w.type === 'group') norm(w.o.children); if (w.type === 'dock') { w.o.items = w.o.items || []; if (!w.o.items.some(i => i.k === 'more')) { const at = w.o.items.findIndex(i => i.k === 'recycle'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'more' }); } } }); return list; }; // older docks get the background-apps chevron
 const mk = (type, x, y) => {
   const o = structuredClone(TYPES[type].o);
   if (type === 'count') { o.label = t('def.count'); o.date = (new Date().getFullYear() + 1) + '-01-01'; }

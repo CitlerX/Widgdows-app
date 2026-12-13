@@ -58,6 +58,7 @@ function createWin(d, n) {
   topWins.set(d.id, t);
 }
 setInterval(() => topWins.forEach(w => { if (!w.isDestroyed()) w.setAlwaysOnTop(true, 'screen-saver'); }), 3000); // Windows sometimes drops the top layer
+setInterval(() => [...wins.values(), ...topWins.values()].forEach(w => { if (!w.isDestroyed() && !w.isVisible()) w.showInactive(); }), 1000); // Win+D (show desktop) must not take the widgets away
 function syncWindows() { // called at start and when screens are connected, removed or changed
   const ds = screen.getAllDisplays();
   for (const [id, w] of wins) if (!ds.find(d => d.id === id)) { w.destroy(); wins.delete(id); const t = topWins.get(id); if (t) t.destroy(); topWins.delete(id); }
@@ -93,7 +94,7 @@ function startTaskbar() { // lives as long as Widgdows runs and restores the tas
   tbProc = spawn('powershell', psArgs('taskbar.ps1'), { stdio: ['pipe', 'pipe', 'ignore'] });
   tbProc.stdout.on('data', d => { if (String(d).includes('ready')) tbReady = true; });
   tbProc.on('error', () => {}); tbProc.stdin.on('error', () => {});
-  setInterval(() => { if (tbCfg && !tbCfg.restore) tbSend(tbCfg); }, 3000); // Windows nulstiller ind imellem
+  setInterval(() => { if (tbCfg && !tbCfg.restore) tbSend(tbCfg); }, 1000); // Windows re-shows the taskbar now and then (fullscreen video, Explorer restarts)
 }
 function cmd(c) { try { tbProc.stdin.write(JSON.stringify(c) + '\n'); } catch {} }
 function tbSend(c) { tbCfg = c; const sf = screen.getPrimaryDisplay().scaleFactor || 1; cmd(c && !c.restore ? { ...c, reserve: Math.round(96 * sf) } : c); } // reserve: the dock keeps its own strip, so maximized windows stop above it
