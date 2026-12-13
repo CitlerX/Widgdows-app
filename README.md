@@ -2,57 +2,76 @@
 
 # Widgdows
 
-**Widgdows** = widgets + Windows. An open source (MIT) desktop app for Windows that gives you a macOS-style **notch**, a **dock** that replaces the taskbar, a wide **start menu** with app folders, and a desktop full of **widgets** in frosted glass, all designed and edited in one app.
+**Widgdows** = widgets + Windows. An open source (MIT) desktop app for Windows that gives you a macOS-style **notch**, a **dock** that replaces the taskbar, a wide **start menu** with app folders, and a desktop full of **widgets** in frosted glass. You design everything in one app: the window you open is the editor.
 
-## Install
-Download `Widgdows-Windows.zip`, unzip it and double-click **`Install.cmd`**. It installs Widgdows in your user folder, adds shortcuts to the desktop and Start menu, and starts the app. No zip juggling or commands needed after that.
-Windows may say "Windows protected your PC" because the app is not signed: click **More info**, then **Run anyway**.
+## Features
 
-## Open the editor
-Widgdows is a normal app with a **window, and the window is the editor**: a live preview of your screen on the left (drag, resize and rotate widgets) and tabs on the right. Your desktop updates instantly.
-Open it by starting **Widgdows** from the Start menu or desktop (also when it is already running), by clicking the **tray icon**, or with **Ctrl+Alt+E**. Closing the window keeps everything running; **Quit** is in the window and the tray menu.
+- **Widget gallery** with live previews. New widgets automatically match the size, colours and grid of your layout.
+- **Layouts**: Mosaic (glass tiles), Island + dock, Simple, Everything. Save your own layouts under Presets.
+- **Dock** that replaces the Windows taskbar. It is centred on the screen, grows and shrinks with the number of open apps, and you can drag apps to reorder them. Right-click an app in the start menu to pin it to the dock. A ▲ button lists apps running in the background.
+- **Notch** at the top of the screen, on top of all apps. It unfolds when you touch the top of the screen, shows music and the time, and can hold a tray for files.
+- **Start menu** opened with the Windows key: search, pinned apps, app folders, list view and power buttons.
+- **Custom widgets** in HTML, with presets, styles, shapes, angles and colours. Combine widgets into one group.
+- **Frosted glass** from your Windows wallpaper or a snapshot of your screen.
+- **Languages**: English (default), Danish, German, Swedish and Spanish. Add your own in `locales/`.
+- **Multi-monitor** support.
 
-## Add widgets: the widget gallery
-Click **+ Add widget** at the top. The **widget gallery** shows every widget as a big **live preview**, sorted into Featured, Clocks, System, Music, Photos, More and My widgets, with search. Click a widget to add it; the gallery stays open so you can add more.
-**New widgets automatically match your layout:** they get the same colors, glass, corners and font as your other widgets, the size of your grid, and are placed in a free spot next to them. You can turn this off under Settings.
+## Install (Windows 10/11)
 
-## Widgets
-Digital and analog clock (optionally with the date), countdown, battery, processor, memory, now playing, **record player** (spins while music plays), **music player** (cover, timeline, controls), **photos** (your own pictures, built-in pictures or a **slideshow from a folder**, with fit, filters and a caption), text, **app shortcuts**, dynamic island, dock, and **custom HTML widgets** with live variables.
-Every widget can have its own shape, angle, colors, gradient, **frosted glass**, border, font and text size. Select several with Shift and **combine them into one widget**.
+Widgdows is not signed yet, so Windows shows a warning the first time. That is expected.
 
-### Frosted glass
-Glass widgets show a blurred copy of your background. Under **Colors → Frosted glass** choose the Windows wallpaper, a **snapshot of your screen** (use this with Wallpaper Engine) or any picture.
+1. Go to the [Releases page](../../releases) and download **Widgdows-Windows-x.y.z.zip**.
+2. Right-click the zip file and choose **Extract All…**. Extract it to a normal folder, for example `Downloads\Widgdows`. Do not run it from inside the zip.
+3. Open the extracted folder and double-click **Install.cmd**.
+4. If Windows shows **"Windows protected your PC"**, click **More info**, then **Run anyway**.
+5. The installer copies Widgdows to `%LOCALAPPDATA%\Programs\Widgdows`, adds shortcuts on the desktop and in the Start menu, and starts the app.
+6. In the window that opens, choose a starting layout, for example **Mosaic (glass tiles)**.
 
-### Mosaic layout
-On first start pick **Mosaic (glass tiles)** for a ready-made layout of glass tiles: record player, clocks, battery card, photos, app shortcuts, countdown and a dock.
+### Update to a new version
 
-## Notch (like macOS)
-A black notch sits on the top edge of the screen, **on top of all apps**, and hides itself. Touch the top of the screen in the middle and it unfolds with music (cover, timeline, controls), a week strip and status icons. The **Tray** tab holds shortcuts and files you drop on it. Size, position, mode and content are set under the **Notch** tab.
+1. Quit Widgdows (right-click the tray icon and choose **Quit**).
+2. Download the new zip, extract it and run **Install.cmd** again. It replaces the old version and keeps your layouts.
 
-## Dock and taskbar
-- **Taskbar → Remove the Windows taskbar completely** hides the old taskbar on all screens (it comes back when Widgdows closes).
-- The **dock** sits on top of apps, shows all open apps with a dot, a start button, album cover and mini widgets, and **grows and shrinks with the number of open apps**.
-- **Replace with Widgdows dock** does both with one click.
+### Uninstall
 
-## Start menu (Windows key)
-The Windows key opens Widgdows' own wide, frosted start menu: your apps in **folders** (Pinned plus one folder per Start menu folder, which you can change under **Start menu**), a list view, search, and buttons for File Explorer, Downloads, Settings and Power.
-It works through a small helper script (`winkey.ps1`) that only listens for the Windows key on its own; it does not log other keys, and Win+E, Win+D etc. work as usual. **Ctrl+Alt+Space** is a fallback. Antivirus software may react to a keyboard hook; the feature can be turned off.
+Run **Uninstall.cmd** from `%LOCALAPPDATA%\Programs\Widgdows`, or remove the app with *Settings → Apps*. Your layouts stay in `%APPDATA%\Widgdows` unless you delete that folder.
 
-## More
-- **Presets:** style presets, saving your own widgets, import/export.
-- **Colors:** theme colors from your wallpaper, the screen or Windows' accent color.
-- **Gallery:** share and download widgets inside the app (needs a one-time GitHub setup, see `gallery-template/README.md`).
-- **Help:** shows what is working and how to fix things, with commands you can copy.
-- **Settings:** language (English by default), time format, start with Windows, matching new widgets.
-- Multiple screens: each screen has its own layout.
+## Opening the editor
 
-## Build it yourself
-`npm install`, then `npm start`. To build the MSI installer on Windows: `npm run dist`, or push a tag (`git tag v1.0.0 && git push --tags`) and `.github/workflows/build.yml` builds it on GitHub. The `docs/` folder is a small download page for GitHub Pages.
+- Start **Widgdows** from the Start menu or the desktop, or
+- click the tray icon, or
+- press **Ctrl+Alt+E**.
 
-## Known limitations
-- Frosted glass shows a snapshot, not a live view of an animated wallpaper.
-- Running apps are shown as one icon per program. The system tray and notification center can't be replaced.
-- The notch is not shown in the editor preview (it is its own window).
-- Taskbar effects, the Windows key and album covers use Windows features that may behave differently between Windows versions.
+Closing the window keeps Widgdows running in the tray. Use **Quit** in the window or the tray menu to close it completely.
 
-License: MIT. Contributions welcome, see `CONTRIBUTING.md`.
+## Taskbar and Windows key
+
+- **Taskbar → Keep the dock always in front of apps** keeps the dock above everything. It is on by default.
+- **Taskbar → Remove the Windows taskbar completely** hides the Windows taskbar while Widgdows runs. It returns when you quit.
+- **Windows key** opens the custom start menu. If it does not work on your PC, press **Ctrl+Alt+Space** instead, or turn the feature off under the **Start menu** tab.
+- If the taskbar goes missing, quit Widgdows and start it again. The taskbar comes back when the app closes.
+
+## Troubleshooting
+
+- **Icons are blank or show a letter:** Windows did not give Widgdows an icon for that app. The letter is the first letter of the app's name.
+- **Dock is not centred:** Turn on **Keep the dock centred on the screen** under the **Taskbar** tab.
+- **Nvidia overlay in the bottom bar:** That is the GeForce Experience overlay. Turn it off in GeForce Experience under *Settings → In-Game Overlay*.
+- **Something else is wrong:** open the **Help** tab and use the diagnostics, then open an issue.
+
+## Build from source
+
+Requires Node.js 20 or newer and Windows (or Linux with Wine for the Windows build).
+
+```bash
+npm install
+npm start                                          # run the app from source
+npx electron-builder --win dir --publish never     # build the unpacked Windows app in dist/
+```
+
+## Contributing
+
+Pull requests and ideas are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Widgets can be shared through the gallery in the app or by pull request to `gallery-template/`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
