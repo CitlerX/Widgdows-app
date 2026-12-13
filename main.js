@@ -121,7 +121,7 @@ function startWindows() { // open program windows for the dock's running apps
   winProc.stdout.on('data', d => {
     buf += d.toString('utf8');
     const lines = buf.split(/\r?\n/); buf = lines.pop();
-    for (const l of lines) { try { all('wins', JSON.parse(l)); winsAt = Date.now(); } catch {} }
+    for (const l of lines) { try { const a = JSON.parse(l); const z = a.find && a.find(x => x.name === '__z__'); if (z && z.z) z.z = [].concat(z.z).map(r => { const d = screen.screenToDipRect(null, { x: r.l, y: r.t, width: r.r - r.l, height: r.b - r.t }); return { h: r.h, l: d.x, t: d.y, r: d.x + d.width, b: d.y + d.height, m: r.m }; }); all('wins', a); winsAt = Date.now(); } catch {} }
   });
   winProc.on('error', () => {});
 }
@@ -377,6 +377,7 @@ ipcMain.handle('lyrics', async (_, artist, title, dur) => {
     const j = await r.json(); return { synced: j.syncedLyrics || '', plain: j.plainLyrics || '' };
   } catch { return null; }
 });
+ipcMain.on('wctl', (_, h, a) => { if (Number(h) && ['close', 'min', 'max'].includes(a)) cmd({ wctl: Number(h), act: a }); });
 ipcMain.on('focus', (_, h) => { if (Number(h)) cmd({ focus: Number(h) }); });
 ipcMain.on('act', (_, a) => {
   if (a === 'recycle') spawn('explorer.exe', ['shell:RecycleBinFolder'], { detached: true, stdio: 'ignore' }).unref();

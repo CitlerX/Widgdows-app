@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('api', {
   openApp: () => ipcRenderer.send('open-app'),
   mediaKey: k => ipcRenderer.send('media-key', k),
   pathOf: f => { try { return webUtils.getPathForFile(f); } catch { return ''; } },
+  wctl: (h, a) => ipcRenderer.send('wctl', h, a),
   winCtl: a => ipcRenderer.send('win-ctl', a),
   weather: c => ipcRenderer.invoke('weather', c),
   disk: () => ipcRenderer.invoke('disk'),

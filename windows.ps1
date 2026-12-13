@@ -18,6 +18,28 @@ namespace W2 {
     [DllImport("user32.dll")] static extern bool EnumWindows(EP cb, IntPtr l);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out RC r, int sz);
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int sz);
+    [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+    // Visible program windows from the top of the z-order down: "hwnd,l,t,r,b,zoomed" (used to draw the red/yellow/green buttons)
+    public static string Zlist(int selfPid) {
+      var o = new StringBuilder();
+      EnumWindows((h, l) => {
+        if (!IsWindowVisible(h) || IsIconic(h)) return true;
+        if ((GetWindowLong(h, -20) & 0x80) != 0) return true;
+        var t = new StringBuilder(8); if (GetWindowText(h, t, 8) == 0) return true;
+        int cloaked; DwmGetWindowAttribute(h, 14, out cloaked, 4); if (cloaked != 0) return true;
+        uint pid; GetWindowThreadProcessId(h, out pid); if ((int)pid == selfPid) return true;
+        var c = new StringBuilder(64); GetClassName(h, c, 64); string cn = c.ToString();
+        if (cn == "Progman" || cn == "WorkerW" || cn == "Shell_TrayWnd" || cn == "Shell_SecondaryTrayWnd") return true;
+        RC r; if (DwmGetWindowAttribute(h, 9, out r, 16) != 0) GetWindowRect(h, out r);
+        if (r.R - r.L < 200 || r.B - r.T < 100) return true;
+        o.Append(h.ToInt64()).Append(',').Append(r.L).Append(',').Append(r.T).Append(',').Append(r.R).Append(',').Append(r.B).Append(',').Append(IsZoomed(h) ? 1 : 0).Append('\n'); return true;
+      }, IntPtr.Zero);
+      return o.ToString();
+    }
     // File Explorer windows belong to explorer.exe, which has no main window, so they are found by window class
     public static string Explorer() {
       var o = new StringBuilder();
@@ -66,6 +88,8 @@ while ($true) {
     try { $info = [W2.FS]::Check(); $fs = $info.StartsWith('fs ') } catch { $info = 'check failed: ' + $_ }
     if ($info -ne $lastInfo) { Log ('foreground: ' + $info + ' => fullscreen=' + $fs); $lastInfo = $info }
     $desk = ($info.StartsWith('shell ') -or $info -eq 'none' -or ($SelfPid -gt 0 -and $info -match ('pid=' + $SelfPid + '$')))
+    $z = @(); try { foreach ($ln in ([W2.FS]::Zlist($SelfPid) -split "`n")) { $p = $ln.Trim().Split(','); if ($p.Count -ge 6) { $z += [pscustomobject]@{ h = [int64]$p[0]; l = [int]$p[1]; t = [int]$p[2]; r = [int]$p[3]; b = [int]$p[4]; m = ($p[5] -eq '1') } } } } catch { Log ('zlist failed: ' + $_) }
+    $list += [pscustomobject]@{ hwnd = 0; name = '__z__'; title = ''; path = ''; vis = $false; z = $z }
     $list += [pscustomobject]@{ hwnd = 0; name = '__fs__'; title = ''; path = ''; vis = $false; fs = $fs; desk = $desk }
     # background apps with no window on screen (Wallpaper Engine, tray programs): listed in the ▲ list
     $seen = @{}; foreach ($x in $list) { if (-not $x.vis) { $seen[$x.name] = 1 } }
@@ -80,7 +104,7 @@ while ($true) {
       if ($bg.Count -ge 40) { break }
     }
     $list += $bg
-    ConvertTo-Json -InputObject $list -Compress
+    ConvertTo-Json -InputObject $list -Compress -Depth 4
   } catch { '[]' }
   [Console]::Out.Flush()
   Start-Sleep -Seconds 2

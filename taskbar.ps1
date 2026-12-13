@@ -16,6 +16,13 @@ public class TB {
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
   [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
+  public static void Ctl(IntPtr h, string a) { // the red / yellow / green buttons: close, minimise, maximise or restore
+    if (a == "close") PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero);
+    else if (a == "min") PostMessage(h, 0x112, new IntPtr(0xF020), IntPtr.Zero);
+    else if (a == "max") PostMessage(h, 0x112, new IntPtr(IsZoomed(h) ? 0xF120 : 0xF030), IntPtr.Zero);
+  }
   public static void Focus(IntPtr h) { keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); if (IsIconic(h)) ShowWindow(h, 9); SetForegroundWindow(h); }
   public static void Visible(bool v) { // hide/show the taskbar windows themselves (all screens)
     foreach (string cls in new string[] { "Shell_TrayWnd", "Shell_SecondaryTrayWnd" }) {
@@ -54,6 +61,7 @@ while (($line = [Console]::In.ReadLine()) -ne $null) {
   try {
     $c = $line | ConvertFrom-Json
     if ($c.focus) { [TB]::Focus([IntPtr][int64]$c.focus); continue }
+    if ($c.wctl) { [TB]::Ctl([IntPtr][int64]$c.wctl, [string]$c.act); continue }
     if ($c.key) { [TB]::Key([int]$c.key); continue }
     if ($c.restore) { Restore; $lastHide = $null; $lastAl = $null; $lastGone = $false; continue }
     $h = [bool]$c.autohide

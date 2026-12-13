@@ -600,6 +600,7 @@ function pTaskbar(b) {
     <label><input type="checkbox" data-t="hide" style="width:auto" ${T.hide ? 'checked' : ''}> ${t('tb.hide')}</label>
     <label><input type="checkbox" data-t="gone" style="width:auto" ${T.gone ? 'checked' : ''}> ${t('tb.gone')}</label>
     <label><input type="checkbox" data-t="front" style="width:auto" ${T.front ? 'checked' : ''}> ${t('tb.front')}</label>
+    <label><input type="checkbox" data-sdots="1" style="width:auto" ${SET.dots !== false ? 'checked' : ''}> ${t('tb.dots')}</label>
     <label>${t('tb.glass')}</label><select data-sglass="1">${['acrylic', 'mica', 'off'].map(v => `<option value="${v}"${(SET.glass || 'acrylic') === v ? ' selected' : ''}>${t('gl.' + v)}</option>`).join('')}</select>
     <label><input type="checkbox" data-sdesk="1" style="width:auto" ${SET.desk !== false ? 'checked' : ''}> ${t('tb.desk')}</label>
     <label><input type="checkbox" data-t="snap" style="width:auto" ${T.snap !== false ? 'checked' : ''}> ${t('tb.snap')}</label>
@@ -617,7 +618,7 @@ function pTaskbar(b) {
     pTaskbar(b);
   };
   b.oninput = e => {
-    const x = e.target, k = x.dataset.t; if (x.dataset.sglass) { SET.glass = x.value; api.setSettings({ glass: x.value }); return; } if (x.dataset.sdesk) { SET.desk = x.checked; api.setSettings({ desk: x.checked }); return; } if (!k) return;
+    const x = e.target, k = x.dataset.t; if (x.dataset.sdots) { SET.dots = x.checked; api.setSettings({ dots: x.checked }); drawDots(); return; } if (x.dataset.sglass) { SET.glass = x.value; api.setSettings({ glass: x.value }); return; } if (x.dataset.sdesk) { SET.desk = x.checked; api.setSettings({ desk: x.checked }); return; } if (!k) return;
     if (k === 'center' || k === 'snap') { L.forEach(w => { if (w.type === 'dock') cache[w.id] = null; }); fill(); }
     if (k === 'front') { L.forEach(w => { if (w.type === 'dock') w.top = x.checked; }); render(); save(); }
     T[k] = x.type === 'checkbox' ? x.checked : x.type === 'range' ? +x.value : x.value;
@@ -701,6 +702,18 @@ $('#stage').addEventListener('pointerdown', e => { if (edit && e.target.id === '
 api.on('edit', v => { if (APP) return; edit = v; document.body.classList.toggle('edit', v); if (!v) sel = []; drawSel(); panel(); });
 api.on('layout', d => { if (!APP && String(d.id) === String(Q.d)) { L = mine(norm(d.widgets || [])); render(); } }); // the overlay follows the editor live
 api.on('stats', d => Object.assign(S, d));
+// Red / yellow / green buttons on every program window (drawn over the top-right corner, covering the Windows buttons)
+function drawDots() {
+  if (LAYER !== 'top' || APP) return;
+  let host = document.getElementById('wdots'); if (!host) { host = document.createElement('div'); host.id = 'wdots'; document.body.appendChild(host); host.addEventListener('click', e => { const b = e.target.closest('[data-wc]'); if (b) api.wctl(+b.dataset.h, b.dataset.wc); }); }
+  const on = SET.dots !== false && !S.fs && !dockHidden, z = S.z || [], ox = screenX, oy = screenY, W = 132, H = 32; let html = '';
+  if (on) z.forEach((w, i) => {
+    const x = w.r - W, y = w.t + (w.m ? 0 : 1); if (x < ox || w.r > ox + innerWidth + 1 || y < oy - 2 || y > oy + innerHeight) return;
+    if (z.slice(0, i).some(o => o.l < w.r && o.r > x && o.t < y + H && o.b > y)) return; // covered by a window in front
+    html += `<div class="wd" style="left:${x - ox}px;top:${y - oy}px;width:${W}px;height:${H}px"><i data-wc="min" data-h="${w.h}" class="y"></i><i data-wc="max" data-h="${w.h}" class="g"></i><i data-wc="close" data-h="${w.h}" class="r"></i></div>`;
+  });
+  if (host.dataset.s !== html) { host.dataset.s = html; host.innerHTML = html; }
+}
 let dockHidden = false;
 api.on('dock-toggle', h => { dockHidden = !!h; document.body.classList.toggle('nodock', dockHidden); if (T.on) api.taskbar(T, tbPayload()); }); // Ctrl+Alt+T
 api.on('bin', d => {
@@ -724,7 +737,7 @@ api.on('vol', d => {
 api.on('art', u => { S.art = u || ''; });
 api.on('glass', u => setWP(u));
 api.on('wallpaper-changed', () => Promise.resolve(api.glass && api.glass()).then(setWP).catch(() => {}));
-api.on('wins', d => { const all = d || []; S.fs = all.some(x => x.fs); S.wins = all.filter(x => !x.fs); document.body.classList.toggle('fsmode', !!S.fs && LAYER === 'top'); }); // a fullscreen app hides the dock layer
+api.on('wins', d => { const all = d || []; S.fs = all.some(x => x.fs); S.wins = all.filter(x => !x.fs && x.name !== '__z__'); const zz = all.find(x => x.name === '__z__'); S.z = zz ? [].concat(zz.z || []) : []; drawDots(); document.body.classList.toggle('fsmode', !!S.fs && LAYER === 'top'); }); // a fullscreen app hides the dock layer
 api.on('pin-app', it => { const dk = L.find(w => w.type === 'dock'); if (!dk) return toast('Add a dock first'); if (dk.o.items.some(i => (i.path || '') === (it.path || '') && (i.uwp || '') === (it.uwp || ''))) return; dk.o.items.splice(Math.max(0, dk.o.items.findIndex(i => i.k === 'more')), 0, { k: 'app', name: it.name, path: it.path || '', uwp: it.uwp || '' }); cache[dk.id] = null; render(); save(); });
 api.on('taskbar-cfg', c => { T = c; if (edit && tab === 'taskbar') panel(); });
 api.on('settings', s => { SET = { ...SET, ...s }; THEME = { ...THEME, ...(SET.theme || {}) }; const old = LANG; LANG = resolveLang(SET.lang); if (LANG !== old) applyLang(); render(); });
@@ -834,7 +847,7 @@ addEventListener('mousemove', e => {
     const to = +el.dataset.di; if (to === dragI) return;
     const [it] = dk.o.items.splice(dragI, 1); dk.o.items.splice(to, 0, it); dragI = to; cache[dk.id] = null; fill(); return;
   }
-  const h = !!e.target.closest('[data-launch],[data-focus],[data-act],[data-uwp]');
+  const h = !!e.target.closest('[data-launch],[data-focus],[data-act],[data-uwp],[data-wc]');
   if (h !== over) { over = h; api.hit(h); }
 });
 addEventListener('mouseup', () => { // end the drag and save the new order
