@@ -4,7 +4,7 @@ const { spawn, execFile } = require('child_process');
 
 let mediaAt = 0, winsAt = 0, tbReady = false, ghToken = null, lastWp = 0;
 const wins = new Map(); // display-id -> BrowserWindow (one overlay per screen)
-let tray, volProc = null, mediaProc, winProc, tbProc, tbCfg = null, editing = false;
+let tray, binProc = null, volProc = null, mediaProc, winProc, tbProc, tbCfg = null, editing = false;
 let appWin = null, quitting = false;
 let startWin = null, notchWin = null, lastStartHide = 0, winkeyProc = null, winkeyOn = false, lastTitle = '', artBusy = false, appCache = null, appCacheAt = 0;
 const topWins = new Map(); // overlay layer that sits on top of apps (e.g. the dock)
@@ -77,6 +77,9 @@ function syncWindows() { // called at start and when screens are connected, remo
 function startMedia() {
   if (process.platform !== 'win32') return;
   mediaProc = spawn('powershell', psArgs('media.ps1'));
+  if (!binProc) { binProc = spawn('powershell', psArgs('bin.ps1'), { stdio: ['pipe', 'pipe', 'ignore'] }); let bb = '';
+    binProc.stdout.on('data', d => { bb += d; let i; while ((i = bb.indexOf('\n')) >= 0) { const ln = bb.slice(0, i).trim(); bb = bb.slice(i + 1); try { all('bin', JSON.parse(ln)); } catch {} } });
+    binProc.on('exit', () => { binProc = null; }); }
   if (!volProc) { volProc = spawn('powershell', psArgs('volume.ps1'), { stdio: ['pipe', 'pipe', 'ignore'] }); let vb = '';
     volProc.stdout.on('data', d => { vb += d; let i; while ((i = vb.indexOf('\n')) >= 0) { const ln = vb.slice(0, i).trim(); vb = vb.slice(i + 1); try { all('vol', JSON.parse(ln)); } catch {} } });
     volProc.on('exit', () => { volProc = null; }); }
@@ -107,7 +110,7 @@ function startTaskbar() { // lives as long as Widgdows runs and restores the tas
   setInterval(() => { if (tbCfg && !tbCfg.restore) tbSend(tbCfg); }, 1000); // Windows re-shows the taskbar now and then (fullscreen video, Explorer restarts)
 }
 function cmd(c) { try { tbProc.stdin.write(JSON.stringify(c) + '\n'); } catch {} }
-function tbSend(c) { tbCfg = c; const sf = screen.getPrimaryDisplay().scaleFactor || 1; cmd(c && !c.restore ? { ...c, reserve: Math.round(96 * sf) } : c); } // reserve: the dock keeps its own strip, so maximized windows stop above it
+function tbSend(c) { tbCfg = c; const sf = screen.getPrimaryDisplay().scaleFactor || 1; cmd(c && !c.restore ? { ...c, reserve: Math.round((c.reserve || 96) * sf) } : c); } // reserve: the dock keeps its own strip, so maximized windows stop above it
 function startStats() {
   let prev = os.cpus();
   setInterval(() => {
@@ -282,14 +285,33 @@ ipcMain.handle('pick-app', async e => {
   let target = ''; if (/\.lnk$/i.test(p)) { try { target = shell.readShortcutLink(p).target; } catch {} }
   return { k: 'app', path: p, target, name: path.basename(p).replace(/\.[^.]+$/, ''), icon };
 });
+let genericPng = null;
+const isGeneric = async img => { // the plain "blank program" icon Windows gives when an app has none of its own
+  if (!genericPng) { const g = await app.getFileIcon('C:\\__widgdows_none__.exe', { size: 'large' }).catch(() => null); genericPng = g && !g.isEmpty() ? g.toPNG() : Buffer.alloc(0); }
+  return genericPng.length > 0 && Buffer.compare(img.toPNG(), genericPng) === 0;
+};
 ipcMain.handle('icon', async (_, p) => { // a real icon or nothing (the UI then shows the app's letter, never a blank box)
   if (!p) return ''; if (iconCache.has(p)) return iconCache.get(p);
+  const good = img => img && !img.isEmpty();
+  const tries = [];
+  if (/\.lnk$/i.test(p)) { try { const l = shell.readShortcutLink(p); if (l.icon && fs.existsSync(l.icon)) tries.push(l.icon); if (l.target && /\.exe$/i.test(l.target)) tries.push(l.target); } catch {} }
+  tries.push(p);
+  for (const src of tries) {
+    try {
+      let img = /\.ico$/i.test(src) ? nativeImage.createFromPath(src) : await app.getFileIcon(src, { size: 'large' }).catch(() => null);
+      if (!good(img)) img = await app.getFileIcon(src, { size: 'normal' }).catch(() => null);
+      if (good(img) && !(await isGeneric(img))) { const u = img.toDataURL(); iconCache.set(p, u); return u; }
+    } catch {}
+  }
+  iconCache.set(p, ''); return '';
+});
+// Lyrics: time-synced lines from lrclib.net, looked up when a song starts
+ipcMain.handle('lyrics', async (_, artist, title, dur) => {
   try {
-    let src = p; if (/\.lnk$/i.test(p)) { try { const tg = shell.readShortcutLink(p).target; if (tg && /\.exe$/i.test(tg)) src = tg; } catch {} } // a shortcut shows its program's icon
-    let img = await app.getFileIcon(src, { size: 'large' }).catch(() => null); if (!img) img = nativeImage.createEmpty();
-    if (img.isEmpty()) img = await app.getFileIcon(src, { size: 'normal' }).catch(() => nativeImage.createEmpty());
-    const u = img.isEmpty() ? '' : img.toDataURL(); iconCache.set(p, u); return u;
-  } catch { return ''; }
+    const q = new URLSearchParams({ artist_name: artist || '', track_name: title || '' }); if (dur) q.set('duration', String(dur));
+    const r = await net.fetch('https://lrclib.net/api/get?' + q); if (!r.ok) return null;
+    const j = await r.json(); return { synced: j.syncedLyrics || '', plain: j.plainLyrics || '' };
+  } catch { return null; }
 });
 ipcMain.on('focus', (_, h) => { if (Number(h)) cmd({ focus: Number(h) }); });
 ipcMain.on('act', (_, a) => {

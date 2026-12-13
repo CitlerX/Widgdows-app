@@ -11,7 +11,7 @@ const S = { cpu: 0, ram: 0, media: {}, bat: null, wins: [] };
 const ICONS = {}, pend = {}, els = {}, cache = {}, loaded = {};
 let L = [], sel = [], edit = false, tab = 'style', saveT, UP = [], off = 0;
 let PV = [], GV = [], WP = null; // live previews (side panel / widget gallery) and the frosted-glass picture
-let T = { on: false, hide: false, align: 'keep', mode: 'default', color: '#000000', alpha: 60, center: true };
+let T = { on: false, hide: false, align: 'keep', mode: 'default', color: '#000000', alpha: 60, center: true, snap: true };
 let LOC = {}, LANG = 'en', SYS = {}, SET = {};
 let THEME = { bg: '#16181e', bg2: '#2a2f3a', c: '#f2f3f5', accent: '#7fb2ff' };
 const PANELS = {};
@@ -79,6 +79,17 @@ function tpl(o) {
 
 /* ===== Widget types: add new ones here ===== */
 const VOL_ICON = m => GI(m ? 'mute' : 'vol', '60%');
+// Recycle Bin that fills up slowly as items are deleted (and empties when it is emptied)
+const binLvl = n => n <= 0 ? 0 : Math.min(1, 0.18 + n / 24);
+function binSvg() {
+  const to = binLvl(S.binN || 0), el = Date.now() - (S.binAt || 0), anim = el < 2400;
+  const from = anim ? (S.binFrom ?? to) : to, up = to > from;
+  return `<svg class="gi bin" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.14em">
+    <defs><clipPath id="binclip"><path d="M6.4 8.2l1 11.3h9.2l1-11.3z"/></clipPath></defs>
+    <g clip-path="url(#binclip)"><rect class="binfill" x="5" y="8" width="14" height="12" fill="currentColor" stroke="none" style="--f:${from};--t:${to};${anim ? `animation:binfill 1.8s cubic-bezier(.3,.7,.3,1) both;animation-delay:-${el}ms` : `transform:scaleY(${to})`}"/></g>
+    <path d="M6.4 8.2l1 11.3h9.2l1-11.3"/>
+    <g class="binlid" style="${anim && up ? `animation:binlid .7s ease-out ${-el}ms 1` : ''}"><path d="M4.5 6.5h15M9.5 6.5V4.8h5v1.7"/></g></svg>`;
+}
 const big = (v, sz = 40) => `<b style="font-size:calc(${sz}cqmin*var(--fs))">${v}</b>`;
 const meter = (label, v) => `<div class="in"><small>${label}</small>${big(v + '%', 30)}<i class="bar"><u style="width:${v}%"></u></i></div>`;
 const MINI = ['start', 'running', 'sep', 'clock', 'art', 'battery', 'cpu', 'ram', 'recycle'];
@@ -117,7 +128,7 @@ const EASE = '.45s cubic-bezier(.2,.9,.3,1)';
 function geo(w) { // the island grows (smoothly) when something happens in it
   if (w.type === 'dock' && w.o.auto !== false) { // auto width: the dock grows and shrinks smoothly around a fixed center
     const c = dockCount(w.o), W = Math.max(w.h, c.n * w.h * 0.745 + c.sep * (w.h * 0.025 + 2) + w.h * 0.06);
-    return { x: T.center !== false ? snap((SW - W) / 2) : w.x + (w.w - W) / 2, y: w.y, w: W, h: w.h, tr: dragging ? 'none' : `width ${EASE},left ${EASE}` };
+    return { x: T.center !== false ? snap((SW - W) / 2) : w.x + (w.w - W) / 2, y: T.snap !== false ? SH - w.h - 8 : w.y, w: W, h: w.h, tr: dragging ? 'none' : `width ${EASE},left ${EASE}` };
   }
   if (w.type !== 'island') return { x: w.x, y: w.y, w: w.w, h: w.h, tr: '' };
   const k = ACT[w.id] ? 1 + (w.o.grow || 0) / 100 : 1, W = w.w * k, H = w.h * (1 + (k - 1) / 2);
@@ -135,6 +146,23 @@ const TYPES = {
   date: { w: 220, h: 120, o: {}, html: () => { const d = new Date(); return `<div class="in">${big(String(d.getDate()), 44)}<small>${d.toLocaleDateString(loc(), { weekday: 'long', month: 'long' })}</small></div>`; } },
   worldclock: { w: 200, h: 120, o: { tz: 'America/New_York', label: 'New York' }, f: [['label', 'text', 'f.label'], ['tz', 'text', 'f.tz']], html: o => { let x = ''; try { x = new Date().toLocaleTimeString(loc(), { timeZone: o.tz || undefined, hour: '2-digit', minute: '2-digit' }); } catch { x = '--:--'; } return `<div class="in">${big(x, 34)}<small>${esc(o.label || o.tz || '')}</small></div>`; } },
   volume: { w: 220, h: 120, o: {}, html: () => S.vol ? `<div class="in">${big(S.vol.m ? `<span style="display:inline-block;width:.9em;height:.9em">${VOL_ICON(true)}</span>` : S.vol.v + '%', 38)}<small>${t('w.volume')}</small></div>` : `<div class="in"><small>${t('w.volume')}</small></div>` },
+  calendar: { w: 260, h: 240, o: {}, html: () => {
+      const d = new Date(), y = d.getFullYear(), m = d.getMonth(), first = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
+      const wd = [...Array(7)].map((_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(loc(), { weekday: 'narrow' }));
+      const cells = wd.map(x => `<i class="ch">${x}</i>`).join('') + '<i></i>'.repeat(first) + [...Array(days)].map((_, i) => `<i class="${i + 1 === d.getDate() ? 'td' : ''}">${i + 1}</i>`).join('');
+      return `<div class="in cal"><b>${d.toLocaleDateString(loc(), { month: 'long', year: 'numeric' })}</b><div class="cg">${cells}</div></div>`; } },
+  yearprogress: { w: 220, h: 120, o: {}, html: () => { const d = new Date(), a = new Date(d.getFullYear(), 0, 1), b = new Date(d.getFullYear() + 1, 0, 1), p = Math.round((d - a) / (b - a) * 100);
+      return `<div class="in">${big(p + '%', 38)}<small>${d.getFullYear()}</small><div class="bar"><i style="width:${p}%"></i></div></div>`; } },
+  weeknum: { w: 200, h: 120, o: {}, html: () => { const d = new Date(Date.UTC(...(x => [x.getFullYear(), x.getMonth(), x.getDate()])(new Date()))), n = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - n);
+      const w = Math.ceil(((d - new Date(Date.UTC(d.getUTCFullYear(), 0, 1))) / 864e5 + 1) / 7); return `<div class="in">${big(w, 46)}<small>${t('w.week')}</small></div>`; } },
+  lyrics: { w: 380, h: 170, o: {}, html: () => {
+      const m = S.media; if (!m || !m.title) return `<div class="in"><small>${t('w.nosong')}</small></div>`;
+      const key = m.artist + '|' + m.title;
+      if (S.lyrKey !== key) { S.lyrKey = key; S.lyr = null; api.lyrics(m.artist, m.title, m.dur).then(r => { if (S.lyrKey !== key) return; S.lyr = { lines: r && r.synced ? r.synced.split('\n').map(l => { const x = /^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/.exec(l); return x ? { t: +x[1] * 60 + +x[2], s: x[3] } : null; }).filter(Boolean) : [] }; }); }
+      if (!S.lyr || !S.lyr.lines.length) return `<div class="in"><small>${S.lyr ? t('w.nolyrics') : '…'}</small></div>`;
+      const pos = (m.pos || 0) + (m.playing ? (Date.now() - m.at) / 1000 : 0), ls = S.lyr.lines; let i = ls.findIndex(l => l.t > pos) - 1; if (i < -1 || (i === -1 && ls[0].t <= pos)) i = ls.length - 1;
+      const L_ = k => (ls[k] ? esc(ls[k].s) : '&nbsp;');
+      return `<div class="in lyr"><small>${L_(i - 1)}</small><b>${i >= 0 ? L_(i) : '&nbsp;'}</b><small>${L_(i + 1)}</small></div>`; } },
   battery: { w: 220, h: 120, o: {}, html: () => S.bat
     ? `<div class="in">${big(Math.round(S.bat.level * 100) + '%', 38)}<small>${t(S.bat.charging ? 'w.charging' : 'w.onbat')}</small></div>`
     : `<div class="in"><small>${t('w.nobat')}</small></div>` },
@@ -176,7 +204,7 @@ const TYPES = {
           case 'battery': return S.bat ? ring(S.bat.level * 100, Math.round(S.bat.level * 100), 'var(--ac,#35e07a)') : '';
           case 'cpu': return ring(S.cpu, S.cpu, 'var(--ac,#7fb2ff)');
           case 'ram': return ring(S.ram, S.ram, 'var(--ac,#c79bff)');
-          case 'recycle': return `<div class="it" data-act="recycle" title="${t('w.recycle')}"><div class="ph">${GI('trash')}</div></div>`;
+          case 'recycle': return `<div class="it" data-act="recycle" title="${t('w.recycle')}"><div class="ph">${binSvg()}</div></div>`;
           default: return '';
         }
       };
@@ -534,7 +562,7 @@ function tbPayload() {
   const state = { default: 0, clear: 2, blur: 3, acrylic: 4, solid: 1 }[T.mode];
   const a = T.mode === 'clear' ? 0 : Math.round(T.alpha * 2.55);
   const [r, g, b] = [1, 3, 5].map(i => parseInt(T.color.slice(i, i + 2), 16));
-  return { autohide: !!T.hide, gone: !!T.gone, align: T.align, state, color: ((a << 24) | (b << 16) | (g << 8) | r) | 0 };
+  const dk = L.find(w => w.type === 'dock'); return { reserve: dk && T.snap !== false ? dk.h + 16 : 96, autohide: !!T.hide, gone: !!T.gone, align: T.align, state, color: ((a << 24) | (b << 16) | (g << 8) | r) | 0 };
 }
 function replaceTaskbar() { // the Widgdows dock replaces the Windows taskbar: hide it and keep it hidden
   T = { ...T, on: true, hide: true, gone: true, front: true }; api.taskbar(T, tbPayload());
@@ -547,6 +575,7 @@ function pTaskbar(b) {
     <label><input type="checkbox" data-t="hide" style="width:auto" ${T.hide ? 'checked' : ''}> ${t('tb.hide')}</label>
     <label><input type="checkbox" data-t="gone" style="width:auto" ${T.gone ? 'checked' : ''}> ${t('tb.gone')}</label>
     <label><input type="checkbox" data-t="front" style="width:auto" ${T.front ? 'checked' : ''}> ${t('tb.front')}</label>
+    <label><input type="checkbox" data-t="snap" style="width:auto" ${T.snap !== false ? 'checked' : ''}> ${t('tb.snap')}</label>
     <label><input type="checkbox" data-t="center" style="width:auto" ${T.center !== false ? 'checked' : ''}> ${t('tb.center')}</label>
     <label>${t('tb.align')}</label><select data-t="align">${opt('a.', ['keep', 'left', 'center'], T.align)}</select>
     <label>${t('tb.mode')}</label><select data-t="mode">${opt('md.', ['default', 'clear', 'blur', 'acrylic', 'solid'], T.mode)}</select>
@@ -562,7 +591,7 @@ function pTaskbar(b) {
   };
   b.oninput = e => {
     const x = e.target, k = x.dataset.t; if (!k) return;
-    if (k === 'center') { L.forEach(w => { if (w.type === 'dock') cache[w.id] = null; }); fill(); }
+    if (k === 'center' || k === 'snap') { L.forEach(w => { if (w.type === 'dock') cache[w.id] = null; }); fill(); }
     if (k === 'front') { L.forEach(w => { if (w.type === 'dock') w.top = x.checked; }); render(); save(); }
     T[k] = x.type === 'checkbox' ? x.checked : x.type === 'range' ? +x.value : x.value;
     api.taskbar(T, tbPayload());
@@ -626,6 +655,14 @@ $('#stage').addEventListener('pointerdown', e => { if (edit && e.target.id === '
 api.on('edit', v => { if (APP) return; edit = v; document.body.classList.toggle('edit', v); if (!v) sel = []; drawSel(); panel(); });
 api.on('layout', d => { if (!APP && String(d.id) === String(Q.d)) { L = mine(norm(d.widgets || [])); render(); } }); // the overlay follows the editor live
 api.on('stats', d => Object.assign(S, d));
+api.on('bin', d => {
+  const n = d.n | 0, prev = S.binN;
+  if (prev === undefined) { S.binN = n; S.binFrom = binLvl(n); return; }
+  if (n === prev) return;
+  S.binFrom = binLvl(prev); S.binN = n; S.binAt = Date.now();
+  const redo = () => { L.forEach(x => { if (x.type === 'dock') cache[x.id] = null; }); fill(); };
+  redo(); setTimeout(redo, 2500);
+});
 api.on('media', d => { S.media = { ...(d || {}), at: Date.now() }; });
 // Volume: when the level or mute changes, the dock shows a volume icon for 3 seconds
 api.on('vol', d => {

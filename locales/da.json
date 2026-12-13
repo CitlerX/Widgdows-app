@@ -329,5 +329,13 @@
  "t.worldclock": "Verdensur",
  "t.volume": "Lydstyrke",
  "w.volume": "Lydstyrke",
- "f.tz": "Tidszone (fx Europe/Copenhagen)"
+ "f.tz": "Tidszone (fx Europe/Copenhagen)",
+ "t.calendar": "Kalender",
+ "t.yearprogress": "Årets fremskridt",
+ "t.weeknum": "Ugenummer",
+ "t.lyrics": "Sangtekster",
+ "w.week": "Uge",
+ "w.nosong": "Ingen musik spiller",
+ "w.nolyrics": "Ingen synkroniserede tekster fundet",
+ "tb.snap": "Placér docken, hvor Windows-proceslinjen var (nederst)"
 }

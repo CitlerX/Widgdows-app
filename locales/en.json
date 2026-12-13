@@ -335,5 +335,13 @@
  "t.worldclock": "World clock",
  "t.volume": "Volume",
  "w.volume": "Volume",
- "f.tz": "Time zone (e.g. Europe/London)"
+ "f.tz": "Time zone (e.g. Europe/London)",
+ "t.calendar": "Calendar",
+ "t.yearprogress": "Year progress",
+ "t.weeknum": "Week number",
+ "t.lyrics": "Lyrics",
+ "w.week": "Week",
+ "w.nosong": "Nothing playing",
+ "w.nolyrics": "No synced lyrics found",
+ "tb.snap": "Place the dock where the Windows taskbar was (bottom edge)"
 }

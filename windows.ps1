@@ -13,7 +13,22 @@ using System; using System.Text; using System.Runtime.InteropServices;
 namespace W2 {
   [StructLayout(LayoutKind.Sequential)] public struct RC { public int L, T, R, B; }
   [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public struct MI { public int cbSize; public RC rcMonitor; public RC rcWork; public uint dwFlags; }
+  public delegate bool EP(IntPtr h, IntPtr l);
   public static class FS {
+    [DllImport("user32.dll")] static extern bool EnumWindows(EP cb, IntPtr l);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+    // File Explorer windows belong to explorer.exe, which has no main window, so they are found by window class
+    public static string Explorer() {
+      var o = new StringBuilder();
+      EnumWindows((h, l) => {
+        if (!IsWindowVisible(h)) return true;
+        var c = new StringBuilder(64); GetClassName(h, c, 64); if (c.ToString() != "CabinetWClass") return true;
+        var t = new StringBuilder(260); GetWindowText(h, t, 260);
+        o.Append(h.ToInt64()).Append('\t').Append(t).Append('\n'); return true;
+      }, IntPtr.Zero);
+      return o.ToString();
+    }
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RC r);
     [DllImport("user32.dll")] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
@@ -44,6 +59,8 @@ while ($true) {
       $p = ''; try { $p = $_.Path } catch {}
       [pscustomobject]@{ hwnd = [int64]$_.MainWindowHandle; name = $_.ProcessName; title = $_.MainWindowTitle; path = $p; vis = ([bool][W.WV]::IsWindowVisible($_.MainWindowHandle)) }
     })
+    $list = @($list | Where-Object { $_.name -ne 'explorer' })
+    try { foreach ($ln in ([W2.FS]::Explorer() -split "`n")) { if ($ln -match '^(\d+)\t(.*)$') { $list += [pscustomobject]@{ hwnd = [int64]$Matches[1]; name = 'explorer'; title = $Matches[2]; path = (Join-Path $env:windir 'explorer.exe'); vis = $true } } } } catch { Log ('explorer list failed: ' + $_) }
     $fs = $false; $info = ''
     try { $info = [W2.FS]::Check(); $fs = $info.StartsWith('fs ') } catch { $info = 'check failed: ' + $_ }
     if ($info -ne $lastInfo) { Log ('foreground: ' + $info + ' => fullscreen=' + $fs); $lastInfo = $info }
