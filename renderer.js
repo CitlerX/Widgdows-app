@@ -108,7 +108,7 @@ function dockCount(o) { // how many icons the dock has right now (the width foll
   const pinned = new Set(o.items.filter(i => (i.k || 'app') === 'app').map(i => (i.target || i.path).toLowerCase()));
   let n = 0, sep = 0;
   for (const i of o.items) { const k = i.k || 'app';
-    if (k === 'app' || k === 'clock' || k === 'bell' || k === 'cpu' || k === 'ram' || k === 'recycle') n++; else if (k === 'battery') n += S.bat ? 1 : 0; else if (k === 'start' || k === 'more') n++; else if (k === 'lang') n += 2; else if (k === 'art') n += S.art ? 1 : 0;
+    if (k === 'app' || k === 'clock' || k === 'bell' || k === 'cpu' || k === 'ram' || k === 'recycle') n++; else if (k === 'battery') n += S.bat ? 1 : 0; else if (k === 'start' || k === 'more') n++; else if (k === 'lang') n += 2; else if (k === 'art') n += S.art ? 1 : 0; else if (k === 'vol') n += (S.volFlash > Date.now() && S.vol) ? 1 : 0;
     else if (k === 'running') n += [...run.keys()].filter(x => !pinned.has(x)).length; else if (k === 'sep') sep++; }
   return { n, sep };
 }
@@ -131,6 +131,9 @@ const TYPES = {
     let n = ''; for (let i = 1; i <= 12; i++) { const a = i * Math.PI / 6; n += `<text x="${Math.sin(a) * 78}" y="${-Math.cos(a) * 78 + 6}" font-size="17" text-anchor="middle" fill="currentColor">${i}</text>`; }
     const svg = `<svg viewBox="-100 -100 200 200" style="width:100%;height:100%;padding:4%">${n}${hand(h * 30, 48, 5, 'currentColor')}${hand(m * 6, 70, 3.5, 'currentColor')}${hand(s * 6, 78, 2, '#f0a030')}<circle r="4" fill="#f0a030"/></svg>`;
     return o && o.date ? `<div class="in" style="gap:1cqmin;padding:4cqmin 4cqmin 6cqmin"><div style="flex:1;min-height:0;width:100%">${svg}</div><small style="font-size:calc(8cqmin*var(--fs))">${d.toLocaleDateString(loc(), { weekday: 'long', month: 'long', day: 'numeric' })}</small></div>` : svg; } },
+  date: { w: 220, h: 120, o: {}, html: () => { const d = new Date(); return `<div class="in">${big(String(d.getDate()), 44)}<small>${d.toLocaleDateString(loc(), { weekday: 'long', month: 'long' })}</small></div>`; } },
+  worldclock: { w: 200, h: 120, o: { tz: 'America/New_York', label: 'New York' }, f: [['label', 'text', 'f.label'], ['tz', 'text', 'f.tz']], html: o => { let x = ''; try { x = new Date().toLocaleTimeString(loc(), { timeZone: o.tz || undefined, hour: '2-digit', minute: '2-digit' }); } catch { x = '--:--'; } return `<div class="in">${big(x, 34)}<small>${esc(o.label || o.tz || '')}</small></div>`; } },
+  volume: { w: 220, h: 120, o: {}, html: () => S.vol ? `<div class="in">${big((S.vol.m ? '🔇' : S.vol.v + '%'), 38)}<small>${t('w.volume')}</small></div>` : `<div class="in"><small>${t('w.volume')}</small></div>` },
   battery: { w: 220, h: 120, o: {}, html: () => S.bat
     ? `<div class="in">${big(Math.round(S.bat.level * 100) + '%', 38)}<small>${t(S.bat.charging ? 'w.charging' : 'w.onbat')}</small></div>`
     : `<div class="in"><small>${t('w.nobat')}</small></div>` },
@@ -163,6 +166,7 @@ const TYPES = {
             return `<div class="it" data-act="more" title="Background apps"><div class="ph sg">▲</div>${moreOpen ? `<div class="mpop">${bg.length ? bg.map(r => `<div class="mi" ${r.hwnd ? `data-focus="${r.hwnd}"` : `data-launch="${esc(r.path)}"`}>${pic(ico(r.path), r.name)}<span>${esc(r.name)}</span></div>`).join('') : '<div class="mi"><span>No apps in the background</span></div>'}</div>` : ''}</div>`; }
           case 'running': return [...run].filter(([k]) => !pinned.has(k)).map(([, r]) => `<div class="it" data-focus="${r.hwnd}" title="${esc(r.title)}">${pic(ico(r.path), r.name)}<i class="dot"></i></div>`).join('');
           case 'start': return `<div class="it" data-act="start" title="Start"><div class="ph sg">${GRID_SVG}</div></div>`;
+          case 'vol': return S.volFlash > Date.now() && S.vol ? `<div class="it lng" title="Volume"><span class="lc">${S.vol.m ? '🔇' : '🔊'}</span><span>${S.vol.m ? '' : S.vol.v + '%'}</span></div>` : '';
           case 'art': return S.art ? `<div class="it" data-act="media:playpause"><img src="${S.art}" alt="" style="border-radius:22%;object-fit:cover"></div>` : '';
           case 'sep': return '<i class="sp"></i>';
           case 'lang': { const [a, b] = hm(new Date()), lg = (loc() || 'en').slice(0, 2).toUpperCase(); return `<div class="it lng"><span class="lc"><b>${lg}</b><small>${esc(({ EN: 'English', DA: 'Dansk', DE: 'Deutsch', SV: 'Svenska', ES: 'Español' })[lg] || lg)}</small></span><span class="lt"><b>${a}</b><b>${b}</b></span></div>`; }
@@ -211,7 +215,7 @@ const TYPES = {
 const uid = () => 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const reID = w => { w.id = uid(); if (w.type === 'group') w.o.children.forEach(reID); return w; };
 const walk = (list, fn) => list.forEach(w => { fn(w); if (w.type === 'group') walk(w.o.children, fn); });
-const norm = list => { list.forEach(w => { w.s = { ...STYLE, ...w.s }; if (w.type === 'group') norm(w.o.children); if (w.type === 'dock') { w.o.items = w.o.items || []; if (!w.o.items.some(i => i.k === 'more')) { const at = w.o.items.findIndex(i => i.k === 'recycle'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'more' }); } } }); return list; }; // older docks get the background-apps chevron
+const norm = list => { list.forEach(w => { w.s = { ...STYLE, ...w.s }; if (w.type === 'group') norm(w.o.children); if (w.type === 'dock') { w.o.items = w.o.items || []; if (!w.o.items.some(i => i.k === 'more')) { const at = w.o.items.findIndex(i => i.k === 'recycle'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'more' }); } if (!w.o.items.some(i => i.k === 'vol')) { const at = w.o.items.findIndex(i => i.k === 'bell'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'vol' }); } } }); return list; }; // older docks get the background-apps chevron
 const mk = (type, x, y) => {
   const o = structuredClone(TYPES[type].o);
   if (type === 'count') { o.label = t('def.count'); o.date = (new Date().getFullYear() + 1) + '-01-01'; }
@@ -622,6 +626,15 @@ api.on('edit', v => { if (APP) return; edit = v; document.body.classList.toggle(
 api.on('layout', d => { if (!APP && String(d.id) === String(Q.d)) { L = mine(norm(d.widgets || [])); render(); } }); // the overlay follows the editor live
 api.on('stats', d => Object.assign(S, d));
 api.on('media', d => { S.media = { ...(d || {}), at: Date.now() }; });
+// Volume: when the level or mute changes, the dock shows a volume icon for 3 seconds
+api.on('vol', d => {
+  const old = S.vol; S.vol = d;
+  if (old && (old.v !== d.v || old.m !== d.m)) {
+    S.volFlash = Date.now() + 3000;
+    setTimeout(() => { L.forEach(x => { if (x.type === 'dock') cache[x.id] = null; }); fill(); }, 3100);
+    L.forEach(x => { if (x.type === 'dock') cache[x.id] = null; }); fill();
+  }
+});
 api.on('art', u => { S.art = u || ''; });
 api.on('glass', u => setWP(u));
 api.on('wallpaper-changed', () => Promise.resolve(api.glass && api.glass()).then(setWP).catch(() => {}));

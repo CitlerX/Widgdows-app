@@ -33,6 +33,7 @@
       "windows.ps1",
       "winkey.ps1",
       "art.ps1",
+      "volume.ps1",
       "assets/**",
       "locales/**"
     ],

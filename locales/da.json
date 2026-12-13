@@ -324,5 +324,10 @@
  "sp.night": "Byens lys",
  "sp.poster": "Plakat",
  "sp.poster2": "Plakat 2",
- "sp.marble": "Marmor"
+ "sp.marble": "Marmor",
+ "t.date": "Dato",
+ "t.worldclock": "Verdensur",
+ "t.volume": "Lydstyrke",
+ "w.volume": "Lydstyrke",
+ "f.tz": "Tidszone (fx Europe/Copenhagen)"
 }

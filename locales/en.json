@@ -330,5 +330,10 @@
  "p.savelay": "Save current layout",
  "p.layout": "My layout",
  "tb.front": "Keep the dock always in front of apps",
- "tb.center": "Keep the dock centered on the screen (drag it up or down to move it)"
+ "tb.center": "Keep the dock centered on the screen (drag it up or down to move it)",
+ "t.date": "Date",
+ "t.worldclock": "World clock",
+ "t.volume": "Volume",
+ "w.volume": "Volume",
+ "f.tz": "Time zone (e.g. Europe/London)"
 }

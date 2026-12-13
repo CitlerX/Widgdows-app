@@ -4,7 +4,7 @@ const { spawn, execFile } = require('child_process');
 
 let mediaAt = 0, winsAt = 0, tbReady = false, ghToken = null, lastWp = 0;
 const wins = new Map(); // display-id -> BrowserWindow (one overlay per screen)
-let tray, mediaProc, winProc, tbProc, tbCfg = null, editing = false;
+let tray, volProc = null, mediaProc, winProc, tbProc, tbCfg = null, editing = false;
 let appWin = null, quitting = false;
 let startWin = null, notchWin = null, lastStartHide = 0, winkeyProc = null, winkeyOn = false, lastTitle = '', artBusy = false, appCache = null, appCacheAt = 0;
 const topWins = new Map(); // overlay layer that sits on top of apps (e.g. the dock)
@@ -77,6 +77,9 @@ function syncWindows() { // called at start and when screens are connected, remo
 function startMedia() {
   if (process.platform !== 'win32') return;
   mediaProc = spawn('powershell', psArgs('media.ps1'));
+  if (!volProc) { volProc = spawn('powershell', psArgs('volume.ps1'), { stdio: ['pipe', 'pipe', 'ignore'] }); let vb = '';
+    volProc.stdout.on('data', d => { vb += d; let i; while ((i = vb.indexOf('\n')) >= 0) { const ln = vb.slice(0, i).trim(); vb = vb.slice(i + 1); try { all('vol', JSON.parse(ln)); } catch {} } });
+    volProc.on('exit', () => { volProc = null; }); }
   let buf = '';
   mediaProc.stdout.on('data', d => {
     buf += d.toString('utf8');
@@ -136,7 +139,7 @@ app.on('window-all-closed', () => {});
 /* ===== Notch (its own window on top of everything, hides itself) ===== */
 const NOTCH_DEF = { on: true, mode: 'autohide', w: 200, h: 34, ew: 400, eh: 112, x: 0, flush: false, player: true,
   compact: [{ k: 'media' }, { k: 'clock' }], nook: [{ k: 'media' }, { k: 'week' }, { k: 'status', list: ['battery', 'network', 'cpu'] }], tray: [] };
-const DEF_SET = { lang: 'en', fmt: 'language' }; // English by default, whatever the Windows language
+const DEF_SET = { lang: 'da', fmt: 'language' }; // Danish by default (change it in the Language tab)
 const settingsOf = () => ({ ...DEF_SET, ...(readCfg().settings || {}) });
 const notchCfg = () => ({ ...NOTCH_DEF, ...(settingsOf().notch || {}) });
 function notchBounds() {
