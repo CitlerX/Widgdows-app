@@ -576,5 +576,10 @@
  "w.goalset": "Set the dates in the widget settings",
  "w.daysleft": "{n} days left",
  "w.yearsold": "years old",
- "w.wotd": "Word of the day"
+ "w.wotd": "Word of the day",
+ "fin.all": "Use this finish on all widgets",
+ "wel.studio": "Studio (calculator, to-do, habits, frosted)",
+ "wel.retro": "Retro (LED, flip and word clock, CRT)",
+ "wel.gamer": "Gamer (rings, GPU, Discord, neon)",
+ "wel.cozy": "Cozy (word clock, notes, quotes, grain)"
 }

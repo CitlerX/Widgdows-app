@@ -570,5 +570,10 @@
  "w.goalset": "Sæt datoerne i widgettens indstillinger",
  "w.daysleft": "{n} dage tilbage",
  "w.yearsold": "år gammel",
- "w.wotd": "Dagens ord"
+ "w.wotd": "Dagens ord",
+ "fin.all": "Brug denne finish på alle widgets",
+ "wel.studio": "Studio (lommeregner, to-do, vaner, matteret)",
+ "wel.retro": "Retro (LED-, flip- og ordur, CRT)",
+ "wel.gamer": "Gamer (ringe, GPU, Discord, neon)",
+ "wel.cozy": "Hyggelig (ordur, sedler, citater, filmkorn)"
 }

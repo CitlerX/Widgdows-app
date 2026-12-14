@@ -215,8 +215,7 @@ const TYPES = {
         switch (i.k || 'app') {
           case 'app': { const r = runAll.get((i.target || i.path).toLowerCase());
             return `<div class="it" data-di="${n}" ${r ? `data-focus="${r.hwnd}"` : `data-launch="${esc(i.path)}"`} title="${esc(i.name)}">${pic(i.icon || ico(i.path || (i.uwp ? 'uwp:' + i.uwp : '')), i.name)}${r ? '<i class="dot"></i>' : ''}</div>`; }
-          case 'more': { const bg = (S.wins || []).filter(r => r.vis === false);
-            return `<div class="it" data-act="more" title="Background apps"><div class="ph sg">${GI('up')}</div>${moreOpen ? `<div class="mpop">${bg.length ? bg.map(r => `<div class="mi" ${r.hwnd ? `data-focus="${r.hwnd}"` : `data-launch="${esc(r.path)}"`}>${pic(ico(r.path), r.name)}<span>${esc(r.name)}</span></div>`).join('') : '<div class="mi"><span>No apps in the background</span></div>'}</div>` : ''}</div>`; }
+          case 'more': return `<div class="it${moreOpen ? ' on' : ''}" data-act="more" title="Background apps"><div class="ph sg">${GI('up')}</div></div>`; // the list itself is #mpopx (outside the dock, so it is never redrawn)
           case 'running': return [...run].filter(([k]) => !pinned.has(k)).map(([, r]) => `<div class="it" data-focus="${r.hwnd}" title="${esc(r.title)}">${pic(ico(r.path), r.name)}<i class="dot"></i></div>`).join('');
           case 'start': return `<div class="it" data-act="start" title="Start"><div class="ph sg">${GRID_SVG}</div></div>`;
           case 'wd': return `<div class="it" data-act="editor" title="Widgdows"><img src="assets/icon.png" alt="" style="border-radius:22%"></div>`;
@@ -319,7 +318,7 @@ function style(e, w) {
   e.classList.toggle('glass', gl);
   if (gl) { e.style.background = 'transparent'; e.style.backdropFilter = ''; e.style.setProperty('--gt', rgba(E.bg, s.a)); e.style.setProperty('--gx', -G.x + 'px'); e.style.setProperty('--gy', -G.y + 'px'); }
   e.className = e.className.replace(/\bfin-\S+/g, '').trim(); if (s.fin) e.classList.add('fin-' + s.fin);
-  e.style.setProperty('--fs', s.fs); E.ac ? e.style.setProperty('--ac', E.ac) : e.style.removeProperty('--ac'); e.classList.toggle('dockw', w.type === 'dock');
+  e.style.setProperty('--fbg', E.bg); e.style.setProperty('--fs', s.fs); E.ac ? e.style.setProperty('--ac', E.ac) : e.style.removeProperty('--ac'); e.classList.toggle('dockw', w.type === 'dock');
   if (w.type === 'group') { // uniform scaling: text gets bigger but is never stretched
     const k = Math.min(w.w / w.o.gw, w.h / w.o.gh);
     Object.assign(e.querySelector('.gin').style, { width: w.o.gw + 'px', height: w.o.gh + 'px', transform: `translate(${(w.w - w.o.gw * k) / 2}px,${(w.h - w.o.gh * k) / 2}px) scale(${k})` });
@@ -333,6 +332,23 @@ function build(list, parent, top) {
     if (w.type === 'group') build(w.o.children, e.querySelector('.gin'), false);
   });
 }
+/* ===== Background-apps list: its own element above the dock, so redrawing the dock never resets its scroll ===== */
+function moreSync() {
+  let p = document.getElementById('mpopx');
+  const a = moreOpen && document.querySelector('[data-act=more]');
+  if (!a) { if (p) p.remove(); if (moreOpen && !document.querySelector('[data-act=more]')) moreOpen = false; return; }
+  if (!p) { p = document.createElement('div'); p.id = 'mpopx'; document.body.appendChild(p);
+    p.addEventListener('mouseleave', () => { clearTimeout(p._t); p._t = setTimeout(() => { moreOpen = false; moreSync(); api.hit(false); L.forEach(x => { if (x.type === 'dock') cache[x.id] = null; }); }, 2500); });
+    p.addEventListener('mouseenter', () => clearTimeout(p._t)); }
+  const r = a.getBoundingClientRect(), W = 260;
+  p.style.left = Math.max(8, Math.min(innerWidth - W - 8, r.left + r.width / 2 - W / 2)) + 'px';
+  if (r.top > innerHeight / 2) { p.style.bottom = (innerHeight - r.top + 12) + 'px'; p.style.top = ''; } else { p.style.top = (r.bottom + 12) + 'px'; p.style.bottom = ''; }
+  const ico = q => { if (q && !ICONS[q] && !pend[q]) { pend[q] = 1; api.icon(q).then(u => { ICONS[q] = u; }); } return ICONS[q]; };
+  const bg = (S.wins || []).filter(x => x.vis === false);
+  const html = bg.length ? bg.map(x => { const ic = ico(x.path); return `<div class="mi" ${x.hwnd ? `data-focus="${x.hwnd}"` : `data-launch="${esc(x.path)}"`}>${ic ? `<img src="${ic}" alt="">` : `<b class="mph">${esc((x.name || '?')[0])}</b>`}<span>${esc(x.name)}</span></div>`; }).join('') : '<div class="mi"><span>No apps in the background</span></div>';
+  if (p.dataset.s !== html) { const st = p.scrollTop; p.dataset.s = html; p.innerHTML = html; p.scrollTop = st; }
+}
+
 function fill() {
   walk(L.concat(PV, GV), w => {
     const D = TYPES[w.type], e = els[w.id]; if (!D || !e) return;
@@ -486,7 +502,7 @@ function pStyle(b) {
     <label><input type="checkbox" data-s="glass" style="width:auto" ${s.glass ? 'checked' : ''}> ${t('st.glass')}</label>
     <label><input type="checkbox" data-w="top" style="width:auto" ${w.top ? 'checked' : ''}> ${t('st.top')}</label>
     <label>${t('st.shape')}</label><select data-s="shape">${Object.keys(SHAPES).map(k => `<option value="${k}"${k === s.shape ? ' selected' : ''}>${t('shape.' + k)}</option>`).join('')}</select>
-    <label>${t('st.fin')}</label><select data-s="fin">${['', ...FINISHES].map(k => `<option value="${k}"${k === (s.fin || '') ? ' selected' : ''}>${t('fin.' + (k || 'none'))}</option>`).join('')}</select>
+    <label>${t('st.fin')}</label><div class="fins">${['', ...FINISHES].map(k => `<div class="wf${k ? ' fin-' + k : ''}${k === (s.fin || '') ? ' on' : ''}" data-fin="${k}" title="${t('fin.' + (k || 'none'))}" style="background:${rgba(s.bg, Math.max(.6, s.a))};color:${s.c};--fbg:${s.bg};border-radius:9px">Aa</div>`).join('')}</div><button class="g" id="finall" style="width:100%;margin:4px 0">${t('fin.all')}</button><select data-s="fin">${['', ...FINISHES].map(k => `<option value="${k}"${k === (s.fin || '') ? ' selected' : ''}>${t('fin.' + (k || 'none'))}</option>`).join('')}</select>
     ${rng('rot', 'st.rot', -180, 180, 1)}${rng('r', 'st.r', 0, 80, 1)}${s.theme ? '' : col('bg', 'st.bg')}
     <label><input type="checkbox" data-s="grad" style="width:auto" ${s.grad ? 'checked' : ''}> ${t('st.grad')}</label>
     ${s.grad ? (s.theme ? '' : col('bg2', 'st.bg2')) + rng('ga', 'st.ga', 0, 360, 1) : ''}
@@ -521,8 +537,10 @@ function pStyle(b) {
     save();
   };
   b.onclick = async e => {
+    const fz = e.target.closest('[data-fin]'); if (fz) { s.fin = fz.dataset.fin; restyle(w); save(); pStyle(b); return; }
     const x = e.target.closest('button'); if (!x) return; const d = x.dataset;
     const touch = () => { cache[w.id] = null; fill(); save(); };
+    if (x.id === 'finall') { L.forEach(o => { if (o.type !== 'dock' && o.type !== 'island') { o.s.fin = s.fin || ''; restyle(o); } }); save(); return; }
     if (d.dc) { if (d.dc === 'refresh') dcWizard(w); else api.discordOpen(d.dc); return; }
     if (x.id === 'dcsave') { const inp = $('#dctok'), r = await api.discordToken(inp.value), m = $('#dcmsg'); inp.value = ''; if (m) m.textContent = r.ok ? (r.cleared ? t('f.dcremoved') : t('f.dcsaved') + ' (' + r.name + ')') : t(r.error === 'secure' ? 'f.dcsecure' : r.error === 'token' ? 'w.dctoken' : 'w.feederr'); Object.keys(FEED).forEach(k => { if (k.startsWith('discord|')) delete FEED[k]; }); touch(); dcWizard(w); return; }
     if (x.id === 'pick') { const f = await api.pickImage(); if (f) { w.o.src = f; touch(); } }
@@ -541,7 +559,7 @@ function pStyle(b) {
   };
 }
 
-const LAYOUT_NAMES = { crimson: 'wel.crimson', focus: 'wel.focus', dash: 'wel.dash', music: 'wel.music', mine: 'wel.mine', neon: 'wel.neon', live: 'wel.live', bento: 'wel.bento', island: 'wel.island', min: 'wel.min', full: 'wel.full' };
+const LAYOUT_NAMES = { crimson: 'wel.crimson', focus: 'wel.focus', dash: 'wel.dash', music: 'wel.music', mine: 'wel.mine', neon: 'wel.neon', live: 'wel.live', studio: 'wel.studio', retro: 'wel.retro', gamer: 'wel.gamer', cozy: 'wel.cozy', bento: 'wel.bento', island: 'wel.island', min: 'wel.min', full: 'wel.full' };
 const UPL = () => UP.map((u, i) => ({ ...u, i })).filter(u => u.layout);
 function pPresets(b) {
   const one = sel.length === 1, cur = () => L.find(x => x.id === sel[0]);
@@ -579,7 +597,7 @@ function pPresets(b) {
   b.onclick = async e => {
     const ud = e.target.closest('[data-ud]'); if (ud) { UP.splice(+ud.dataset.ud, 1); api.setPresets(UP); return pPresets(b); }
     const lud = e.target.closest('[data-lud]'); if (lud) { UP.splice(+lud.dataset.lud, 1); api.setPresets(UP); return pPresets(b); }
-    const ls = e.target.closest('[data-ls]'); if (ls) { if (['bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'mine', 'neon', 'live'].includes(ls.dataset.ls)) replaceTaskbar(); L = STARTERS[ls.dataset.ls](); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); return; }
+    const ls = e.target.closest('[data-ls]'); if (ls) { if (['bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'mine', 'neon', 'live', 'studio', 'retro', 'gamer', 'cozy'].includes(ls.dataset.ls)) replaceTaskbar(); L = STARTERS[ls.dataset.ls](); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); return; }
     const lu = e.target.closest('[data-lu]'); if (lu) { const u = UP[+lu.dataset.lu]; if (u) { L = reID(structuredClone(u.layout)); render(); save(); } return; }
     if (e.target.closest('#pslay')) { const nm = $('#plname').value.trim() || t('p.layout'); UP.push({ name: nm, layout: structuredClone(L) }); api.setPresets(UP); return pPresets(b); }
     const c = e.target.closest('.pvc');
@@ -699,6 +717,11 @@ STARTERS.mine = () => { // the author's own screen, re-centered on whatever scre
 };
 STARTERS.live = () => pack([['discord', -520, -250, 360, 300], ['crypto', -140, -250, 300, 170], ['hn', 180, -250, 340, 300], ['sun', -140, -60, 300, 110], ['github', -520, 80, 360, 130], ['ping', -140, 70, 140, 140], ['fx', 20, 70, 140, 140], ['clock', 180, 80, 340, 130], ['todo', -520, 230, 360, 150], ['pomo', -140, 230, 300, 150], ['weather', 180, 230, 340, 150]], SOFT);
 STARTERS.neon = () => pack([['clock', -520, -250, 520, 220], ['analog', 30, -250, 260, 260], ['binary', -520, 10, 340, 200], ['cpu', -160, 30, 240, 180], ['ram', 100, 30, 240, 180], ['count', -520, 240, 340, 130], ['worldclock', -160, 240, 240, 130], ['date', 100, 240, 240, 130]], NEON);
+// 0.13.2 layouts with the newer widgets and finishes
+STARTERS.studio = () => pack([['clock', -540, -270, 360, 170], ['calc', -540, -80, 230, 330], ['pomo', -290, -80, 200, 150], ['stopwatch', -290, 90, 200, 160], ['todo', -170, -270, 300, 170], ['habit', -70, -80, 320, 170], ['goal', -70, 110, 320, 140], ['sticky', 270, -270, 260, 230, { text: 'Today:\n- finish the report\n- gym at 18\n- call mom' }], ['weather', 270, -20, 260, 150], ['wotd', 270, 150, 260, 120]], { ...SOFT, fin: 'frost' });
+STARTERS.retro = () => pack([['ledclock', -540, -270, 420, 150], ['flip', -100, -270, 330, 150], ['tearcal', 250, -270, 200, 230], ['wordclock', -540, -100, 320, 300], ['ball', -200, -100, 200, 200], ['dice', 20, -100, 210, 200], ['quote', -200, 120, 430, 130], ['binary', 250, -20, 290, 180], ['counter', 250, 180, 290, 110]], { bg: '#0a0a0a', a: 0.9, blur: 0, r: 10, c: '#ff4d3d', fin: 'crt' });
+STARTERS.gamer = () => pack([['rings', -540, -270, 300, 300], ['gpu', -220, -270, 250, 145], ['cpu', -220, -110, 250, 140], ['ram', 50, -270, 240, 145], ['ping', 50, -110, 240, 140], ['procs', 310, -270, 230, 300], ['discord', -540, 50, 420, 270], ['clock', -100, 50, 390, 150], ['stopwatch', -100, 220, 190, 100], ['counter', 100, 220, 190, 100, { label: 'Wins' }], ['player', 310, 50, 230, 270]], { bg: '#05010f', a: 0.85, blur: 0, r: 16, c: '#f2e9ff', fin: 'neon' });
+STARTERS.cozy = () => pack([['wordclock', -540, -270, 320, 300], ['tearcal', -200, -270, 200, 220], ['sticky', 20, -270, 250, 220], ['moon', 290, -270, 250, 220], ['quote', -200, -30, 470, 140], ['wotd', 290, -30, 250, 140], ['breathe', -540, 50, 320, 270], ['yeardots', -200, 130, 470, 190], ['weather', 290, 130, 250, 190]], { ...PAPER, fin: 'grain' });
 function toast(msg) { const e = $('#toast'); e.textContent = msg; e.style.display = 'block'; setTimeout(() => { e.style.display = 'none'; }, 9000); }
 async function dcWizard(w) { // Discord setup in the widget panel: steps, invite button and a channel picker
   const box = $('#dcw'); if (!box) return; const set = h => { const b2 = $('#dcw'); if (b2) b2.innerHTML = h; };
@@ -737,7 +760,7 @@ function showWelcome() {
     <div class="pg">${[['crimson', 'wel.crimson'], ['bento', 'wel.bento'], ['island', 'wel.island'], ['min', 'wel.min'], ['full', 'wel.full'], ['skip', 'wel.skip']].map(([k, l]) => `<button class="${k === 'skip' ? 'g' : ''}" data-w="${k}">${t(l)}</button>`).join('')}</div></div>`;
   el.onclick = e => {
     const x = e.target.closest('button'); if (!x) return;
-    L = x.dataset.w === 'skip' ? [] : STARTERS[x.dataset.w](); if (['bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'mine', 'neon', 'live'].includes(x.dataset.w)) replaceTaskbar(); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); el.style.display = 'none'; toast(t('wel.tip')); setTimeout(() => showTour(), 400);
+    L = x.dataset.w === 'skip' ? [] : STARTERS[x.dataset.w](); if (['bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'mine', 'neon', 'live', 'studio', 'retro', 'gamer', 'cozy'].includes(x.dataset.w)) replaceTaskbar(); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); el.style.display = 'none'; toast(t('wel.tip')); setTimeout(() => showTour(), 400);
   };
 }
 
@@ -762,7 +785,7 @@ function drawDots() {
     if (z.slice(0, i).some(o => o.l < w.r && o.r > x && o.t < y + H && o.b > y)) return; // covered by a window in front (including the editor)
     html += `<div class="wd" style="left:${x - ox}px;top:${y - oy}px;width:${W}px;height:${H}px"><i data-wc="min" data-h="${w.h}" class="y"></i><i data-wc="max" data-h="${w.h}" class="g"></i><i data-wc="close" data-h="${w.h}" class="r"></i></div>`;
   });
-  if (host.dataset.s !== html) { host.dataset.s = html; host.innerHTML = html; const n = host.querySelector('.mpop'); if (n && MPS) n.scrollTop = MPS; } // the background-apps list keeps its scroll position
+  if (host.dataset.s !== html) { host.dataset.s = html; host.innerHTML = html; }
 }
 let dockHidden = false;
 api.on('dock-toggle', h => { dockHidden = !!h; document.body.classList.toggle('nodock', dockHidden); if (T.on) api.taskbar(T, tbPayload()); }); // Ctrl+Alt+T
@@ -802,7 +825,7 @@ Promise.all([api.load(Q.d), api.locales(), api.presets()]).then(([d, locs, up]) 
     $('#wbar').addEventListener('click', e => { const c = e.target.closest('.tl'); if (c) api.winCtl(c.classList.contains('r') ? 'close' : c.classList.contains('y') ? 'min' : 'max'); }); }
   if (APP) api.on('maxed', v => document.body.classList.toggle('maxed', !!v));
   if (APP) startApp();
-  applyLang(); render(); setInterval(fill, 250); const pollDisk = () => api.disk().then(d => { S.disk = d; S.diskAt = Date.now(); }).catch(() => {}); pollDisk(); setInterval(pollDisk, 60000);
+  applyLang(); render(); setInterval(fill, 250); setInterval(moreSync, 250); const pollDisk = () => api.disk().then(d => { S.disk = d; S.diskAt = Date.now(); }).catch(() => {}); pollDisk(); setInterval(pollDisk, 60000);
   if (first) showWelcome(); else if (APP && d.widgets && SET.tour !== TOUR_V) setTimeout(() => showTour(), 700);
   if (!APP && Q.p !== '0') { api.taskbar(T, tbPayload()); const at = () => autoTheme(); if (document.readyState === 'complete') at(); else addEventListener('load', at); }
 });
@@ -929,7 +952,6 @@ async function switchScreen(id) {
   const d = await api.load(Q.d); L = d.widgets ? norm(d.widgets) : []; render(); panel();
 }
 
-let MPS = 0; addEventListener('scroll', e => { const x = e.target; if (x && x.classList && x.classList.contains('mpop')) MPS = x.scrollTop; }, true); addEventListener('wheel', e => { const x = e.target.closest && e.target.closest('.mpop'); if (x) MPS = x.scrollTop; }, { passive: true });
 let moreOpen = false, dragI = null, dragX = 0, dragMoved = false; // the chevron in the dock lists the apps that run in the background
 /* clicks on dock shortcuts also work outside editing */
 let over = false;
@@ -946,7 +968,7 @@ addEventListener('mousemove', e => {
     const to = +el.dataset.di; if (to === dragI) return;
     const [it] = dk.o.items.splice(dragI, 1); dk.o.items.splice(to, 0, it); dragI = to; cache[dk.id] = null; fill(); return;
   }
-  const h = !!e.target.closest('[data-launch],[data-focus],[data-act],[data-uwp],[data-wc],#qsp');
+  const h = !!e.target.closest('[data-launch],[data-focus],[data-act],[data-uwp],[data-wc],#qsp,#mpopx');
   if (h !== over) { over = h; api.hit(h); }
 });
 addEventListener('mouseup', () => { // end the drag and save the new order
@@ -962,5 +984,5 @@ addEventListener('click', e => {
   if (d.focus) api.focus(d.focus); else if (d.launch) api.launch(d.launch); else if (d.uwp) api.startLaunch({ uwp: d.uwp });
   else if (d.act && /^(pomo|sw|swr|todo|clip|calc|dice|quote|cnt|hab|ball|wotd):/.test(d.act)) x2Click(d.act);
   else if (d.act && d.act.startsWith('timer:')) timerToggle(d.act.slice(6)); else if (d.act && d.act.startsWith('media:')) api.mediaKey(d.act.slice(6));
-  else if (d.act === 'start') api.startToggle(); else if (d.act === 'qs') qsToggle(el); else if (d.act === 'more') { moreOpen = !moreOpen; MPS = 0; L.forEach(x => { if (x.type === 'dock') cache[x.id] = null; }); fill(); } else if (d.act) api.act(d.act);
+  else if (d.act === 'start') api.startToggle(); else if (d.act === 'qs') qsToggle(el); else if (d.act === 'more') { moreOpen = !moreOpen; moreSync(); L.forEach(x => { if (x.type === 'dock') cache[x.id] = null; }); fill(); } else if (d.act) api.act(d.act);
 });

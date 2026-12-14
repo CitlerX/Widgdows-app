@@ -115,3 +115,9 @@ MIT. See [LICENSE](LICENSE).
 ### 0.13.1
 
 - The Widgdows Settings window now changes settings itself: Wi-Fi on/off and connect to known networks, Bluetooth on/off, notifications on/off, power mode and screen/sleep timers, mouse speed, button swap and scroll lines, key repeat, animation effects, camera/microphone/location access, file extensions and hidden files, accent color on Start/taskbar, storage overview, and Widgdows' own options (start with Windows, glass, language).
+
+### 0.13.2
+
+- 4 new built-in layouts: Studio, Retro, Gamer and Cozy (with the new widgets and finishes).
+- Finishes reworked so they show on both light and dark widgets, with clickable previews in Style and "Use this finish on all widgets".
+- The background-apps list is now its own window layer, so it never jumps back to the top.
