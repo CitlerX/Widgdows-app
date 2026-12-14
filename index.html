@@ -139,7 +139,7 @@ body.app #addType{display:none}
 @keyframes binfill{from{transform:scaleY(var(--f))}to{transform:scaleY(var(--t))}}
 @keyframes binlid{0%{transform:translateY(0) rotate(0)}30%{transform:translateY(-1.6px) rotate(-8deg)}100%{transform:translateY(0) rotate(0)}}
 .bin .binfill{transform-box:fill-box;transform-origin:50% 100%}.bin .binlid{transform-box:fill-box;transform-origin:0 100%}
-.cal{align-items:stretch;gap:6px}.cal b{font-size:calc(11cqmin*var(--fs));text-transform:capitalize}.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-size:calc(8cqmin*var(--fs));text-align:center}.cg i{font-style:normal;padding:2px 0;border-radius:50%;opacity:.85}.cg .ch{opacity:.45}.cg .td{background:#fff;color:#111;font-weight:700;opacity:1}
+.cal{align-items:stretch;gap:6px}.cal b{font-size:calc(11cqmin*var(--fs));text-transform:capitalize}.cal .cg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;width:auto;height:auto;padding:0;font-size:calc(8cqmin*var(--fs));text-align:center}.cal .cg i{font-style:normal;padding:2px 0;border-radius:50%;opacity:.85}.cal .cg .ch{opacity:.45}.cal .cg .td{background:var(--ac,currentColor);-webkit-text-fill-color:var(--fbg,#111);font-weight:700;opacity:1} /* .cal .cg: the CPU graph widget also uses .cg */
 .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.18);margin-top:6px;width:80%;overflow:hidden}.bar i{display:block;height:100%;background:currentColor;border-radius:3px}
 .lyr{gap:6px;text-align:center}.lyr small{opacity:.5}.lyr b{font-size:calc(11cqmin*var(--fs))}
 body.nodock .w.dk{display:none}
@@ -334,6 +334,9 @@ body.app ::-webkit-scrollbar{width:10px}body.app ::-webkit-scrollbar-thumb{backg
 .mnote{width:100%;height:100%;display:flex;flex-direction:column;padding:6cqmin 7cqmin;box-sizing:border-box;overflow:hidden}
 .mnote .nh{display:flex;align-items:center;gap:2cqmin;color:#ffd60a;font:700 calc(7cqmin*var(--fs)) "Segoe UI";margin-bottom:3cqmin}.mnote .nh svg{width:8cqmin;height:8cqmin}
 .mnote b{font-size:calc(9cqmin*var(--fs));margin-bottom:2cqmin}.mnote p{margin:0;font-size:calc(7cqmin*var(--fs));opacity:.7;white-space:pre-wrap;line-height:1.35}
+.mbar{width:100%;height:100%;display:flex;align-items:center;justify-content:space-between;padding:0 8px;box-sizing:border-box;font:500 13px/1 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;white-space:nowrap;overflow:hidden}
+.mbar .mbs{display:flex;align-items:center;gap:2px}.mbar .mbi{display:flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:5px}
+.mbar .mbi:hover{background:rgba(255,255,255,.16)}.mbar .mbn{font-weight:700}.mbar svg{width:15px;height:15px;flex:none}.mbar .mbi svg[viewBox="0 0 26 14"]{width:24px;height:13px}
 .mwx{width:100%;height:100%;display:flex;flex-direction:column;padding:8cqmin;box-sizing:border-box;color:#fff;border-radius:inherit;background:linear-gradient(180deg,#2f80ed,#56ccf2)}
 .mwx.n{background:linear-gradient(180deg,#0b1a3a,#24396b)}.mwx.cloudy{background:linear-gradient(180deg,#5b7895,#9db3c8)}.mwx.cloudy.n{background:linear-gradient(180deg,#1f2a38,#47586d)}
 .mwx.rain,.mwx.storm{background:linear-gradient(180deg,#3a4a5e,#6b7f96)}.mwx.snow{background:linear-gradient(180deg,#8fa6bf,#d9e4ef);color:#1d2a3a}.mwx.fog{background:linear-gradient(180deg,#8a939c,#bcc3c9)}

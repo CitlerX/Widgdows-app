@@ -199,3 +199,23 @@ function x3Click(k, id, n, w, touch, act) {
     done[hb] = [...set].filter(d => Date.now() - Date.parse(d) < 40 * 864e5); touch(); save(); return true; }
   return false;
 }
+
+/* ===== 0.16: the macOS menu bar (macOS desktop layout): Start, the app in front, status and the clock ===== */
+const MB_NAMES = { chrome: 'Google Chrome', msedge: 'Microsoft Edge', firefox: 'Firefox', brave: 'Brave', opera: 'Opera', explorer: 'File Explorer', code: 'Visual Studio Code',
+  windowsterminal: 'Terminal', powershell: 'PowerShell', cmd: 'Command Prompt', spotify: 'Spotify', discord: 'Discord', steam: 'Steam', steamwebhelper: 'Steam',
+  notepad: 'Notepad', winword: 'Word', excel: 'Excel', powerpnt: 'PowerPoint', outlook: 'Outlook', teams: 'Teams', ms_teams: 'Teams', vlc: 'VLC', obs64: 'OBS Studio', claude: 'Claude' };
+const mbName = w => { if (!w) return 'Widgdows'; const k = String(w.name || '').toLowerCase();
+  if (k === 'applicationframehost' && w.title) return w.title.split(' - ').pop(); // Store apps: the app's name is in its title
+  return MB_NAMES[k] || (k ? k.charAt(0).toUpperCase() + k.slice(1) : 'Widgdows'); };
+const MB_MARK = '<svg viewBox="0 0 16 16" width="15" height="15"><rect x="1" y="1" width="6" height="6" rx="1.8" fill="currentColor"/><rect x="9" y="1" width="6" height="6" rx="1.8" fill="currentColor"/><rect x="1" y="9" width="6" height="6" rx="1.8" fill="currentColor"/><rect x="9" y="9" width="6" height="6" rx="1.8" fill="currentColor"/></svg>';
+Object.assign(EXTRA_TYPES, {
+  menubar: { w: 1920, h: 30, o: {}, html: () => {
+      const z = S.z || [], front = z.length ? (S.wins || []).find(x => x.hwnd === z[0].h) : null, d = new Date(), [a, b] = hm(d);
+      const lg = (loc() || 'en').slice(0, 2).toUpperCase(), day = d.toLocaleDateString(loc(), { weekday: 'short', day: 'numeric', month: 'short' });
+      return `<div class="mbar"><div class="mbs"><span class="mbi" data-act="start" title="Start">${MB_MARK}</span>`
+        + `<span class="mbi mbn"${front ? ` data-focus="${front.hwnd}"` : ''}>${esc(mbName(front))}</span><span class="mbi" data-act="editor">Widgdows</span></div>`
+        + `<div class="mbs">${S.art ? `<span class="mbi" data-act="media:playpause">${GI('pause')}</span>` : ''}<span class="mbi">${lg}</span>`
+        + (S.bat ? `<span class="mbi">${Math.round(S.bat.level * 100)}%<svg viewBox="0 0 26 14" width="24" height="13"><rect x=".5" y=".5" width="22" height="13" rx="3.5" fill="none" stroke="currentColor" opacity=".5"/><rect x="2.5" y="2.5" width="${Math.max(1, Math.round(18 * S.bat.level))}" height="9" rx="1.8" fill="currentColor"/><rect x="23.5" y="4.5" width="2" height="5" rx="1" fill="currentColor" opacity=".5"/></svg></span>` : '')
+        + `<span class="mbi" data-act="qs" title="${t('qs.title')}">${QS_ICON}</span><span class="mbi" data-act="notif">${esc(day)}&nbsp;&nbsp;${a}:${b}</span></div></div>`; } }
+});
+EXTRA_TYPES.menubar.s = { bg: '#141416', a: 0.35, blur: 30, r: 0, c: '#ffffff' };

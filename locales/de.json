@@ -228,5 +228,6 @@
  "sm.none": "Keine Ergebnisse",
  "sm.winkey": "Die Windows-Taste öffnet dieses Startmenü",
  "h.notch.t": "Notch",
- "h.startmenu.t": "Startmenü"
+ "h.startmenu.t": "Startmenü",
+ "wel.macdesk": "macOS-Schreibtisch (Menüleiste)"
 }

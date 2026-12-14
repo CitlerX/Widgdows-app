@@ -228,5 +228,6 @@
  "sm.none": "Sin resultados",
  "sm.winkey": "La tecla Windows abre este menú Inicio",
  "h.notch.t": "Notch",
- "h.startmenu.t": "Menú Inicio"
+ "h.startmenu.t": "Menú Inicio",
+ "wel.macdesk": "Escritorio macOS (barra de menús)"
 }
