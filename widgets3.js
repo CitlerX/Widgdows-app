@@ -154,8 +154,20 @@ EXTRA_TYPES.worldlist.html = o => { const now = new Date(), here = now.getTimezo
     return `<div class="wr"><i class="${hr >= 7 && hr < 19 ? 'd' : 'n'}"></i><div><b>${esc(z.split('/').pop().replace(/_/g, ' '))}</b><small>${diff === 0 ? t('w.samezone') : (diff > 0 ? '+' : '') + diff + ' h'}</small></div><span>${tm}</span></div>`; } catch { return ''; } }).join('');
   return `<div class="wl">${rows}</div>`; };
 
+/* ===== 0.15.2: quick toggles on the desktop, big typographic date ===== */
+const QT = { s: null, at: 0, busy: false };
+const qtState = () => { if (!QT.busy && Date.now() - QT.at > 8000) { QT.busy = true; api.sysGet('sys').then(d => { if (d) QT.s = d; QT.at = Date.now(); QT.busy = false; }).catch(() => { QT.busy = false; QT.at = Date.now(); }); } return QT.s || {}; };
+Object.assign(EXTRA_TYPES, {
+  qtoggles: { w: 340, h: 130, o: {}, html: (o, w) => { const s = qtState(), tl = (k, ic, lab) => { const st = s[k]; return `<div class="qtg${st === 'On' ? ' on' : st === 'Off' ? '' : ' na'}" data-act="qtg:${w.id}:${k}"><i>${GI(ic, '100%')}</i><small>${lab}</small></div>`; };
+    return `<div class="qtw">${tl('wifi', 'wifi', 'Wi-Fi')}${tl('bluetooth', 'bt', 'Bluetooth')}${tl('night', 'moon', t('qs.night'))}<div class="qtg on" data-act="qtg:${w.id}:mute"><i>${GI(S.vol && S.vol.m ? 'mute' : 'vol', '100%')}</i><small>${S.vol ? (S.vol.m ? t('w.muted') : S.vol.v + '%') : '–'}</small></div></div>`; } },
+  typodate: { w: 340, h: 200, o: {}, html: () => { const d = new Date();
+    return `<div class="typo"><b>${esc(d.toLocaleDateString(loc(), { weekday: 'long' }))}</b><span>${d.getDate()}. ${esc(d.toLocaleDateString(loc(), { month: 'long' }))}</span></div>`; } }
+});
+
 function x3Click(k, id, n, w, touch, act) {
   if (k === 'ball') { BALLS[id] = { t: Date.now(), a: Math.floor(Math.random() * BALL.length) }; touch(); setTimeout(touch, 950); return true; }
+  if (k === 'qtg') { if (n === 'mute') { const m = !(S.vol && S.vol.m); if (S.vol) S.vol.m = m; api.audio('mute out ' + (m ? 1 : 0)); touch(); return true; }
+    const cur = (QT.s || {})[n]; if (!cur) { api.msOpen(n === 'night' ? 'night' : n === 'wifi' ? 'wifi' : 'bt'); return true; } QT.s = { ...QT.s, [n]: cur === 'On' ? 'Off' : 'On' }; touch(); api.sysSet(n, QT.s[n]).then(d => { if (d) QT.s = d; QT.at = Date.now(); touch(); }); return true; }
   if (k === 'wotd') { WOFF[id] = (WOFF[id] || 0) + 1; touch(); return true; }
   if (k === 'hab') { const day = String(act || '').split(':')[3] || '', hb = habLines(w.o)[+n]; if (!hb || !/^\d{4}-\d\d-\d\d$/.test(day)) return true;
     const done = w.o.done || (w.o.done = {}), set = new Set(done[hb] || []); set.has(day) ? set.delete(day) : set.add(day);

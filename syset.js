@@ -1,10 +1,10 @@
 /* Windows settings that the Widgdows Settings window can change directly (main process).
    Only fixed commands with checked values are run; nothing needs admin rights. */
 const { execFile } = require('child_process');
-module.exports = function register({ ipcMain, app, fs, path, psArgs }) {
+module.exports = function register({ ipcMain, app, fs, path, psArgs, log = () => {} }) {
   const WIN = process.platform === 'win32';
   const run = (cmd, args, ms = 8000) => new Promise(res => execFile(cmd, args, { windowsHide: true, timeout: ms, maxBuffer: 4e6 }, (e, o) => res(String(o || ''))));
-  const ps = args => run('powershell', psArgs('sys.ps1', ...args), 20000).then(o => { try { return JSON.parse(o.trim().split(/\r?\n/).pop()); } catch { return null; } });
+  const ps = args => run('powershell', psArgs('sys.ps1', ...args), 20000).then(o => { const l = o.trim().split(/\r?\n/).filter(x => x.startsWith('{')).pop(); try { return JSON.parse(l); } catch { log('sys.ps1: ' + o.trim().slice(0, 200)); return null; } });
   const REG = { push: 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\PushNotifications', cam: 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\webcam',
     mic: 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone', loc: 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\location',
     pers: 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize', adv: 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' };

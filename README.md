@@ -145,3 +145,8 @@ MIT. See [LICENSE](LICENSE).
 - Genie effect for every window: when any app is minimized it is squeezed into the dock like on macOS (DWM thumbnail). Windows' own minimize/maximize animation is switched off only while Widgdows runs. Toggle: Settings → macOS look.
 - Night light on/off in Quick Settings and in the Settings window (Displays).
 - New widgets: day/week/month/year rings, sun arc, world clock list. New layout: Daylight.
+
+### 0.15.2
+
+- Fixed Quick Settings: long answers from the sound and system scripts were wrapped by PowerShell and could not be read, so the device lists, brightness and the Wi-Fi/Bluetooth/Night light state never arrived. Only the short volume message got through.
+- New widgets: quick toggles (Wi-Fi, Bluetooth, Night light, mute) and a big date. New layout: Control Center.

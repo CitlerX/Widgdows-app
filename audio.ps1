@@ -92,10 +92,10 @@ public static class Ddc { // external screens: DDC/CI through the graphics drive
   public static void Reset() { mons = null; }
 }
 "@
-} catch { (@{ t = 'err'; m = 'compile: ' + $_.Exception.Message } | ConvertTo-Json -Compress); [Console]::Out.Flush(); exit 1 }
+} catch { [Console]::Out.WriteLine((@{ t = 'err'; m = 'compile: ' + $_.Exception.Message } | ConvertTo-Json -Compress)); [Console]::Out.Flush(); exit 1 }
 function DevList($f) { @([Snd]::List($f) | ForEach-Object { @{ id = [string]$_.id; name = [string]$_.name; def = [bool]$_.def } }) }
-function Err($m) { (@{ t = 'err'; m = [string]$m } | ConvertTo-Json -Compress); [Console]::Out.Flush() }
-function Out1($o) { ($o | ConvertTo-Json -Compress -Depth 4); [Console]::Out.Flush() }
+function Err($m) { [Console]::Out.WriteLine((@{ t = 'err'; m = [string]$m } | ConvertTo-Json -Compress)); [Console]::Out.Flush() }
+function Out1($o) { [Console]::Out.WriteLine(($o | ConvertTo-Json -Compress -Depth 4)); [Console]::Out.Flush() } # written directly: PowerShell would wrap long lines
 function WmiBright { try { $b = Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBrightness -ErrorAction Stop | Select-Object -First 1; if ($b) { return [int]$b.CurrentBrightness } } catch {} ; return -1 }
 function GetBright {
   $w = WmiBright; $n = 0; $d = [Ddc]::Get([ref]$n)
@@ -128,7 +128,7 @@ while ($true) {
     try {
       $m = $false; $v = [Snd]::Get(0, [ref]$m); $im = $false; $iv = [Snd]::Get(1, [ref]$im)
       $o = @{ t = 'vol'; v = $v; m = [bool]$m; iv = $iv; im = [bool]$im } | ConvertTo-Json -Compress
-      if ($o -ne $last) { $o; [Console]::Out.Flush(); $last = $o }
+      if ($o -ne $last) { [Console]::Out.WriteLine($o); [Console]::Out.Flush(); $last = $o }
     } catch {}
   }
   Start-Sleep -Milliseconds 40

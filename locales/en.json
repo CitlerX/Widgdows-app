@@ -643,5 +643,9 @@
  "w.pmonth": "Month",
  "w.pyear": "Year",
  "w.samezone": "Same time",
- "wel.daylight": "Daylight (world clocks, sun, rings, Liquid glass)"
+ "wel.daylight": "Daylight (world clocks, sun, rings, Liquid glass)",
+ "t.qtoggles": "Quick toggles (Wi-Fi, Bluetooth, Night light, sound)",
+ "t.typodate": "Big date",
+ "w.muted": "Muted",
+ "wel.control": "Control Center (toggles, usage, Liquid glass)"
 }

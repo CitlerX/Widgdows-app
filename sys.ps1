@@ -55,10 +55,11 @@ if ($cmd -eq 'set') {
   } catch {}
 }
 $wifi = Radio 'WiFi'; $bt = Radio 'Bluetooth'
-@{
+$res = @{
   wifi = if ($wifi) { [string]$wifi.State } else { '' }
   bluetooth = if ($bt) { [string]$bt.State } else { '' }
   mspeed = [SP]::Get(0x70); mswap = [SP]::Swapped(); wheel = [SP]::Get(0x68)
   night = NightGet
   kdelay = [SP]::Get(0x16); krate = [SP]::Get(0x0A); anim = [SP]::Get(0x1042)
-} | ConvertTo-Json -Compress
+}
+[Console]::Out.WriteLine(($res | ConvertTo-Json -Compress)) # written directly: PowerShell would wrap long lines

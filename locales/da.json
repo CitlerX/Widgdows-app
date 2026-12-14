@@ -637,5 +637,9 @@
  "w.pmonth": "Måned",
  "w.pyear": "År",
  "w.samezone": "Samme tid",
- "wel.daylight": "Dagslys (verdensure, sol, ringe, Liquid glass)"
+ "wel.daylight": "Dagslys (verdensure, sol, ringe, Liquid glass)",
+ "t.qtoggles": "Hurtigknapper (Wi-Fi, Bluetooth, natlys, lyd)",
+ "t.typodate": "Stor dato",
+ "w.muted": "Lydløs",
+ "wel.control": "Kontrolcenter (knapper, forbrug, Liquid glass)"
 }

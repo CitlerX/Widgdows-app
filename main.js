@@ -380,7 +380,8 @@ function audioStart() {
   volProc = spawn('powershell', psArgs('audio.ps1'), { stdio: ['pipe', 'pipe', 'ignore'] }); let vb = '';
   volProc.stdin.on('error', () => {});
   volProc.stdout.on('data', d => { vb += d; let i; while ((i = vb.indexOf('\n')) >= 0) { const ln = vb.slice(0, i).trim(); vb = vb.slice(i + 1);
-    try { const o = JSON.parse(ln); if (o.t === 'vol') all('vol', o); else if (o.t === 'dev') { audioDev = o; all('audio-dev', o); } else if (o.t === 'br') { audioBr = o; all('bright', o); } else if (o.t === 'err') logLine('audio: ' + o.m); } catch {} } });
+    if (ln && ln[0] !== '{') { logLine('audio: ' + ln.slice(0, 160)); continue; }
+    try { const o = JSON.parse(ln); if (o.t === 'vol') all('vol', o); else if (o.t === 'dev') { audioDev = o; logLine(`audio: ${(o.out || []).length} outputs, ${(o.in || []).length} inputs`); all('audio-dev', o); } else if (o.t === 'br') { audioBr = o; logLine(`audio: brightness ${o.v} on ${o.n} screen(s)`); all('bright', o); } else if (o.t === 'err') logLine('audio: ' + o.m); } catch {} } });
   volProc.on('exit', c => { logLine('audio script exited ' + c); volProc = null; });
 }
 const AUDIO_CMD = /^(list|getbright|vol (out|in) \d{1,3}|mute (out|in) [01]|bright \d{1,3}|def [\w{}.#-]{4,200})$/;
@@ -485,7 +486,7 @@ ipcMain.handle('weather', async (_, city) => {
     wxCache.set(city, { at: Date.now(), d }); return d;
   } catch { return null; }
 });
-require('./syset')({ ipcMain, app, fs, path, psArgs });
+require('./syset')({ ipcMain, app, fs, path, psArgs, log: m => logLine(m) });
 require('./feeds')({ ipcMain, net, safeStorage, app, fs, path }); // live data for widgets (Discord, crypto, news, ...)
 ipcMain.handle('disk', () => { try { const s = fs.statfsSync(process.platform === 'win32' ? (process.env.SystemDrive || 'C:') + '\\' : '/'); const tot = s.blocks * s.bsize, free = s.bavail * s.bsize; return { pct: Math.round((1 - free / tot) * 100), freeGb: Math.round(free / 1e9), up: os.uptime() }; } catch { return null; } });
 let genericPng = null;
