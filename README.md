@@ -127,3 +127,7 @@ MIT. See [LICENSE](LICENSE).
 - **School** layout: timetable (shows the current and next lesson), calculator, homework list, focus timer, countdown to the holidays, calendar, weather and notes.
 - **macOS-style widgets**: clock, calendar, weather, batteries & usage, reminders and notes — plus a **macOS (Liquid glass)** layout.
 - **Liquid glass** finish: clear glass with a bright, curved rim and a specular highlight.
+
+### 0.14.1
+
+- Buttons on desktop-attached widgets (calculator, timers, to-do, habits, reminders, dice …) can now be clicked. A small mouse hook takes clicks on the desktop that land on a widget button and passes them to the widget; clicks anywhere else still reach the desktop icons.

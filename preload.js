@@ -63,6 +63,7 @@ contextBridge.exposeInMainWorld('api', {
   macOpen: p => ipcRenderer.send('mac-open', p),
   msOpen: k => ipcRenderer.send('ms-open', k),
   settingsOpen: p => ipcRenderer.send('settings-open', p),
+  deskRects: r => ipcRenderer.send('desk-rects', r),
   sysGet: w => ipcRenderer.invoke('sys-get', w),
   sysSet: (k, v) => ipcRenderer.invoke('sys-set', k, v),
   macInfo: () => ipcRenderer.invoke('mac-info'),

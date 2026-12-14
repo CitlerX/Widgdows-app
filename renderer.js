@@ -839,6 +839,17 @@ Promise.all([api.load(Q.d), api.locales(), api.presets()]).then(([d, locs, up]) 
 });
 
 
+/* ===== Desktop-attached widgets: tell main where the buttons are, and replay clicks it catches on the desktop ===== */
+if (!APP && LAYER !== 'top') {
+  let last = '';
+  setInterval(() => {
+    const rs = [...document.querySelectorAll('.w [data-act],.w [data-launch],.w [data-focus],.w [data-uwp],.w [data-href],.w a[href]')].map(e => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; }).filter(b => b[2] > 2 && b[3] > 2);
+    const k = JSON.stringify(rs); if (k !== last) { last = k; api.deskRects(rs); }
+  }, 500);
+  api.on('desk-click', p => { const el = document.elementFromPoint(p.x, p.y); if (!el) return;
+    ['mousedown', 'mouseup', 'click'].forEach(type => el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: p.x, clientY: p.y, button: 0, view: window }))); });
+}
+
 /* ===== Quick Settings (dock button): sound out/in, devices, brightness ===== */
 const QS_ICON = '<svg viewBox="0 0 24 24" width="56%" height="56%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
 const QS = { open: false, dev: null, br: null, drag: '', tSend: {} };

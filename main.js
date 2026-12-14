@@ -63,12 +63,37 @@ function glassSync() { // glass backdrop + rounded corners on other windows (Win
   try { if (!fs.existsSync(mf) || fs.readFileSync(mf, 'utf8').trim() !== mode) fs.writeFileSync(mf, mode); } catch {}
   if (!glassProc) { glassProc = spawn('powershell', psArgs('glass.ps1', String(process.pid), mf), { stdio: 'ignore', windowsHide: true }); glassProc.on('exit', () => { glassProc = null; }); }
 }
+/* clicks on desktop-attached widgets: deskmouse.ps1 takes clicks on widget buttons and we pass them to the page */
+let dmProc = null, dmLast = '';
+const dmRects = new Map();
+function dmSync() {
+  const want = deskOn();
+  if (!want) { if (dmProc) { dmProc.kill(); dmProc = null; dmLast = ''; } return; }
+  if (!dmProc) {
+    dmProc = spawn('powershell', psArgs('deskmouse.ps1'), { stdio: ['pipe', 'pipe', 'ignore'] }); dmLast = ''; let buf = '';
+    dmProc.stdin.on('error', () => {}); dmProc.on('exit', () => { dmProc = null; });
+    dmProc.stdout.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); const m2 = /^click (-?\d+) (-?\d+)$/.exec(l); if (!m2) continue;
+      const p = screen.screenToDipPoint({ x: +m2[1], y: +m2[2] });
+      for (const w of wins.values()) { if (w.isDestroyed()) continue; const b = w.getBounds(); if (p.x >= b.x && p.y >= b.y && p.x < b.x + b.width && p.y < b.y + b.height) { w.webContents.send('desk-click', { x: p.x - b.x, y: p.y - b.y }); break; } } } });
+  }
+  const all2 = []; dmRects.forEach(v => all2.push(...v));
+  const line = 'r ' + all2.map(r => r.join(',')).join(';');
+  if (line !== dmLast) { dmLast = line; try { dmProc.stdin.write(line + '\n'); } catch {} }
+}
+ipcMain.on('desk-rects', (e, rs) => {
+  if (process.platform !== 'win32') return;
+  const w = BrowserWindow.fromWebContents(e.sender); if (!w || ![...wins.values()].includes(w) || !Array.isArray(rs)) return;
+  const b = w.getBounds();
+  dmRects.set(w.id, rs.slice(0, 400).filter(r => Array.isArray(r) && r.length === 4 && r.every(Number.isFinite)).map(([x, y, ww, hh]) => { const s = screen.dipToScreenRect(null, { x: Math.round(b.x + x), y: Math.round(b.y + y), width: Math.max(1, Math.round(ww)), height: Math.max(1, Math.round(hh)) }); return [s.x, s.y, s.width, s.height]; }));
+  dmSync();
+});
 function deskSync() { // called every few seconds: (re)attach everything, or release it while editing
   if (process.platform !== 'win32') return;
   if (!deskProc) { deskProc = spawn('powershell', psArgs('desk.ps1'), { stdio: ['pipe', 'ignore', 'ignore'] }); deskProc.on('exit', () => { deskProc = null; }); deskProc.stdin.on('error', () => {}); }
   glassSync();
   const on = deskOn();
   screen.getAllDisplays().forEach(d => { const w = wins.get(d.id); if (w) deskSend(w, d, on); });
+  dmSync();
 }
 setInterval(deskSync, 4000);
 function createWin(d, n) {
@@ -661,7 +686,7 @@ ipcMain.on('set-edit', (_, v) => setEdit(v));
 ipcMain.on('quit', () => app.quit());
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
-  if (glassProc) glassProc.kill(); if (deskProc) deskProc.kill(); if (volProc) volProc.kill(); if (binProc) binProc.kill();
+  if (glassProc) glassProc.kill(); if (deskProc) deskProc.kill(); if (dmProc) dmProc.kill(); if (volProc) volProc.kill(); if (binProc) binProc.kill();
   if (mediaProc) mediaProc.kill();
   if (winProc) winProc.kill();
   if (winkeyProc) winkeyProc.kill();
