@@ -33,6 +33,10 @@ public class TB {
   }
   [StructLayout(LayoutKind.Sequential)] public struct WR { public int l, t, r, b; }
   [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint a, uint u, ref WR r, uint f);
+  [DllImport("user32.dll")] static extern int GetSystemMetrics(int i);
+  [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
+  public static void Aware() { try { SetProcessDpiAwarenessContext(new IntPtr(-4)); } catch { } }
+  public static int ScreenH() { return GetSystemMetrics(1); }
   public static WR Work() { WR r = new WR(); SystemParametersInfo(0x30, 0, ref r, 0); return r; }
   public static void SetWork(WR r) { SystemParametersInfo(0x2F, 0, ref r, 2); }
   public static void Key(int vk) { keybd_event((byte)vk, 0, 0, UIntPtr.Zero); keybd_event((byte)vk, 0, 2, UIntPtr.Zero); }
@@ -55,6 +59,7 @@ $reg = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
 $orig = [TB]::GetState()
 $origAl = 1; try { $origAl = (Get-ItemProperty $reg -Name TaskbarAl -ErrorAction Stop).TaskbarAl } catch {}
 $lastHide = $null; $lastAl = $null; $lastGone = $false
+[TB]::Aware()
 $origWork = [TB]::Work(); $lastRes = 0
 function Restore { [TB]::SetWork($origWork); [TB]::Visible($true); [TB]::SetState($orig); [TB]::Accent(0, 0); try { Set-ItemProperty $reg -Name TaskbarAl -Value $origAl -Type DWord } catch {} }
 [Console]::Out.WriteLine('ready'); [Console]::Out.Flush()
@@ -75,8 +80,10 @@ while (($line = [Console]::In.ReadLine()) -ne $null) {
     $g = [bool]$c.gone
     if ($g) { [TB]::Visible($false) } elseif ($lastGone) { [TB]::Visible($true) }
     $lastGone = $g
-    $rs = 0; if ($g -and $c.reserve) { $rs = [int]$c.reserve }
-    if ($rs -ne $lastRes) { $w = [TB]::Work(); $w.b = $origWork.b - $rs; if ($rs -eq 0) { $w.b = $origWork.b }; [TB]::SetWork($w); $lastRes = $rs }
+    $rs = 0; if (($g -or $h) -and $c.reserve) { $rs = [int]$c.reserve }
+    # maximized apps stop at the dock: the work area ends above it. Checked every second, because Explorer resets it now and then
+    if ($rs -gt 0) { $w = [TB]::Work(); $want = [TB]::ScreenH() - $rs; if ($w.b -ne $want) { $w.b = $want; [TB]::SetWork($w) }; $lastRes = $rs }
+    elseif ($lastRes -gt 0) { [TB]::SetWork($origWork); $lastRes = 0 }
   } catch {}
 }
 Restore

@@ -673,5 +673,11 @@
  "sm.picok": "Picture updated",
  "t.since": "Days since",
  "w.days": "days",
- "wel.clear": "Clear (no boxes – lets Wallpaper Engine shine)"
+ "wel.clear": "Clear (no boxes – lets Wallpaper Engine shine)",
+ "t.countlist": "Countdowns list",
+ "t.focus": "Focus",
+ "f.countitems": "One per line: 2027-02-15 Winter break",
+ "f.focus": "What are you focusing on?",
+ "w.today2": "Today",
+ "w.focusnow": "Focus"
 }

@@ -172,7 +172,7 @@ function startTaskbar() { // lives as long as Widgdows runs and restores the tas
   setInterval(() => { if (tbCfg && !tbCfg.restore) tbSend(tbCfg); }, 1000); // Windows re-shows the taskbar now and then (fullscreen video, Explorer restarts)
 }
 function cmd(c) { try { tbProc.stdin.write(JSON.stringify(c) + '\n'); } catch {} }
-function tbSend(c) { tbCfg = c; const sf = screen.getPrimaryDisplay().scaleFactor || 1; cmd(c && !c.restore ? { ...c, reserve: Math.round((c.reserve || 96) * sf) } : c); } // reserve: the dock keeps its own strip, so maximized windows stop above it
+function tbSend(c) { tbCfg = c; const sf = screen.getPrimaryDisplay().scaleFactor || 1; cmd(c && !c.restore ? { ...c, reserve: Math.round((c.reserve ?? 96) * sf) } : c); } // reserve: the dock keeps its own strip, so maximized windows stop above it
 function startStats() {
   let prev = os.cpus();
   setInterval(() => {

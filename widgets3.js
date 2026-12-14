@@ -181,6 +181,14 @@ Object.assign(EXTRA_TYPES, {
     const d = Math.floor((Date.now() - a) / 864e5); return `<div class="in"><small>${esc(o.label || '')}</small>${big(d.toLocaleString(loc()), 40)}<small>${t('w.days')}</small></div>`; } }
 });
 
+/* ===== 0.15.7: several countdowns in one list, a focus statement ===== */
+Object.assign(EXTRA_TYPES, {
+  countlist: { w: 300, h: 200, o: { items: '2026-12-24 Christmas Eve\n2026-12-31 New Year\n2027-02-15 Winter break' }, f: [['items', 'area', 'f.countitems']], html: o => { const now = new Date(); now.setHours(0, 0, 0, 0);
+    const rows = String(o.items || '').split('\n').map(l => /^\s*(\d{4}-\d\d-\d\d)\s+(.+)$/.exec(l)).filter(Boolean).map(m => ({ d: Math.round((Date.parse(m[1] + 'T00:00') - now) / 864e5), n: m[2].trim() })).filter(x => x.d >= 0).sort((a, b) => a.d - b.d).slice(0, 6);
+    return rows.length ? `<div class="wl">${rows.map(x => `<div class="wr"><div><b>${esc(x.n)}</b></div><span>${x.d === 0 ? t('w.today2') : x.d}</span></div>`).join('')}</div>` : `<div class="in"><small>${t('w.goalset')}</small></div>`; } },
+  focus: { w: 420, h: 130, o: { text: 'Finish the essay' }, f: [['text', 'text', 'f.focus']], html: o => `<div class="in"><small>${t('w.focusnow')}</small><b style="font-size:calc(12cqmin*var(--fs));text-align:center;line-height:1.15">${esc(o.text || '')}</b></div>` }
+});
+
 function x3Click(k, id, n, w, touch, act) {
   if (k === 'ball') { BALLS[id] = { t: Date.now(), a: Math.floor(Math.random() * BALL.length) }; touch(); setTimeout(touch, 950); return true; }
   if (k === 'qtg') { if (n === 'mute') { const m = !(S.vol && S.vol.m); if (S.vol) S.vol.m = m; api.audio('mute out ' + (m ? 1 : 0)); touch(); return true; }

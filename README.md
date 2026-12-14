@@ -172,3 +172,8 @@ MIT. See [LICENSE](LICENSE).
 ### 0.15.6
 
 - Fixed: with the dock shown (also after Ctrl+Alt+T) the top layer on a second screen caught every click, so apps there could not be clicked. The layer now always stays click-through except over a button.
+
+### 0.15.7
+
+- Maximized apps now stop above the dock: the work area is reserved for the dock (also with an auto-hiding Windows taskbar) and set again whenever Windows resets it. When the dock is hidden with Ctrl+Alt+T, the space is given back.
+- New widgets: countdowns list and focus.

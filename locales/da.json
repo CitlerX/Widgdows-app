@@ -667,5 +667,11 @@
  "sm.picok": "Billede opdateret",
  "t.since": "Dage siden",
  "w.days": "dage",
- "wel.clear": "Klar (ingen bokse – lader Wallpaper Engine skinne)"
+ "wel.clear": "Klar (ingen bokse – lader Wallpaper Engine skinne)",
+ "t.countlist": "Nedtællinger",
+ "t.focus": "Fokus",
+ "f.countitems": "Én pr. linje: 2027-02-15 Vinterferie",
+ "f.focus": "Hvad fokuserer du på?",
+ "w.today2": "I dag",
+ "w.focusnow": "Fokus"
 }
