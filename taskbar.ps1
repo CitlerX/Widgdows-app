@@ -51,6 +51,17 @@ public class TB {
     d.edge = 3; d.rc.l = 0; d.rc.r = sw; d.rc.t = sh - px; d.rc.b = sh;
     ABM(2, ref d); d.rc.t = d.rc.b - px; ABM(3, ref d);
   }
+  // The macOS layout's menu bar: a second app bar along the top, so maximized apps start below it
+  static IntPtr barTop = IntPtr.Zero; static bool barTopOn;
+  public static void ReserveTop(int px) {
+    if (px <= 0) { if (barTopOn) { var r0 = new ABD(); r0.cbSize = Marshal.SizeOf(r0); r0.hWnd = barTop; ABM(1, ref r0); barTopOn = false; } return; }
+    if (barTop == IntPtr.Zero) barTop = CreateWindowEx(0x80, "STATIC", "Widgdows menu bar", 0, 0, 0, 0, 0, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+    var d = new ABD(); d.cbSize = Marshal.SizeOf(d); d.hWnd = barTop;
+    if (!barTopOn) { ABM(0, ref d); barTopOn = true; }
+    int sw = GetSystemMetrics(0);
+    d.edge = 1; d.rc.l = 0; d.rc.r = sw; d.rc.t = 0; d.rc.b = px;
+    ABM(2, ref d); d.rc.b = d.rc.t + px; ABM(3, ref d);
+  }
   public static WR Work() { WR r = new WR(); SystemParametersInfo(0x30, 0, ref r, 0); return r; }
   public static void SetWork(WR r) { SystemParametersInfo(0x2F, 0, ref r, 2); }
   public static void Key(int vk) { keybd_event((byte)vk, 0, 0, UIntPtr.Zero); keybd_event((byte)vk, 0, 2, UIntPtr.Zero); }
@@ -74,8 +85,8 @@ $orig = [TB]::GetState()
 $origAl = 1; try { $origAl = (Get-ItemProperty $reg -Name TaskbarAl -ErrorAction Stop).TaskbarAl } catch {}
 $lastHide = $null; $lastAl = $null; $lastGone = $false
 [TB]::Aware()
-$origWork = [TB]::Work(); $lastRes = 0
-function Restore { [TB]::Reserve(0); $script:lastRes = 0; [TB]::Visible($true); [TB]::SetState($orig); [TB]::Accent(0, 0); try { Set-ItemProperty $reg -Name TaskbarAl -Value $origAl -Type DWord } catch {} }
+$origWork = [TB]::Work(); $lastRes = 0; $lastTop = 0
+function Restore { [TB]::Reserve(0); $script:lastRes = 0; [TB]::ReserveTop(0); $script:lastTop = 0; [TB]::Visible($true); [TB]::SetState($orig); [TB]::Accent(0, 0); try { Set-ItemProperty $reg -Name TaskbarAl -Value $origAl -Type DWord } catch {} }
 [Console]::Out.WriteLine('ready'); [Console]::Out.Flush()
 while (($line = [Console]::In.ReadLine()) -ne $null) {
   try {
@@ -96,6 +107,8 @@ while (($line = [Console]::In.ReadLine()) -ne $null) {
     $lastGone = $g
     $rs = 0; if (($g -or $h) -and $c.reserve) { $rs = [int]$c.reserve }
     if ($rs -ne $lastRes) { [TB]::Reserve($rs); $lastRes = $rs }  # the dock is an app bar of this height
+    $tp = 0; if ($c.top) { $tp = [int]$c.top }
+    if ($tp -ne $lastTop) { [TB]::ReserveTop($tp); $lastTop = $tp }  # the menu bar (macOS layout) is an app bar along the top
   } catch {}
 }
 Restore
