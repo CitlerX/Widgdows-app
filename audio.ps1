@@ -4,6 +4,7 @@
 #                     {"t":"br",v,n}  after "getbright" (n = number of screens that can be dimmed)
 # Reads commands, one per line:  list | vol out|in <0-100> | mute out|in 0|1 | def <device id> | bright <0-100> | getbright
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+try {
 Add-Type -TypeDefinition @"
 using System;
 using System.Collections.Generic;
@@ -91,6 +92,9 @@ public static class Ddc { // external screens: DDC/CI through the graphics drive
   public static void Reset() { mons = null; }
 }
 "@
+} catch { (@{ t = 'err'; m = 'compile: ' + $_.Exception.Message } | ConvertTo-Json -Compress); [Console]::Out.Flush(); exit 1 }
+function DevList($f) { @([Snd]::List($f) | ForEach-Object { @{ id = [string]$_.id; name = [string]$_.name; def = [bool]$_.def } }) }
+function Err($m) { (@{ t = 'err'; m = [string]$m } | ConvertTo-Json -Compress); [Console]::Out.Flush() }
 function Out1($o) { ($o | ConvertTo-Json -Compress -Depth 4); [Console]::Out.Flush() }
 function WmiBright { try { $b = Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBrightness -ErrorAction Stop | Select-Object -First 1; if ($b) { return [int]$b.CurrentBrightness } } catch {} ; return -1 }
 function GetBright {
@@ -110,14 +114,14 @@ while ($true) {
     try {
       $a = $line.Trim() -split ' ', 3
       switch ($a[0]) {
-        'list' { Out1 @{ 't' = 'dev'; 'out' = @([Snd]::List(0)); 'in' = @([Snd]::List(1)) } }
+        'list' { Out1 @{ 't' = 'dev'; 'out' = @(DevList 0); 'in' = @(DevList 1) } }
         'vol' { [Snd]::Set([int]($a[1] -eq 'in'), [int]$a[2]); $tick = 99 }
         'mute' { [Snd]::Mute([int]($a[1] -eq 'in'), $a[2] -eq '1'); $tick = 99 }
-        'def' { [Snd]::Default($a[1]); Out1 @{ 't' = 'dev'; 'out' = @([Snd]::List(0)); 'in' = @([Snd]::List(1)) }; $tick = 99 }
+        'def' { [Snd]::Default($a[1]); Out1 @{ 't' = 'dev'; 'out' = @(DevList 0); 'in' = @(DevList 1) }; $tick = 99 }
         'bright' { SetBright ([int]$a[1]) }
         'getbright' { [Ddc]::Reset(); GetBright }
       }
-    } catch {}
+    } catch { Err ($line + ': ' + $_.Exception.Message) }
   }
   if (++$tick -ge 8) {
     $tick = 0

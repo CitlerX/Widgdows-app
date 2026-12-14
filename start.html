@@ -6,9 +6,9 @@
 :root{--bg:#1c2029;--c:#f2f3f5;--ac:#7fb2ff;--wp:none}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;overflow:hidden;background:transparent;font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:var(--c);user-select:none}
-#menu{position:absolute;inset:8px;border-radius:var(--rad,22px);overflow:hidden;isolation:isolate;background:rgba(40,40,46,var(--op,.5));box-shadow:0 20px 70px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.14);
+#menu{position:absolute;inset:8px;border-radius:var(--rad,22px);overflow:hidden;isolation:isolate;background:rgb(var(--mbg,40 40 46) / var(--op,.5));box-shadow:0 20px 70px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.14);
   display:grid;grid-template-rows:auto auto 1fr auto;padding:12px 14px 8px;gap:10px;animation:pop .18s ease-out}
-#menu::before{content:'';position:absolute;inset:-40px;z-index:-1;background:linear-gradient(rgba(24,28,36,.45),rgba(24,28,36,.45)),var(--wp) no-repeat;
+#menu::before{content:'';position:absolute;inset:-40px;z-index:-1;background:linear-gradient(rgb(var(--mtint,24 28 36) / .45),rgb(var(--mtint,24 28 36) / .45)),var(--wp) no-repeat;
   background-size:100% 100%,var(--sw) var(--sh);background-position:0 0,calc(var(--sx) + 40px) calc(var(--sy) + 40px);filter:blur(30px) saturate(1.5)}
 @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.98)}}
 #q{width:100%;background:rgba(255,255,255,.08) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round'><circle cx='10.5' cy='10.5' r='6'/><path d='m15 15 5 5'/></svg>") no-repeat 13px 50%/14px;border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:8px 16px 8px 38px;color:inherit;font:inherit;font-size:14px;outline:none}
@@ -39,6 +39,12 @@ html,body{height:100%;overflow:hidden;background:transparent;font-family:"Segoe 
 .pm{display:none;position:absolute;right:0;bottom:42px;background:rgba(26,30,38,.98);border-radius:14px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.12);flex-direction:column;min-width:170px}
 .pm.on{display:flex}.pm button{background:none;border:0;color:inherit;text-align:left;padding:8px 12px;border-radius:8px;font:inherit;font-size:13px;cursor:pointer}.pm button:hover{background:rgba(255,255,255,.12)}.pm button.on{background:#a8323a}
 ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:8px}
+
+#menu.liquid{background:radial-gradient(140% 60% at 25% -10%,rgba(255,255,255,.22),transparent 55%),rgb(var(--mbg,40 40 46) / calc(var(--op,.5) * .5));box-shadow:0 20px 70px rgba(0,0,0,.45),inset 1.5px 1.5px 1px rgba(255,255,255,.7),inset -1.5px -1.5px 1px rgba(255,255,255,.25),inset 0 0 30px rgba(255,255,255,.1)}
+#menu.liquid::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;z-index:5;background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(255,255,255,.1) 30%,transparent 50%,rgba(255,255,255,.12) 70%,rgba(255,255,255,.7));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor}
+#menu.frost{box-shadow:0 20px 70px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.4),inset 0 1px 0 rgba(255,255,255,.6)}
+#menu.neon{box-shadow:0 0 10px var(--ac),0 0 34px color-mix(in srgb,var(--ac) 60%,transparent),inset 0 0 0 2px var(--ac)}
+#menu.gloss::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:5;border-radius:inherit;background:linear-gradient(170deg,rgba(255,255,255,.25),rgba(255,255,255,.05) 35%,transparent 36%)}
 </style></head><body>
 <div id="menu"><input id="q" autocomplete="off" spellcheck="false"><div class="hdr" id="hdr"></div><div class="body" id="body"></div>
 <div class="bot">

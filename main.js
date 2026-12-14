@@ -183,14 +183,41 @@ function createApp() {
   const sendMax = () => { if (!appWin.isDestroyed()) appWin.webContents.send('maxed', appWin.isMaximized()); };
   appWin.on('maximize', sendMax); appWin.on('unmaximize', sendMax);
   appWin.loadFile('index.html', { query: { mode: 'app', d: String(p.id), n: '1', p: '1' } });
-  appWin.once('ready-to-show', () => { if (!startHidden) appWin.show(); });
+  appWin.once('ready-to-show', () => { if (!startHidden) animShow(appWin); }); hookAnim(appWin);
   appWin.on('close', e => { if (!quitting) { e.preventDefault(); appWin.hide(); } }); // closing the window keeps the widgets running
 }
-ipcMain.on('win-ctl', (e, a) => { const w = BrowserWindow.fromWebContents(e.sender); if (!w || w.isDestroyed()) return; if (a === 'close') w.close(); else if (a === 'min') w.minimize(); else if (a === 'max') (w.isMaximized() ? w.unmaximize() : w.maximize()); });
+/* ===== macOS-style window animations for Widgdows' own windows (editor, Settings): open, close, minimize ("genie" into the dock) ===== */
+const animOn = () => settingsOf().winAnim !== false;
+const easeOut = k => 1 - Math.pow(1 - k, 3), easeIn = k => k * k * k;
+function winAnim(w, from, to, ms, o0, o1, ef, done) {
+  if (!w || w.isDestroyed()) return; const mn = w.getMinimumSize(); w.setMinimumSize(1, 1); const t0 = Date.now();
+  const step = () => { if (w.isDestroyed()) return; const k = Math.min(1, (Date.now() - t0) / ms), e = ef(k);
+    try { w.setBounds({ x: Math.round(from.x + (to.x - from.x) * e), y: Math.round(from.y + (to.y - from.y) * e), width: Math.max(1, Math.round(from.width + (to.width - from.width) * e)), height: Math.max(1, Math.round(from.height + (to.height - from.height) * e)) }); w.setOpacity(o0 + (o1 - o0) * e); } catch {}
+    if (k < 1) setTimeout(step, 10); else { try { w.setMinimumSize(mn[0], mn[1]); } catch {} if (done) done(); } };
+  step();
+}
+const scaled = (b, s) => ({ x: Math.round(b.x + b.width * (1 - s) / 2), y: Math.round(b.y + b.height * (1 - s) / 2), width: Math.round(b.width * s), height: Math.round(b.height * s) });
+const dockSpot = b => { const wa = screen.getDisplayMatching(b).workArea; return { x: Math.round(wa.x + wa.width / 2 - 70), y: wa.y + wa.height - 30, width: 140, height: 30 }; };
+const restoreTo = new WeakMap();
+function animShow(w) { // fade + grow in
+  if (!w || w.isDestroyed()) return; if (!animOn() || w.isMaximized()) { w.show(); w.focus(); return; }
+  const b = w.getBounds(); w.setOpacity(0); w.setBounds(scaled(b, 0.9)); w.show(); w.focus(); winAnim(w, scaled(b, 0.9), b, 190, 0, 1, easeOut);
+}
+function hookAnim(w) {
+  w.on('restore', () => { const b = restoreTo.get(w); if (!b || !animOn()) return; restoreTo.delete(w); winAnim(w, dockSpot(b), b, 300, 0.2, 1, easeOut); });
+}
+ipcMain.on('win-ctl', (e, a) => {
+  const w = BrowserWindow.fromWebContents(e.sender); if (!w || w.isDestroyed()) return;
+  const own = (w === appWin || w === macWin) && animOn() && !w.isMaximized() && !w.isFullScreen();
+  if (a === 'close') { if (!own) return w.close(); const b = w.getBounds(); winAnim(w, b, scaled(b, 0.88), 150, 1, 0, easeIn, () => { w.hide(); w.setBounds(b); w.setOpacity(1); w.close(); }); }
+  else if (a === 'min') { if (!own) return w.minimize(); const b = w.getBounds(); restoreTo.set(w, b); winAnim(w, b, dockSpot(b), 320, 1, 0.15, easeIn, () => { w.minimize(); setTimeout(() => { try { w.setOpacity(1); } catch {} }, 200); }); }
+  else if (a === 'max') (w.isMaximized() ? w.unmaximize() : w.maximize());
+});
 function openApp() {
   if (!appWin || appWin.isDestroyed()) createApp();
-  if (appWin.isMinimized()) appWin.restore();
-  appWin.show(); appWin.focus();
+  if (appWin.isMinimized()) { appWin.restore(); appWin.focus(); return; }
+  if (appWin.isVisible()) { appWin.focus(); return; }
+  animShow(appWin);
 }
 if (!gotLock) app.quit(); else app.on('second-instance', () => openApp()); // starting the app again opens the window
 app.on('before-quit', () => { quitting = true; });
@@ -221,7 +248,7 @@ function syncNotch() {
 /* ===== Start menu (Windows key) ===== */
 const startCfg = () => ({ winKey: true, groups: [], ...(settingsOf().start || {}) });
 const clampN = (v, a, b, d) => Math.min(b, Math.max(a, Number.isFinite(+v) && v !== '' && v != null ? +v : d));
-const startLook = () => { const s = startCfg(); return { w: clampN(s.w, 480, 1100, 640), h: clampN(s.h, 320, 800, 430), align: ['left', 'center', 'right'].includes(s.align) ? s.align : 'center', view: s.view === 'list' ? 'list' : 'grid', power: s.power !== false, op: clampN(s.op, 10, 95, 50), r: clampN(s.r, 0, 40, 22), gap: clampN(s.gap, 0, 300, 100) }; };
+const startLook = () => { const s = startCfg(); return { w: clampN(s.w, 480, 1100, 640), h: clampN(s.h, 320, 800, 430), align: ['left', 'center', 'right'].includes(s.align) ? s.align : 'center', view: s.view === 'list' ? 'list' : 'grid', power: s.power !== false, op: clampN(s.op, 10, 95, 50), r: clampN(s.r, 0, 40, 22), gap: clampN(s.gap, 0, 300, 100), ...Object.fromEntries(['bg', 'tint', 'ac', 'c'].map(k => [k, /^#[0-9a-f]{6}$/i.test(s[k] || '') ? s[k] : ''])), fin: ['liquid', 'frost', 'neon', 'gloss'].includes(s.fin) ? s.fin : '' }; };
 function createStart() {
   startWin = new BrowserWindow({ width: startLook().w, height: startLook().h, show: false, frame: false, transparent: true, resizable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false, icon: ICON,
     webPreferences: { preload: path.join(__dirname, 'preload.js') } });
@@ -345,11 +372,11 @@ function audioStart() {
   volProc = spawn('powershell', psArgs('audio.ps1'), { stdio: ['pipe', 'pipe', 'ignore'] }); let vb = '';
   volProc.stdin.on('error', () => {});
   volProc.stdout.on('data', d => { vb += d; let i; while ((i = vb.indexOf('\n')) >= 0) { const ln = vb.slice(0, i).trim(); vb = vb.slice(i + 1);
-    try { const o = JSON.parse(ln); if (o.t === 'vol') all('vol', o); else if (o.t === 'dev') { audioDev = o; all('audio-dev', o); } else if (o.t === 'br') { audioBr = o; all('bright', o); } } catch {} } });
-  volProc.on('exit', () => { volProc = null; });
+    try { const o = JSON.parse(ln); if (o.t === 'vol') all('vol', o); else if (o.t === 'dev') { audioDev = o; all('audio-dev', o); } else if (o.t === 'br') { audioBr = o; all('bright', o); } else if (o.t === 'err') logLine('audio: ' + o.m); } catch {} } });
+  volProc.on('exit', c => { logLine('audio script exited ' + c); volProc = null; });
 }
 const AUDIO_CMD = /^(list|getbright|vol (out|in) \d{1,3}|mute (out|in) [01]|bright \d{1,3}|def [\w{}.#-]{4,200})$/;
-ipcMain.on('audio', (_, cmd) => { cmd = String(cmd || ''); if (!AUDIO_CMD.test(cmd)) return; audioStart(); if (volProc) try { volProc.stdin.write(cmd + '\n'); } catch {} });
+ipcMain.on('audio', (_, cmd) => { cmd = String(cmd || ''); if (!AUDIO_CMD.test(cmd)) { logLine('audio: rejected ' + cmd.slice(0, 80)); return; } if (!/^vol /.test(cmd)) logLine('audio: ' + cmd.slice(0, 60)); audioStart(); if (volProc) try { volProc.stdin.write(cmd + '\n'); } catch {} });
 ipcMain.handle('audio-state', () => ({ dev: audioDev, br: audioBr }));
 
 /* ===== macOS-style Settings window: Widgdows' own window that mirrors common Windows settings ===== */
@@ -363,7 +390,7 @@ function openMacSettings(pane) {
     macWin = new BrowserWindow({ width: 980, height: 660, minWidth: 760, minHeight: 480, frame: false, show: false, backgroundColor: '#1e1e1e', title: 'Settings', icon: ICON, roundedCorners: true,
       webPreferences: { preload: path.join(__dirname, 'preload.js') } });
     macWin.on('page-title-updated', e => e.preventDefault());
-    macWin.loadFile('macset.html', { query: { pane: String(pane || '') } }); macWin.once('ready-to-show', () => { macWin.show(); macWin.focus(); });
+    macWin.loadFile('macset.html', { query: { pane: String(pane || '') } }); macWin.once('ready-to-show', () => animShow(macWin)); hookAnim(macWin);
     macWin.on('closed', () => { macWin = null; });
   } else { if (pane) macWin.webContents.send('mac-pane', pane); if (macWin.isMinimized()) macWin.restore(); macWin.show(); macWin.focus(); }
 }

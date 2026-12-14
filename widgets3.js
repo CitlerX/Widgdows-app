@@ -119,6 +119,23 @@ Object.assign(EXTRA_TYPES, {
       const k = wxKind(d.code); return `<div class="mwx ${k}${night ? ' n' : ''}"><b>${esc(d.city)} ${GI('send', '10')}</b><span class="tp">${d.temp}°</span><small>${t('wx.' + k)}</small></div>`; } }
 });
 
+/* ===== 0.15 widgets: CPU/RAM graph, New Year countdown, macOS stocks, lock-screen clock, gradient clock ===== */
+const HIST = { cpu: [], ram: [] };
+setInterval(() => { if (typeof S === 'undefined') return; HIST.cpu.push(S.cpu || 0); HIST.ram.push(S.ram || 0); if (HIST.cpu.length > 60) { HIST.cpu.shift(); HIST.ram.shift(); } }, 1000);
+const spark = (a, col) => { if (a.length < 2) return ''; const n = 59, pts = a.map((v, i) => `${(i + (n + 1 - a.length)) * 100 / n},${40 - v * 0.38}`).join(' ');
+  return `<polygon points="${(n + 1 - a.length) * 100 / n},40 ${pts} 100,40" fill="${col}" fill-opacity=".18"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`; };
+Object.assign(EXTRA_TYPES, {
+  cpugraph: { w: 320, h: 160, o: {}, html: () => `<div class="cg"><div class="cgh"><span style="color:#ff375f">CPU ${S.cpu || 0}%</span><span style="color:#64d2ff">RAM ${S.ram || 0}%</span></div><svg viewBox="0 0 100 40" preserveAspectRatio="none">${[10, 20, 30].map(y => `<line x1="0" x2="100" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity=".1" vector-effect="non-scaling-stroke"/>`).join('')}${spark(HIST.ram, '#64d2ff')}${spark(HIST.cpu, '#ff375f')}</svg></div>` },
+  newyear: { w: 340, h: 140, o: {}, html: () => { const n = new Date(), ny = new Date(n.getFullYear() + 1, 0, 1), d = Math.max(0, ny - n), p = [Math.floor(d / 864e5), Math.floor(d / 36e5) % 24, Math.floor(d / 6e4) % 60, Math.floor(d / 1e3) % 60];
+    return `<div class="ny"><small>${t('w.until')} ${ny.getFullYear()}</small><div>${p.map((v, i) => `<span><b>${i ? W3P(v) : v}</b><i>${t(['w.d', 'w.h', 'w.m', 'w.s'][i])}</i></span>`).join('')}</div></div>`; } },
+  macstocks: { w: 330, h: 200, o: { symbols: 'aapl.us,msft.us,nvda.us,tsla.us' }, f: [['symbols', 'text', 'f.symbols']],
+    html: o => f_one(feed('stock', String(o.symbols || '').trim(), 300000), d => `<div class="mst">${d.slice(0, 5).map(c => `<div class="sr"><b>${esc(c.sym.replace(/\.US$/, ''))}</b><span>${c.price.toLocaleString(loc(), { maximumFractionDigits: 2 })}</span><em class="${c.ch >= 0 ? 'up' : 'dn'}">${c.ch >= 0 ? '+' : ''}${c.ch.toFixed(2)}%</em></div>`).join('')}</div>`) },
+  lockclock: { w: 520, h: 220, o: {}, html: () => { const d = new Date(), [h, m] = W3HM();
+    return `<div class="lk"><small>${esc(d.toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' }))}</small><b>${h}:${m}</b></div>`; } },
+  gradclock: { w: 340, h: 180, o: { g: 'sunset' }, f: [['g', 'sel:sunset,ocean,aurora,candy,mono', 'f.gradient']], html: o => { const [h, m] = W3HM();
+    return `<div class="gc g-${esc(o.g || 'sunset')}"><b>${h}:${m}</b><small>${esc(new Date().toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'short' }))}</small></div>`; } }
+});
+
 function x3Click(k, id, n, w, touch, act) {
   if (k === 'ball') { BALLS[id] = { t: Date.now(), a: Math.floor(Math.random() * BALL.length) }; touch(); setTimeout(touch, 950); return true; }
   if (k === 'wotd') { WOFF[id] = (WOFF[id] || 0) + 1; touch(); return true; }

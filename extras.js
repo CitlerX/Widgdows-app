@@ -193,6 +193,7 @@ PANELS.app = b => {
     <h4 style="margin:16px 0 4px">${t('mac.title')}</h4>
     <label><input type="checkbox" data-a="macset" style="width:auto" ${SET.macset ? 'checked' : ''}> ${t('mac.set')}</label>
     <label><input type="checkbox" data-a="dots" style="width:auto" ${SET.dots === true ? 'checked' : ''}> ${t('mac.dots')}</label>
+    <label><input type="checkbox" data-a="winAnim" style="width:auto" ${SET.winAnim !== false ? 'checked' : ''}> ${t('mac.anim')}</label>
     <button class="g" id="macopen" style="margin-top:6px">${t('mac.open')}</button>
     <button class="g" id="od" style="margin-top:10px">${t('h.open')}</button><p class="mut">${t('lang.add')}</p>`;
   b.onclick = e => { if (e.target.id === 'od') api.openData(); else if (e.target.id === 'macopen') api.macOpen(); };
@@ -200,7 +201,7 @@ PANELS.app = b => {
     const x = e.target, k = x.dataset.a;
     if (k === 'autostart') { api.autostart(x.checked); if (DIAG) DIAG.autostart = x.checked; }
     else if (k === 'match') { SET.match = x.checked; api.setSettings({ match: x.checked }); }
-    else if (k === 'macset' || k === 'dots') { SET[k] = x.checked; api.setSettings({ [k]: x.checked }); }
+    else if (k === 'macset' || k === 'dots' || k === 'winAnim') { SET[k] = x.checked; api.setSettings({ [k]: x.checked }); }
     else if (k) api.setSettings({ [k]: x.value });
   };
 };
@@ -254,6 +255,7 @@ PANELS.notch = b => {
 /* ===== Start menu: groups ===== */
 let SD = null;
 function stSave(groups) { SET.start = { ...(SET.start || {}), groups }; api.setSettings({ start: SET.start }); }
+const START_SW = [['graphite', '#28282e', '#7fb2ff', '#f2f3f5'], ['midnight', '#0f1530', '#8aa4ff', '#eef1ff'], ['widgdows', '#2a0d12', '#e5383b', '#fff1f1'], ['ocean', '#06283d', '#38bdf8', '#e6f7ff'], ['forest', '#0f2a1d', '#4ade80', '#eafff2'], ['sunset', '#3b1d2e', '#ff9f5a', '#fff3ea'], ['light', '#f3f3f6', '#0a84ff', '#1d1d1f'], ['black', '#000000', '#ffffff', '#ffffff']];
 PANELS.start = b => {
   if (!SD) { b.innerHTML = '<p class="mut">…</p>'; b.oninput = b.onclick = b.onchange = null; api.startData().then(d => { SD = d; const n = $('#tb'); if (tab === 'start' && n) PANELS.start(n); }); return; }
   const own = SET.start && SET.start.groups && SET.start.groups.length ? SET.start.groups : null, groups = own || SD.groups;
@@ -265,6 +267,9 @@ PANELS.start = b => {
     <label>${t('sm.gap')}: <b>${(SET.start || {}).gap ?? 100}</b></label><input type="range" data-sn="gap" min="0" max="300" step="5" value="${(SET.start || {}).gap ?? 100}">
     <label>${t('sm.op')}: <b>${(SET.start || {}).op ?? 50}</b></label><input type="range" data-sn="op" min="10" max="95" step="1" value="${(SET.start || {}).op ?? 50}">
     <label>${t('sm.round')}: <b>${(SET.start || {}).r ?? 22}</b></label><input type="range" data-sn="r" min="0" max="40" step="1" value="${(SET.start || {}).r ?? 22}">
+    <h4 style="margin:14px 0 4px">${t('sm.colors')}</h4><div class="swr">${START_SW.map(([n, bg, ac, c]) => `<span data-ssw="${n}" title="${t('sm.sw.' + n)}" style="background:linear-gradient(135deg,${bg} 55%,${ac} 55%)"></span>`).join('')}</div>
+    <div class="row3"><label>${t('sm.bg')}<input type="color" data-sc="bg" value="${(SET.start || {}).bg || '#28282e'}"></label><label>${t('sm.ac')}<input type="color" data-sc="ac" value="${(SET.start || {}).ac || '#7fb2ff'}"></label><label>${t('sm.tx')}<input type="color" data-sc="c" value="${(SET.start || {}).c || '#f2f3f5'}"></label></div>
+    <label>${t('st.fin')}</label><select data-ss="fin">${['', 'liquid', 'frost', 'gloss', 'neon'].map(v => `<option value="${v}"${((SET.start || {}).fin || '') === v ? ' selected' : ''}>${t('fin.' + (v || 'none'))}</option>`).join('')}</select>
     <label>${t('sm.align')}</label><select data-ss="align">${['center', 'left', 'right'].map(v => `<option value="${v}"${((SET.start || {}).align || 'center') === v ? ' selected' : ''}>${t('sm.al.' + v)}</option>`).join('')}</select>
     <label>${t('sm.view')}</label><select data-ss="view">${['grid', 'list'].map(v => `<option value="${v}"${((SET.start || {}).view || 'grid') === v ? ' selected' : ''}>${t('sm.' + v)}</option>`).join('')}</select>
     ${groups.map((g, gi) => `<div class="card"><div class="row"><input data-gn="${gi}" value="${esc(g.key === 'pinned' ? t('sm.pinned') : g.name)}" ${g.key === 'pinned' ? 'readonly' : ''}><button class="r" data-gd="${gi}">${GI('close')}</button></div>
@@ -274,13 +279,14 @@ PANELS.start = b => {
     <div class="row"><input id="sgn" placeholder="${t('sm.gname')}"><button id="sgadd">${t('sm.addgroup')}</button></div>
     <button class="g" id="sreset" style="margin-top:8px">${t('sm.reset')}</button>`;
   const edit = fn => { const g = (own || SD.groups).map(x => ({ ...x, apps: [...x.apps] })); fn(g); stSave(g); PANELS.start(b); };
-  b.oninput = e => { const x = e.target; if (x.dataset.sw) { SET.start = { ...(SET.start || {}), [x.dataset.sw]: x.checked }; api.setSettings({ start: SET.start }); } else if (x.dataset.sn) { SET.start = { ...(SET.start || {}), [x.dataset.sn]: +x.value }; if (x.previousElementSibling && x.previousElementSibling.querySelector('b')) x.previousElementSibling.querySelector('b').textContent = x.value; api.setSettings({ start: SET.start }); } else if (x.dataset.ss) { SET.start = { ...(SET.start || {}), [x.dataset.ss]: x.value }; api.setSettings({ start: SET.start }); } };
+  b.oninput = e => { const x = e.target; if (x.dataset.sc) { SET.start = { ...(SET.start || {}), [x.dataset.sc]: x.value }; api.setSettings({ start: SET.start }); return; } if (x.dataset.sw) { SET.start = { ...(SET.start || {}), [x.dataset.sw]: x.checked }; api.setSettings({ start: SET.start }); } else if (x.dataset.sn) { SET.start = { ...(SET.start || {}), [x.dataset.sn]: +x.value }; if (x.previousElementSibling && x.previousElementSibling.querySelector('b')) x.previousElementSibling.querySelector('b').textContent = x.value; api.setSettings({ start: SET.start }); } else if (x.dataset.ss) { SET.start = { ...(SET.start || {}), [x.dataset.ss]: x.value }; api.setSettings({ start: SET.start }); } };
   b.onchange = e => {
     const x = e.target;
     if (x.dataset.gn !== undefined && !x.readOnly) edit(g => { g[+x.dataset.gn].name = x.value.trim() || g[+x.dataset.gn].name; });
     else if (x.dataset.ga !== undefined) { const a = SD.apps.find(y => y.name.toLowerCase() === x.value.trim().toLowerCase()); if (a) edit(g => { const l = g[+x.dataset.ga].apps; if (!l.some(y => y.name === a.name)) l.push({ name: a.name, path: a.path, uwp: a.uwp }); }); }
   };
   b.onclick = e => {
+    const sw = e.target.closest('[data-ssw]'); if (sw) { const p = START_SW.find(q => q[0] === sw.dataset.ssw); SET.start = { ...(SET.start || {}), bg: p[1], tint: p[1], ac: p[2], c: p[3] }; api.setSettings({ start: SET.start }); PANELS.start(b); return; }
     const x = e.target.closest('button,i'); if (!x) return; const d = x.dataset;
     if (d.gd !== undefined) edit(g => { g.splice(+d.gd, 1); if (!g.length) g.push({ name: t('sm.addgroup'), apps: [] }); });
     else if (d.ar) { const [gi, ai] = d.ar.split(':'); edit(g => { g[+gi].apps.splice(+ai, 1); }); }

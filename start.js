@@ -57,6 +57,9 @@ async function load() {
   r.setProperty('--sw', screen.width + 'px'); r.setProperty('--sh', screen.height + 'px'); r.setProperty('--sx', -(screenX - (screen.availLeft || 0)) + 'px'); r.setProperty('--sy', -(screenY - (screen.availTop || 0)) + 'px');
   if (api.glass) api.glass().then(u => { if (u) r.setProperty('--wp', `url("${u}")`); });
   const K = d.look || {}; r.setProperty('--op', (K.op ?? 50) / 100); r.setProperty('--rad', (K.r ?? 22) + 'px');
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(' ');
+  ['--mbg', '--mtint'].forEach(p => r.removeProperty(p)); if (K.bg) r.setProperty('--mbg', rgb(K.bg)); if (K.tint || K.bg) r.setProperty('--mtint', rgb(K.tint || K.bg)); if (K.ac) r.setProperty('--ac', K.ac); if (K.c) r.setProperty('--c', K.c);
+  const mn = document.getElementById('menu'); if (mn) mn.className = K.fin || '';
   if (!lookInit) { lookInit = true; view = K.view || 'grid'; }
   document.querySelector('.bot').style.display = K.power === false ? 'none' : '';
   closeFolder(); render(); $('#q').focus();

@@ -131,3 +131,11 @@ MIT. See [LICENSE](LICENSE).
 ### 0.14.1
 
 - Buttons on desktop-attached widgets (calculator, timers, to-do, habits, reminders, dice …) can now be clicked. A small mouse hook takes clicks on the desktop that land on a widget button and passes them to the widget; clicks anywhere else still reach the desktop icons.
+
+## New in 0.15
+
+- Quick Settings: Wi-Fi and Bluetooth tiles now switch the radios on and off; sound errors are written to debug.log.
+- Start menu colors: 8 color themes, your own background/accent/text colors and finishes (Liquid glass, frosted, glossy, neon).
+- macOS-style window animations for Widgdows' own windows (editor and Settings): grow in when opening, shrink away when closing, and a "genie" into the dock when minimizing. Can be turned off under Settings → macOS look.
+- New widgets: CPU & RAM graph, New Year countdown, Stocks (macOS), lock-screen clock, gradient clock.
+- New layouts: Lock screen and System monitor.
