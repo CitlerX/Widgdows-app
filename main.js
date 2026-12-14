@@ -366,7 +366,7 @@ app.whenReady().then(() => {
   ]));
   globalShortcut.register('Control+Alt+E', openApp);
   const toggleDock = () => { dockShown = !dockShown; screen.getAllDisplays().forEach(d => { const w = topWins.get(d.id); if (!w || w.isDestroyed()) return; w.setOpacity(dockShown ? 1 : 0); w.setIgnoreMouseEvents(!dockShown, { forward: true });
-      if (dockShown) { w.setBounds(d.bounds); w.showInactive(); w.setAlwaysOnTop(true, 'screen-saver'); } else { w.hide(); w.setPosition(-30000, -30000); } logLine(`top window ${d.id}: visible=${w.isVisible()} bounds=${JSON.stringify(w.getBounds())} opacity=${w.getOpacity()}`); });
+      if (dockShown) { w.showInactive(); w.setBounds(d.bounds); setTimeout(() => { if (!w.isDestroyed()) w.setBounds(d.bounds); }, 60); w.setAlwaysOnTop(true, 'screen-saver'); } else w.hide(); /* never moved off-screen: that put it on the other monitor with the wrong scaling */ logLine(`top window ${d.id}: visible=${w.isVisible()} bounds=${JSON.stringify(w.getBounds())} opacity=${w.getOpacity()}`); });
     BrowserWindow.getAllWindows().forEach(w => { try { logLine(`  window "${w.getTitle()}" visible=${w.isVisible()} top=${w.isAlwaysOnTop()} ${JSON.stringify(w.getBounds())} ${w.webContents.getURL().split('?')[1] || ''}`); } catch {} }); all('dock-toggle', !dockShown); logLine('dock ' + (dockShown ? 'shown' : 'hidden')); };
   for (const k of ['Control+Alt+T', 'Control+Alt+D']) logLine('shortcut ' + k + ' ' + (globalShortcut.register(k, toggleDock) ? 'registered' : 'FAILED (taken by another app)')); // show/hide the dock layer
   globalShortcut.register('Control+Alt+I', () => openSettings('home')); // Widgdows' Settings (macOS style when that is turned on)
@@ -541,7 +541,18 @@ ipcMain.on('act', (_, a) => {
   if (a === 'notif') shell.openExternal('ms-actioncenter:'); // the Windows notification centre
   if (a === 'settings') openSettings('home');
 });
-ipcMain.on('pin-app', (_, it) => { if (appWin && !appWin.isDestroyed() && it) appWin.webContents.send('pin-app', it); }); // right-click in the start menu → pin to the dock
+const toEditor = (ch, it) => { if (!it) return; if (appWin && !appWin.isDestroyed()) return appWin.webContents.send(ch, it); createApp(); appWin.webContents.once('did-finish-load', () => setTimeout(() => appWin.webContents.send(ch, it), 1500)); };
+ipcMain.on('pin-app', (_, it) => toEditor('pin-app', it)); // right-click in the start menu or the dock → pin to the dock (the editor owns the layout)
+ipcMain.on('unpin-app', (_, it) => toEditor('unpin-app', it));
+ipcMain.on('show-file', (_, p) => { p = String(p || ''); if (p && fs.existsSync(p)) shell.showItemInFolder(p); });
+ipcMain.on('pin-start', async (_, it, on) => {
+  if (!it || !(it.path || it.uwp)) return; const app0 = { name: String(it.name || ''), path: String(it.path || ''), uwp: String(it.uwp || '') };
+  const s = startCfg(); let groups = s.groups && s.groups.length ? JSON.parse(JSON.stringify(s.groups)) : defaultGroups(await scanApps());
+  const same = a => (a.path || '') === app0.path && (a.uwp || '') === app0.uwp;
+  if (on) { let g = groups.find(x => x.key === 'pinned'); if (!g) { g = { key: 'pinned', name: '', apps: [] }; groups.unshift(g); } if (!g.apps.some(same)) g.apps.unshift(app0); }
+  else groups.forEach(g => { g.apps = g.apps.filter(a => !same(a)); });
+  const c = readCfg(); c.settings = { ...(c.settings || {}), start: { ...(s || {}), groups } }; writeCfg(c); all('settings', { ...DEF_SET, ...c.settings }); logLine('start: ' + (on ? 'pinned ' : 'unpinned ') + app0.name);
+});
 ipcMain.on('launch', (_, p) => { if (typeof p === 'string' && p) shell.openPath(p); });
 ipcMain.on('hit', (e, v) => { if (!editing) { const w = BrowserWindow.fromWebContents(e.sender); if (w) w.setIgnoreMouseEvents(!v, { forward: true }); } });
 ipcMain.on('taskbar', (e, raw, payload) => { // the taskbar is shared by all screens

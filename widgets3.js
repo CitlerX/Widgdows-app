@@ -164,6 +164,17 @@ Object.assign(EXTRA_TYPES, {
     return `<div class="typo"><b>${esc(d.toLocaleDateString(loc(), { weekday: 'long' }))}</b><span>${d.getDate()}. ${esc(d.toLocaleDateString(loc(), { month: 'long' }))}</span></div>`; } }
 });
 
+/* ===== 0.15.3: countdown to the weekend, workday progress ===== */
+Object.assign(EXTRA_TYPES, {
+  weekend: { w: 260, h: 140, o: { day: 5, hour: 16 }, f: [['day', 'sel:1,2,3,4,5,6', 'f.wday'], ['hour', 'number', 'f.whour']], html: o => { const n = new Date(), wd = n.getDay();
+    if (wd === 0 || wd === 6) return `<div class="in">${big('🎉', 40)}<small>${t('w.itsweekend')}</small></div>`;
+    const tgt = new Date(n); tgt.setDate(n.getDate() + ((+o.day || 5) - wd)); tgt.setHours(+o.hour || 16, 0, 0, 0); const d = tgt - n;
+    if (d <= 0) return `<div class="in">${big('🎉', 40)}<small>${t('w.itsweekend')}</small></div>`;
+    return `<div class="in"><small>${t('w.toweekend')}</small>${big(Math.floor(d / 864e5) ? Math.floor(d / 864e5) + 'd ' + Math.floor(d / 36e5) % 24 + 'h' : Math.floor(d / 36e5) + ':' + W3P(Math.floor(d / 6e4) % 60), 34)}</div>`; } },
+  workday: { w: 300, h: 120, o: { from: '08:00', to: '16:00' }, f: [['from', 'text', 'f.from'], ['to', 'text', 'f.to']], html: o => { const n = new Date(), now = n.getHours() * 60 + n.getMinutes(), a = ttMin(String(o.from || '08:00')) ?? 480, b = ttMin(String(o.to || '16:00')) ?? 960, p = Math.max(0, Math.min(100, (now - a) / (b - a) * 100));
+    return `<div class="in"><small>${now < a ? t('w.notstarted') : now >= b ? t('w.dayover') : t('w.leftday', { n: Math.floor((b - now) / 60) + ':' + W3P((b - now) % 60) })}</small>${big(p.toFixed(0) + '%', 30)}<i class="bar"><u style="width:${p}%"></u></i></div>`; } }
+});
+
 function x3Click(k, id, n, w, touch, act) {
   if (k === 'ball') { BALLS[id] = { t: Date.now(), a: Math.floor(Math.random() * BALL.length) }; touch(); setTimeout(touch, 950); return true; }
   if (k === 'qtg') { if (n === 'mute') { const m = !(S.vol && S.vol.m); if (S.vol) S.vol.m = m; api.audio('mute out ' + (m ? 1 : 0)); touch(); return true; }

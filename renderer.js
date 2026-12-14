@@ -214,9 +214,9 @@ const TYPES = {
       const one = (i, n) => {
         switch (i.k || 'app') {
           case 'app': { const r = runAll.get((i.target || i.path).toLowerCase());
-            return `<div class="it" data-di="${n}" ${r ? `data-focus="${r.hwnd}"` : `data-launch="${esc(i.path)}"`} title="${esc(i.name)}">${pic(i.icon || ico(i.path || (i.uwp ? 'uwp:' + i.uwp : '')), i.name)}${r ? '<i class="dot"></i>' : ''}</div>`; }
+            return `<div class="it" data-di="${n}" ${r ? `data-focus="${r.hwnd}"` : `data-launch="${esc(i.path)}"`} data-cx="pin" data-path="${esc(i.path || '')}" data-uwp="${esc(i.uwp || '')}" data-name="${esc(i.name || '')}" title="${esc(i.name)}">${pic(i.icon || ico(i.path || (i.uwp ? 'uwp:' + i.uwp : '')), i.name)}${r ? '<i class="dot"></i>' : ''}</div>`; }
           case 'more': return `<div class="it${moreOpen ? ' on' : ''}" data-act="more" title="Background apps"><div class="ph sg">${GI('up')}</div></div>`; // the list itself is #mpopx (outside the dock, so it is never redrawn)
-          case 'running': return [...run].filter(([k]) => !pinned.has(k)).map(([, r]) => `<div class="it" data-focus="${r.hwnd}" title="${esc(r.title)}">${pic(ico(r.path), r.name)}<i class="dot"></i></div>`).join('');
+          case 'running': return [...run].filter(([k]) => !pinned.has(k)).map(([, r]) => `<div class="it" data-focus="${r.hwnd}" data-cx="run" data-path="${esc(r.path || '')}" data-name="${esc(r.name || '')}" title="${esc(r.title)}">${pic(ico(r.path), r.name)}<i class="dot"></i></div>`).join('');
           case 'start': return `<div class="it" data-act="start" title="Start"><div class="ph sg">${GRID_SVG}</div></div>`;
           case 'wd': return `<div class="it" data-act="editor" title="Widgdows"><img src="assets/icon.png" alt="" style="border-radius:22%"></div>`;
           case 'vol': return S.volFlash > Date.now() && S.vol ? `<div class="it lng" title="Volume"><span class="lc">${VOL_ICON(S.vol.m)}</span><span>${S.vol.m ? '' : S.vol.v + '%'}</span></div>` : '';
@@ -800,7 +800,7 @@ function drawDots() {
   if (host.dataset.s !== html) { host.dataset.s = html; host.innerHTML = html; }
 }
 let dockHidden = false;
-api.on('dock-toggle', h => { dockHidden = !!h; document.body.classList.toggle('nodock', dockHidden); if (T.on) api.taskbar(T, tbPayload()); }); // Ctrl+Alt+T
+api.on('dock-toggle', h => { dockHidden = !!h; document.body.classList.toggle('nodock', dockHidden); if (T.on && !APP && LAYER === 'bottom' && Q.p !== '0') api.taskbar(T, tbPayload()); }); // only one window updates the taskbar, or the work area flips several times // Ctrl+Alt+T
 api.on('bin', d => {
   const n = d.n | 0, prev = S.binN;
   if (prev === undefined) { S.binN = n; S.binFrom = binLvl(n); return; }
@@ -853,6 +853,29 @@ if (!APP && LAYER !== 'top') {
   api.on('desk-click', p => { const el = document.elementFromPoint(p.x, p.y); if (!el) return;
     ['mousedown', 'mouseup', 'click'].forEach(type => el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: p.x, clientY: p.y, button: 0, view: window }))); });
 }
+
+/* ===== Right-click menu on dock apps: open, pin/unpin to the dock and the Start menu, file location, close ===== */
+function ctxClose() { const m = document.getElementById('ctxm'); if (m) m.remove(); }
+addEventListener('contextmenu', e => {
+  if (APP && edit) return; const it = e.target.closest('.it[data-cx]'); if (!it) return; e.preventDefault(); ctxClose();
+  const d = it.dataset, pinned = d.cx === 'pin', hw = d.focus, sg = ((SET.start || {}).groups || []), inStart = sg.some(g => g.apps.some(a => (a.path || '') === (d.path || '') && (a.uwp || '') === (d.uwp || '')));
+  const items = [['open', hw ? t('cx.new') : t('cx.open'), 'play'], [pinned ? 'unpin' : 'pin', t(pinned ? 'cx.unpin' : 'cx.pin'), 'dock'], [inStart ? 'sunpin' : 'spin', t(inStart ? 'cx.sunpin' : 'cx.spin'), 'grid']];
+  if (d.path && !/^uwp:/i.test(d.path)) items.push(['loc', t('cx.loc'), 'disk']);
+  if (hw) items.push(['min', t('cx.min'), 'down'], ['close', t('cx.close'), 'close']);
+  const m = document.createElement('div'); m.id = 'ctxm';
+  m.innerHTML = `<b>${esc(d.name || '')}</b>` + items.map(([k, lab, ic], i) => `${k === 'loc' || k === 'min' ? '<hr>' : ''}<div class="cxi${k === 'close' ? ' red' : ''}" data-cxa="${k}">${GI(ic, '15')}<span>${esc(lab)}</span></div>`).join('');
+  document.body.appendChild(m); const W = m.offsetWidth, H = m.offsetHeight;
+  m.style.left = Math.max(6, Math.min(innerWidth - W - 6, e.clientX - W / 2)) + 'px'; m.style.top = Math.max(6, Math.min(innerHeight - H - 6, e.clientY - H - 10)) + 'px';
+  m.addEventListener('mouseleave', () => { clearTimeout(m._t); m._t = setTimeout(ctxClose, 1800); }); m.addEventListener('mouseenter', () => clearTimeout(m._t));
+  m.addEventListener('click', ev => { ev.stopPropagation(); const a = (ev.target.closest('[data-cxa]') || {}).dataset; if (!a) return; const app = { name: d.name || '', path: d.path || '', uwp: d.uwp || '' };
+    if (a.cxa === 'open') { if (hw && app.path) api.launch(app.path); else it.click(); }
+    else if (a.cxa === 'pin') api.pinApp(app); else if (a.cxa === 'unpin') api.unpinApp(app);
+    else if (a.cxa === 'spin') api.pinStart(app, true); else if (a.cxa === 'sunpin') api.pinStart(app, false);
+    else if (a.cxa === 'loc') api.showFile(app.path); else if (a.cxa === 'min' || a.cxa === 'close') api.wctl(hw, a.cxa);
+    ctxClose(); api.hit(false); });
+});
+addEventListener('mousedown', e => { if (!e.target.closest('#ctxm')) ctxClose(); }, true);
+api.on('unpin-app', it => { const dk = L.find(w => w.type === 'dock'); if (!dk) return; const n0 = dk.o.items.length; dk.o.items = dk.o.items.filter(i => !(i.k === 'app' && (i.path || '') === (it.path || '') && (i.uwp || '') === (it.uwp || ''))); if (dk.o.items.length !== n0) { cache[dk.id] = null; render(); save(); } });
 
 /* ===== Quick Settings (dock button): sound out/in, devices, brightness ===== */
 const QS_ICON = '<svg viewBox="0 0 24 24" width="56%" height="56%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
@@ -920,7 +943,7 @@ function galleryItems() {
     T_('battery', 'system'), T_('cpu', 'system'), T_('ram', 'system'), T_('volume', 'system'), T_('disk', 'system'), T_('uptime', 'system'),
     T_('media', 'media'), T_('vinyl', 'media'), T_('player', 'media'), T_('lyrics', 'media'),
     ...SAMPLES.map(n => ({ label: t('pw.photo') + ' · ' + t('sp.' + n), cat: 'photos', make: () => { const w = mk('image', 0, 0); w.o.src = 'sample:' + n; return w; } })), T_('image', 'photos'),
-    ...['discord', 'crypto', 'hn', 'reddit', 'rss', 'github', 'fx', 'sun', 'aqi', 'ping', 'quake', 'iss', 'clip', 'wiki', 'stock', 'uv', 'wind'].map(k => T_(k, 'live')), ...['calc', 'pomo', 'stopwatch', 'todo', 'notes', 'counter', 'dice', 'quote', 'breathe'].map(k => T_(k, 'tools')), ...['gpu', 'procs', 'rings'].map(k => T_(k, 'system')), ...['flip', 'wordclock', 'ledclock', 'tearcal'].map(k => T_(k, 'clocks')), ...['macclock', 'maccal', 'macweather', 'macbatt', 'macremind', 'macnotes', 'macstocks', 'lockclock'].map(k => T_(k, 'mac')), ...['cpugraph', 'qtoggles'].map(k => T_(k, 'system')), ...['typodate'].map(k => T_(k, 'clocks')), ...['newyear', 'gradclock', 'worldlist', 'dayring', 'sunarc'].map(k => T_(k, 'clocks')), ...['timetable', 'habit', 'goal', 'age', 'ball', 'wotd', 'sticky'].map(k => T_(k, 'tools')),
+    ...['discord', 'crypto', 'hn', 'reddit', 'rss', 'github', 'fx', 'sun', 'aqi', 'ping', 'quake', 'iss', 'clip', 'wiki', 'stock', 'uv', 'wind'].map(k => T_(k, 'live')), ...['calc', 'pomo', 'stopwatch', 'todo', 'notes', 'counter', 'dice', 'quote', 'breathe'].map(k => T_(k, 'tools')), ...['gpu', 'procs', 'rings'].map(k => T_(k, 'system')), ...['flip', 'wordclock', 'ledclock', 'tearcal'].map(k => T_(k, 'clocks')), ...['macclock', 'maccal', 'macweather', 'macbatt', 'macremind', 'macnotes', 'macstocks', 'lockclock'].map(k => T_(k, 'mac')), ...['cpugraph', 'qtoggles'].map(k => T_(k, 'system')), ...['typodate'].map(k => T_(k, 'clocks')), ...['newyear', 'gradclock', 'worldlist', 'dayring', 'sunarc'].map(k => T_(k, 'clocks')), ...['weekend', 'workday', 'timetable', 'habit', 'goal', 'age', 'ball', 'wotd', 'sticky'].map(k => T_(k, 'tools')),
     T_('weather', 'other'), T_('greeting', 'other'), T_('text', 'other'), T_('custom', 'other'), T_('apps', 'other'), T_('island', 'other'), T_('dock', 'other'),
     ...UP.filter(u => u.widget).map(u => ({ label: u.name, cat: 'mine', make: () => reID(structuredClone(u.widget)) }))];
 }
@@ -992,7 +1015,7 @@ addEventListener('mousemove', e => {
     const to = +el.dataset.di; if (to === dragI) return;
     const [it] = dk.o.items.splice(dragI, 1); dk.o.items.splice(to, 0, it); dragI = to; cache[dk.id] = null; fill(); return;
   }
-  const h = !!e.target.closest('[data-launch],[data-focus],[data-act],[data-uwp],[data-wc],#qsp,#mpopx');
+  const h = !!e.target.closest('[data-launch],[data-focus],[data-act],[data-uwp],[data-wc],#qsp,#mpopx,#ctxm');
   if (h !== over) { over = h; api.hit(h); }
 });
 addEventListener('mouseup', () => { // end the drag and save the new order
