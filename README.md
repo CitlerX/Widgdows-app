@@ -121,3 +121,9 @@ MIT. See [LICENSE](LICENSE).
 - 4 new built-in layouts: Studio, Retro, Gamer and Cozy (with the new widgets and finishes).
 - Finishes reworked so they show on both light and dark widgets, with clickable previews in Style and "Use this finish on all widgets".
 - The background-apps list is now its own window layer, so it never jumps back to the top.
+
+## New in 0.14
+
+- **School** layout: timetable (shows the current and next lesson), calculator, homework list, focus timer, countdown to the holidays, calendar, weather and notes.
+- **macOS-style widgets**: clock, calendar, weather, batteries & usage, reminders and notes — plus a **macOS (Liquid glass)** layout.
+- **Liquid glass** finish: clear glass with a bright, curved rim and a specular highlight.

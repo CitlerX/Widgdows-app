@@ -67,6 +67,58 @@ Object.assign(EXTRA_TYPES, {
 });
 EXTRA_TYPES.sticky.s = { bg: '#ffe36e', a: 1, c: '#3b3200', r: 4, blur: 0, rot: -2 };
 
+/* timetable: one field per school day, lines like "08:00-08:45 Math" (end time optional) */
+const TT_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri'];
+const ttMin = s => { const m = /^(\d{1,2})[:.](\d{2})$/.exec(s); return m ? +m[1] * 60 + +m[2] : null; };
+function ttParse(txt) {
+  const out = String(txt || '').split('\n').map(l => { const m = /^\s*(\d{1,2}[:.]\d{2})(?:\s*-\s*(\d{1,2}[:.]\d{2}))?\s+(.+)$/.exec(l); return m ? { a: ttMin(m[1]), b: m[2] ? ttMin(m[2]) : null, s: m[1].replace('.', ':'), name: m[3].trim() } : null; }).filter(x => x && x.a != null).sort((x, y) => x.a - y.a);
+  out.forEach((x, i) => { if (x.b == null) x.b = out[i + 1] ? out[i + 1].a : x.a + 45; }); return out;
+}
+Object.assign(EXTRA_TYPES, {
+  timetable: { w: 300, h: 320, o: { mon: '08:00-08:45 Danish\n08:50-09:35 Math\n10:00-10:45 French\n10:50-11:35 English\n12:15-13:00 History', tue: '08:00-09:35 Math\n10:00-11:35 Physics\n12:15-13:00 Danish', wed: '08:00-08:45 French\n08:50-10:25 Biology\n10:50-12:25 PE', thu: '08:00-09:35 Danish\n10:00-10:45 English\n10:50-12:25 Art', fri: '08:00-08:45 Math\n08:50-09:35 French\n10:00-11:35 Social studies' },
+    f: [['mon', 'area', 'f.mon'], ['tue', 'area', 'f.tue'], ['wed', 'area', 'f.wed'], ['thu', 'area', 'f.thu'], ['fri', 'area', 'f.fri']],
+    html: o => { const d = new Date(), wd = d.getDay(), now = d.getHours() * 60 + d.getMinutes();
+      if (wd === 0 || wd === 6) return `<div class="in">${big('🎉', 40)}<small>${t('w.weekend')}</small></div>`;
+      const ls = ttParse(o[TT_DAYS[wd - 1]]); if (!ls.length) return `<div class="in"><small>${t('w.nolessons')}</small></div>`;
+      const curL = ls.find(x => now >= x.a && now < x.b), next = ls.find(x => x.a > now);
+      const head = curL ? `${t('w.nowl')}: <b>${esc(curL.name)}</b> · ${t('w.endsin', { n: curL.b - now })}` : next ? `${t('w.next')}: <b>${esc(next.name)}</b> · ${t('w.inmin', { n: next.a - now })}` : t('w.schoolout');
+      return `<div class="tt"><div class="tth"><small>${esc(d.toLocaleDateString(loc(), { weekday: 'long' }))}</small><span>${head}</span></div>${ls.map(x => `<div class="ttl2${x === curL ? ' on' : x.b <= now ? ' done' : ''}"><small>${x.s}</small><span>${esc(x.name)}</span></div>`).join('')}</div>`; } }
+});
+
+/* ===== macOS-style widgets ===== */
+function wxOf(city) { // same cache as the normal weather widget
+  const c = String(city || '').trim(), k = c.toLowerCase(), W = (S.wx = S.wx || {}), n = Date.now();
+  if (c && (!W[k] || n - W[k].at > 10 * 60e3) && !(W[k] && W[k].busy)) { W[k] = { ...(W[k] || {}), busy: true, at: W[k] ? W[k].at : 0 }; api.weather(c).then(d => { W[k] = { d, at: Date.now() }; }); }
+  return W[k] && W[k].d;
+}
+const wxKind = c => c === 0 ? 'clear' : c <= 3 ? 'cloudy' : c <= 48 ? 'fog' : c <= 67 || (c >= 80 && c <= 82) ? 'rain' : c <= 86 ? 'snow' : 'storm';
+const macRing = (p, col, icon, lab) => { const v = Math.max(0, Math.min(100, p || 0)), c = 2 * Math.PI * 40;
+  return `<div class="mr"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-opacity=".15" stroke-width="9"/><circle cx="50" cy="50" r="40" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${c * v / 100} ${c}" transform="rotate(-90 50 50)"/></svg><i>${GI(icon, '100%')}</i><small>${lab}</small></div>`; };
+Object.assign(EXTRA_TYPES, {
+  macclock: { w: 170, h: 170, o: { label: '' }, f: [['label', 'text', 'f.label']], html: o => { const d = new Date(), h = d.getHours() % 12, m = d.getMinutes(), s = d.getSeconds(), night = d.getHours() < 6 || d.getHours() >= 18;
+    const nums = [...Array(12)].map((_, i) => { const a = (i + 1) * Math.PI / 6; return `<text x="${50 + 36 * Math.sin(a)}" y="${50 - 36 * Math.cos(a) + 4.2}">${i + 1}</text>`; }).join('');
+    const hand = (deg, len, wd, col) => `<line x1="50" y1="50" x2="${50 + len * Math.sin(deg * Math.PI / 180)}" y2="${50 - len * Math.cos(deg * Math.PI / 180)}" stroke="${col}" stroke-width="${wd}" stroke-linecap="round"/>`;
+    return `<div class="mclk${night ? ' n' : ''}"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" class="face"/>${[...Array(60)].map((_, i) => i % 5 ? '' : '').join('')}<g class="nums">${nums}</g>
+      ${hand((h + m / 60) * 30, 22, 3.6, 'currentColor')}${hand((m + s / 60) * 6, 33, 2.6, 'currentColor')}${hand(s * 6, 38, 1, '#ff9f0a')}<circle cx="50" cy="50" r="2.4" fill="#ff9f0a"/></svg>${o.label ? `<small>${esc(o.label)}</small>` : ''}</div>`; } },
+  maccal: { w: 330, h: 160, o: {}, html: () => { const d = new Date(), y = d.getFullYear(), m = d.getMonth(), first = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
+    const wd = [...Array(7)].map((_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(loc(), { weekday: 'narrow' }));
+    return `<div class="mcal"><div class="ml"><small>${esc(d.toLocaleDateString(loc(), { weekday: 'long' }))}</small><b>${d.getDate()}</b><span>${t('w.noevents')}</span></div>
+      <div class="mg"><em>${esc(d.toLocaleDateString(loc(), { month: 'long' }))}</em><div>${wd.map(x => `<i class="h">${x}</i>`).join('')}${'<i></i>'.repeat(first)}${[...Array(days)].map((_, i) => `<i class="${i + 1 === d.getDate() ? 'td' : ''}">${i + 1}</i>`).join('')}</div></div></div>`; } },
+  macbatt: { w: 330, h: 160, o: {}, html: () => { const g = feed('gpu', '', 2000), gu = g && !g.error ? g.util : 0, b = S.bat;
+    return `<div class="mbat">${b && b.level != null ? macRing(b.level, b.level <= 20 ? '#ff453a' : '#30d158', 'battery', b.level + '%') : macRing(S.disk ? S.disk.pct : 0, '#0a84ff', 'disk', 'Disk ' + (S.disk ? S.disk.pct : 0) + '%')}
+      ${macRing(S.cpu, '#30d158', 'cpu', 'CPU ' + (S.cpu || 0) + '%')}${macRing(S.ram, '#ff9f0a', 'ram', 'RAM ' + (S.ram || 0) + '%')}${macRing(gu, '#bf5af2', 'monitor', 'GPU ' + gu + '%')}</div>`; } },
+  macremind: { w: 330, h: 200, o: { title: 'Reminders', items: 'Buy milk\nCall the dentist\nx Pay the rent\nBook flights' }, f: [['title', 'text', 'f.label'], ['items', 'area', 'f.todo']],
+    html: (o, w) => { const ls = String(o.items || '').split('\n').map(s => s.trim()).filter(Boolean), open = ls.filter(l => !/^x\s/i.test(l)).length;
+      return `<div class="mrem"><div class="rh"><span class="ri">${GI('tick', '100%')}</span><b>${esc(o.title || '')}</b><em>${open}</em></div>${ls.slice(0, 7).map((l, i) => { const dn = /^x\s/i.test(l);
+        return `<div class="rr${dn ? ' dn' : ''}" data-act="todo:${w.id}:${i}"><i></i><span>${esc(dn ? l.slice(2) : l)}</span></div>`; }).join('')}</div>`; } },
+  macnotes: { w: 200, h: 200, o: { text: 'Ideas\nNew wallpaper for the desk\nTry the Liquid glass finish' }, f: [['text', 'area', 'f.notes']],
+    html: o => { const ls = String(o.text || '').split('\n'); return `<div class="mnote"><div class="nh">${GI('edit', '100%')}<span>${t('w.notes')}</span></div><b>${esc(ls[0] || '')}</b><p>${esc(ls.slice(1).join('\n'))}</p></div>`; } },
+  macweather: { w: 170, h: 170, o: { city: 'Copenhagen' }, f: [['city', 'text', 'f.city']],
+    html: o => { const d = wxOf(o.city), hr = new Date().getHours(), night = hr < 7 || hr >= 17;
+      if (!d) return `<div class="mwx clear${night ? ' n' : ''}"><b>${esc(o.city || '')}</b><span class="tp">--°</span><small>…</small></div>`;
+      const k = wxKind(d.code); return `<div class="mwx ${k}${night ? ' n' : ''}"><b>${esc(d.city)} ${GI('send', '10')}</b><span class="tp">${d.temp}°</span><small>${t('wx.' + k)}</small></div>`; } }
+});
+
 function x3Click(k, id, n, w, touch, act) {
   if (k === 'ball') { BALLS[id] = { t: Date.now(), a: Math.floor(Math.random() * BALL.length) }; touch(); setTimeout(touch, 950); return true; }
   if (k === 'wotd') { WOFF[id] = (WOFF[id] || 0) + 1; touch(); return true; }

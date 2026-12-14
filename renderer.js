@@ -33,7 +33,7 @@ const hm = d => { const h = d.getHours(); return [String(h12() ? (h % 12 || 12) 
 const eff = s => s.theme ? { bg: THEME.bg, bg2: THEME.bg2, c: THEME.c, bc: THEME.accent, ac: THEME.accent } : { bg: s.bg, bg2: s.bg2, c: s.c, bc: s.bc, ac: '' };
 
 /* ===== Style ===== */
-const FINISHES = ['gloss', 'frost', 'neu', 'metal', 'holo', 'grain', 'neon', 'crt', 'aurora', 'shimmer', 'grid', 'stripes', 'carbon', 'outline'];
+const FINISHES = ['liquid', 'gloss', 'frost', 'neu', 'metal', 'holo', 'grain', 'neon', 'crt', 'aurora', 'shimmer', 'grid', 'stripes', 'carbon', 'outline'];
 const STYLE = { bg: '#16181e', a: 0.55, r: 20, blur: 18, c: '#f2f3f5', fs: 1, shape: 'rect', rot: 0, grad: false, bg2: '#a83279', ga: 135, bw: 0, bc: '#ffffff', font: '', fontFile: '', theme: false, glass: false, fin: '' };
 const SHAPES = { rect: {}, squircle: { br: '32%' }, circle: { br: '50%' }, pill: { br: '999px' },
   hex: { cp: 'polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)' }, diamond: { cp: 'polygon(50% 0,100% 50%,50% 100%,0 50%)' }, slant: { cp: 'polygon(10% 0,100% 0,90% 100%,0 100%)' }, notch: { br: '0 0 28px 28px' } };
@@ -559,7 +559,7 @@ function pStyle(b) {
   };
 }
 
-const LAYOUT_NAMES = { crimson: 'wel.crimson', focus: 'wel.focus', dash: 'wel.dash', music: 'wel.music', mine: 'wel.mine', neon: 'wel.neon', live: 'wel.live', studio: 'wel.studio', retro: 'wel.retro', gamer: 'wel.gamer', cozy: 'wel.cozy', bento: 'wel.bento', island: 'wel.island', min: 'wel.min', full: 'wel.full' };
+const LAYOUT_NAMES = { crimson: 'wel.crimson', focus: 'wel.focus', dash: 'wel.dash', music: 'wel.music', mine: 'wel.mine', neon: 'wel.neon', live: 'wel.live', studio: 'wel.studio', retro: 'wel.retro', gamer: 'wel.gamer', cozy: 'wel.cozy', school: 'wel.school', macos: 'wel.macos', bento: 'wel.bento', island: 'wel.island', min: 'wel.min', full: 'wel.full' };
 const UPL = () => UP.map((u, i) => ({ ...u, i })).filter(u => u.layout);
 function pPresets(b) {
   const one = sel.length === 1, cur = () => L.find(x => x.id === sel[0]);
@@ -597,7 +597,7 @@ function pPresets(b) {
   b.onclick = async e => {
     const ud = e.target.closest('[data-ud]'); if (ud) { UP.splice(+ud.dataset.ud, 1); api.setPresets(UP); return pPresets(b); }
     const lud = e.target.closest('[data-lud]'); if (lud) { UP.splice(+lud.dataset.lud, 1); api.setPresets(UP); return pPresets(b); }
-    const ls = e.target.closest('[data-ls]'); if (ls) { if (['bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'mine', 'neon', 'live', 'studio', 'retro', 'gamer', 'cozy'].includes(ls.dataset.ls)) replaceTaskbar(); L = STARTERS[ls.dataset.ls](); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); return; }
+    const ls = e.target.closest('[data-ls]'); if (ls) { if (['bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'mine', 'neon', 'live', 'studio', 'retro', 'gamer', 'cozy', 'school', 'macos'].includes(ls.dataset.ls)) replaceTaskbar(); L = STARTERS[ls.dataset.ls](); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); return; }
     const lu = e.target.closest('[data-lu]'); if (lu) { const u = UP[+lu.dataset.lu]; if (u) { L = reID(structuredClone(u.layout)); render(); save(); } return; }
     if (e.target.closest('#pslay')) { const nm = $('#plname').value.trim() || t('p.layout'); UP.push({ name: nm, layout: structuredClone(L) }); api.setPresets(UP); return pPresets(b); }
     const c = e.target.closest('.pvc');
@@ -722,6 +722,14 @@ STARTERS.studio = () => pack([['clock', -540, -270, 360, 170], ['calc', -540, -8
 STARTERS.retro = () => pack([['ledclock', -540, -270, 420, 150], ['flip', -100, -270, 330, 150], ['tearcal', 250, -270, 200, 230], ['wordclock', -540, -100, 320, 300], ['ball', -200, -100, 200, 200], ['dice', 20, -100, 210, 200], ['quote', -200, 120, 430, 130], ['binary', 250, -20, 290, 180], ['counter', 250, 180, 290, 110]], { bg: '#0a0a0a', a: 0.9, blur: 0, r: 10, c: '#ff4d3d', fin: 'crt' });
 STARTERS.gamer = () => pack([['rings', -540, -270, 300, 300], ['gpu', -220, -270, 250, 145], ['cpu', -220, -110, 250, 140], ['ram', 50, -270, 240, 145], ['ping', 50, -110, 240, 140], ['procs', 310, -270, 230, 300], ['discord', -540, 50, 420, 270], ['clock', -100, 50, 390, 150], ['stopwatch', -100, 220, 190, 100], ['counter', 100, 220, 190, 100, { label: 'Wins' }], ['player', 310, 50, 230, 270]], { bg: '#05010f', a: 0.85, blur: 0, r: 16, c: '#f2e9ff', fin: 'neon' });
 STARTERS.cozy = () => pack([['wordclock', -540, -270, 320, 300], ['tearcal', -200, -270, 200, 220], ['sticky', 20, -270, 250, 220], ['moon', 290, -270, 250, 220], ['quote', -200, -30, 470, 140], ['wotd', 290, -30, 250, 140], ['breathe', -540, 50, 320, 270], ['yeardots', -200, 130, 470, 190], ['weather', 290, 130, 250, 190]], { ...PAPER, fin: 'grain' });
+STARTERS.school = () => { const da = LANG === 'da';
+  const tt = da ? { mon: '08:00-08:45 Dansk\n08:50-09:35 Matematik\n10:00-10:45 Fransk\n10:50-11:35 Engelsk\n12:15-13:00 Historie', tue: '08:00-09:35 Matematik\n10:00-11:35 Fysik/kemi\n12:15-13:00 Dansk', wed: '08:00-08:45 Fransk\n08:50-10:25 Biologi\n10:50-12:25 Idræt', thu: '08:00-09:35 Dansk\n10:00-10:45 Engelsk\n10:50-12:25 Billedkunst', fri: '08:00-08:45 Matematik\n08:50-09:35 Fransk\n10:00-11:35 Samfundsfag' } : {};
+  return pack([['clock', -540, -270, 330, 150], ['timetable', -540, -105, 330, 335, tt], ['calc', -195, -270, 235, 335], ['count', -195, 80, 235, 150, { label: da ? 'Vinterferie' : 'Winter break', date: '2027-02-15' }],
+    ['todo', 55, -270, 300, 210, { items: da ? 'Matematik s. 42, opg. 1-6\nFransk: lær 20 gloser\nx Aflever danskstil' : 'Math p. 42, ex. 1-6\nFrench: learn 20 words\nx Hand in the Danish essay' }], ['pomo', 55, -45, 300, 140],
+    ['notes', 55, 110, 300, 120, { text: da ? 'Husk idrætstøj onsdag' : 'Bring gym clothes on Wednesday' }],
+    ['calendar', 370, -270, 200, 210], ['weather', 370, -45, 200, 140], ['wotd', 370, 110, 200, 120]], { ...SOFT, fin: 'frost' }); };
+STARTERS.macos = () => pack([['macclock', -540, -270, 180, 180], ['macweather', -345, -270, 180, 180], ['maccal', -150, -270, 360, 180], ['macbatt', 225, -270, 340, 180],
+  ['macremind', -540, -75, 375, 230], ['macnotes', -150, -75, 180, 230], ['player', 45, -75, 330, 140], ['macclock', 390, -75, 175, 175, { label: 'Tokyo' }], ['image', 45, 80, 330, 150, { src: 'sample:landscape' }], ['yeardots', -540, 170, 375, 95], ['quote', -150, 170, 180, 95]], { bg: '#ffffff', a: 0.14, blur: 18, r: 26, c: '#ffffff', shape: 'rect', fin: 'liquid' });
 function toast(msg) { const e = $('#toast'); e.textContent = msg; e.style.display = 'block'; setTimeout(() => { e.style.display = 'none'; }, 9000); }
 async function dcWizard(w) { // Discord setup in the widget panel: steps, invite button and a channel picker
   const box = $('#dcw'); if (!box) return; const set = h => { const b2 = $('#dcw'); if (b2) b2.innerHTML = h; };
@@ -760,7 +768,7 @@ function showWelcome() {
     <div class="pg">${[['crimson', 'wel.crimson'], ['bento', 'wel.bento'], ['island', 'wel.island'], ['min', 'wel.min'], ['full', 'wel.full'], ['skip', 'wel.skip']].map(([k, l]) => `<button class="${k === 'skip' ? 'g' : ''}" data-w="${k}">${t(l)}</button>`).join('')}</div></div>`;
   el.onclick = e => {
     const x = e.target.closest('button'); if (!x) return;
-    L = x.dataset.w === 'skip' ? [] : STARTERS[x.dataset.w](); if (['bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'mine', 'neon', 'live', 'studio', 'retro', 'gamer', 'cozy'].includes(x.dataset.w)) replaceTaskbar(); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); el.style.display = 'none'; toast(t('wel.tip')); setTimeout(() => showTour(), 400);
+    L = x.dataset.w === 'skip' ? [] : STARTERS[x.dataset.w](); if (['bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'mine', 'neon', 'live', 'studio', 'retro', 'gamer', 'cozy', 'school', 'macos'].includes(x.dataset.w)) replaceTaskbar(); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); el.style.display = 'none'; toast(t('wel.tip')); setTimeout(() => showTour(), 400);
   };
 }
 
@@ -896,7 +904,7 @@ function galleryItems() {
     T_('battery', 'system'), T_('cpu', 'system'), T_('ram', 'system'), T_('volume', 'system'), T_('disk', 'system'), T_('uptime', 'system'),
     T_('media', 'media'), T_('vinyl', 'media'), T_('player', 'media'), T_('lyrics', 'media'),
     ...SAMPLES.map(n => ({ label: t('pw.photo') + ' · ' + t('sp.' + n), cat: 'photos', make: () => { const w = mk('image', 0, 0); w.o.src = 'sample:' + n; return w; } })), T_('image', 'photos'),
-    ...['discord', 'crypto', 'hn', 'reddit', 'rss', 'github', 'fx', 'sun', 'aqi', 'ping', 'quake', 'iss', 'clip', 'wiki', 'stock', 'uv', 'wind'].map(k => T_(k, 'live')), ...['calc', 'pomo', 'stopwatch', 'todo', 'notes', 'counter', 'dice', 'quote', 'breathe'].map(k => T_(k, 'tools')), ...['gpu', 'procs', 'rings'].map(k => T_(k, 'system')), ...['flip', 'wordclock', 'ledclock', 'tearcal'].map(k => T_(k, 'clocks')), ...['habit', 'goal', 'age', 'ball', 'wotd', 'sticky'].map(k => T_(k, 'tools')),
+    ...['discord', 'crypto', 'hn', 'reddit', 'rss', 'github', 'fx', 'sun', 'aqi', 'ping', 'quake', 'iss', 'clip', 'wiki', 'stock', 'uv', 'wind'].map(k => T_(k, 'live')), ...['calc', 'pomo', 'stopwatch', 'todo', 'notes', 'counter', 'dice', 'quote', 'breathe'].map(k => T_(k, 'tools')), ...['gpu', 'procs', 'rings'].map(k => T_(k, 'system')), ...['flip', 'wordclock', 'ledclock', 'tearcal'].map(k => T_(k, 'clocks')), ...['macclock', 'maccal', 'macweather', 'macbatt', 'macremind', 'macnotes'].map(k => T_(k, 'mac')), ...['timetable', 'habit', 'goal', 'age', 'ball', 'wotd', 'sticky'].map(k => T_(k, 'tools')),
     T_('weather', 'other'), T_('greeting', 'other'), T_('text', 'other'), T_('custom', 'other'), T_('apps', 'other'), T_('island', 'other'), T_('dock', 'other'),
     ...UP.filter(u => u.widget).map(u => ({ label: u.name, cat: 'mine', make: () => reID(structuredClone(u.widget)) }))];
 }
@@ -904,7 +912,7 @@ function clearGV() { GV.forEach(w => walk([w], x => { if (els[x.id]) els[x.id].r
 function openGallery() { $('#wg').style.display = 'flex'; drawGallery(); }
 function closeGallery() { $('#wg').style.display = 'none'; clearGV(); }
 function drawGallery() {
-  const el = $('#wg'), cats = ['all', 'featured', 'live', 'tools', 'clocks', 'system', 'media', 'photos', 'other', 'mine'], q = wgQ.toLowerCase();
+  const el = $('#wg'), cats = ['all', 'featured', 'mac', 'live', 'tools', 'clocks', 'system', 'media', 'photos', 'other', 'mine'], q = wgQ.toLowerCase();
   clearGV();
   const items = galleryItems().filter(i => (wgCat === 'all' || i.cat === wgCat) && (!q || i.label.toLowerCase().includes(q)));
   el.innerHTML = `<div class="wgh"><b>${t('wg.title')}</b><input id="wgq" placeholder="${t('wg.search')}" value="${esc(wgQ)}"><button class="g" id="wgx">${GI('close')}</button></div>
