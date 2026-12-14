@@ -33,7 +33,8 @@ const hm = d => { const h = d.getHours(); return [String(h12() ? (h % 12 || 12) 
 const eff = s => s.theme ? { bg: THEME.bg, bg2: THEME.bg2, c: THEME.c, bc: THEME.accent, ac: THEME.accent } : { bg: s.bg, bg2: s.bg2, c: s.c, bc: s.bc, ac: '' };
 
 /* ===== Style ===== */
-const STYLE = { bg: '#16181e', a: 0.55, r: 20, blur: 18, c: '#f2f3f5', fs: 1, shape: 'rect', rot: 0, grad: false, bg2: '#a83279', ga: 135, bw: 0, bc: '#ffffff', font: '', fontFile: '', theme: false, glass: false };
+const FINISHES = ['gloss', 'frost', 'neu', 'metal', 'holo', 'grain', 'neon', 'crt', 'aurora', 'shimmer', 'grid', 'stripes', 'carbon', 'outline'];
+const STYLE = { bg: '#16181e', a: 0.55, r: 20, blur: 18, c: '#f2f3f5', fs: 1, shape: 'rect', rot: 0, grad: false, bg2: '#a83279', ga: 135, bw: 0, bc: '#ffffff', font: '', fontFile: '', theme: false, glass: false, fin: '' };
 const SHAPES = { rect: {}, squircle: { br: '32%' }, circle: { br: '50%' }, pill: { br: '999px' },
   hex: { cp: 'polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)' }, diamond: { cp: 'polygon(50% 0,100% 50%,50% 100%,0 50%)' }, slant: { cp: 'polygon(10% 0,100% 0,90% 100%,0 100%)' }, notch: { br: '0 0 28px 28px' } };
 const FONTS = ['Segoe UI', 'Segoe UI Variable Display', 'Bahnschrift', 'Arial', 'Calibri', 'Cambria', 'Candara', 'Cascadia Code', 'Consolas', 'Courier New', 'Georgia', 'Impact', 'Ink Free', 'Lucida Console', 'Palatino Linotype', 'Segoe Script', 'Sylfaen', 'Tahoma', 'Times New Roman', 'Trebuchet MS', 'Verdana'];
@@ -316,6 +317,7 @@ function style(e, w) {
   const gl = !!(s.glass && WP) && (L.includes(w) || PV.includes(w) || GV.includes(w)); // frosted glass: blurred copy of the background behind the widget
   e.classList.toggle('glass', gl);
   if (gl) { e.style.background = 'transparent'; e.style.backdropFilter = ''; e.style.setProperty('--gt', rgba(E.bg, s.a)); e.style.setProperty('--gx', -G.x + 'px'); e.style.setProperty('--gy', -G.y + 'px'); }
+  e.className = e.className.replace(/\bfin-\S+/g, '').trim(); if (s.fin) e.classList.add('fin-' + s.fin);
   e.style.setProperty('--fs', s.fs); E.ac ? e.style.setProperty('--ac', E.ac) : e.style.removeProperty('--ac'); e.classList.toggle('dockw', w.type === 'dock');
   if (w.type === 'group') { // uniform scaling: text gets bigger but is never stretched
     const k = Math.min(w.w / w.o.gw, w.h / w.o.gh);
@@ -386,8 +388,8 @@ function layoutStyle() {
   const key = s => [s.bg, s.a, s.r, s.blur, s.c, s.glass, s.theme, s.font, s.shape, s.grad].join('|'), cnt = {};
   ws.forEach(w => { const k = key(w.s); cnt[k] = (cnt[k] || 0) + 1; });
   const best = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0][0], src = ws.find(w => key(w.s) === best).s;
-  const { bg, bg2, grad, ga, a, r, blur, c, bc, bw, font, fontFile, theme, glass, shape } = src;
-  return { bg, bg2, grad, ga, a, r, blur, c, bc, bw, font, fontFile, theme, glass, shape };
+  const { bg, bg2, grad, ga, a, r, blur, c, bc, bw, font, fontFile, theme, glass, shape, fin } = src;
+  return { bg, bg2, grad, ga, a, r, blur, c, bc, bw, font, fontFile, theme, glass, shape, fin: fin || '' };
 }
 function applyStyle(w) { const st = layoutStyle(); if (st && w.type !== 'island' && w.type !== 'dock') w.s = { ...w.s, ...st }; }
 function layoutGrid() {
@@ -483,6 +485,7 @@ function pStyle(b) {
     <label><input type="checkbox" data-s="glass" style="width:auto" ${s.glass ? 'checked' : ''}> ${t('st.glass')}</label>
     <label><input type="checkbox" data-w="top" style="width:auto" ${w.top ? 'checked' : ''}> ${t('st.top')}</label>
     <label>${t('st.shape')}</label><select data-s="shape">${Object.keys(SHAPES).map(k => `<option value="${k}"${k === s.shape ? ' selected' : ''}>${t('shape.' + k)}</option>`).join('')}</select>
+    <label>${t('st.fin')}</label><select data-s="fin">${['', ...FINISHES].map(k => `<option value="${k}"${k === (s.fin || '') ? ' selected' : ''}>${t('fin.' + (k || 'none'))}</option>`).join('')}</select>
     ${rng('rot', 'st.rot', -180, 180, 1)}${rng('r', 'st.r', 0, 80, 1)}${s.theme ? '' : col('bg', 'st.bg')}
     <label><input type="checkbox" data-s="grad" style="width:auto" ${s.grad ? 'checked' : ''}> ${t('st.grad')}</label>
     ${s.grad ? (s.theme ? '' : col('bg2', 'st.bg2')) + rng('ga', 'st.ga', 0, 360, 1) : ''}
@@ -535,7 +538,7 @@ function pStyle(b) {
   };
 }
 
-const LAYOUT_NAMES = { crimson: 'wel.crimson', focus: 'wel.focus', dash: 'wel.dash', music: 'wel.music', zen: 'wel.zen', neon: 'wel.neon', live: 'wel.live', bento: 'wel.bento', island: 'wel.island', min: 'wel.min', full: 'wel.full' };
+const LAYOUT_NAMES = { crimson: 'wel.crimson', focus: 'wel.focus', dash: 'wel.dash', music: 'wel.music', mine: 'wel.mine', neon: 'wel.neon', live: 'wel.live', bento: 'wel.bento', island: 'wel.island', min: 'wel.min', full: 'wel.full' };
 const UPL = () => UP.map((u, i) => ({ ...u, i })).filter(u => u.layout);
 function pPresets(b) {
   const one = sel.length === 1, cur = () => L.find(x => x.id === sel[0]);
@@ -573,7 +576,7 @@ function pPresets(b) {
   b.onclick = async e => {
     const ud = e.target.closest('[data-ud]'); if (ud) { UP.splice(+ud.dataset.ud, 1); api.setPresets(UP); return pPresets(b); }
     const lud = e.target.closest('[data-lud]'); if (lud) { UP.splice(+lud.dataset.lud, 1); api.setPresets(UP); return pPresets(b); }
-    const ls = e.target.closest('[data-ls]'); if (ls) { if (['bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'zen', 'neon', 'live'].includes(ls.dataset.ls)) replaceTaskbar(); L = STARTERS[ls.dataset.ls](); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); return; }
+    const ls = e.target.closest('[data-ls]'); if (ls) { if (['bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'mine', 'neon', 'live'].includes(ls.dataset.ls)) replaceTaskbar(); L = STARTERS[ls.dataset.ls](); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); return; }
     const lu = e.target.closest('[data-lu]'); if (lu) { const u = UP[+lu.dataset.lu]; if (u) { L = reID(structuredClone(u.layout)); render(); save(); } return; }
     if (e.target.closest('#pslay')) { const nm = $('#plname').value.trim() || t('p.layout'); UP.push({ name: nm, layout: structuredClone(L) }); api.setPresets(UP); return pPresets(b); }
     const c = e.target.closest('.pvc');
@@ -684,17 +687,41 @@ const NEON = { bg: '#05010f', a: 0.78, blur: 0, r: 16, bw: 2, bc: '#00f0ff', c: 
 STARTERS.focus = () => pack([['clock', -300, -220, 600, 260], ['weather', -300, 60, 290, 150], ['date', 10, 60, 290, 150], ['greeting', -300, 230, 600, 120]], SOFT);
 STARTERS.dash = () => pack([['cpu', -520, -260, 240, 200], ['ram', -260, -260, 240, 200], ['disk', 0, -260, 240, 200], ['battery', 260, -260, 260, 200], ['calendar', -520, -40, 300, 300], ['weekbar', -200, -40, 420, 140], ['uptime', -200, 120, 200, 140], ['volume', 20, 120, 200, 140], ['dayprogress', 240, -40, 280, 140], ['yearprogress', 240, 120, 280, 140]], { bg: '#10141c', a: 0.7, blur: 14, r: 18, c: '#e8f0ff' });
 STARTERS.music = () => pack([['vinyl', -520, -250, 440, 440], ['player', -50, -250, 560, 190], ['lyrics', -50, -40, 560, 230], ['media', -520, 210, 440, 120], ['clock', -50, 220, 560, 120]], SUN);
-STARTERS.zen = () => pack([['moon', -480, -240, 260, 260], ['clock', -190, -240, 480, 260], ['yeardots', -480, 40, 480, 280], ['weeknum', 20, 40, 240, 130], ['dayprogress', 20, 190, 240, 130], ['text', 280, 40, 240, 280, { text: 'Slow down.' }]], PAPER);
+const MINE = [{"type":"moon","x":290,"y":160,"w":260,"h":260,"o":{},"top":false,"s":{"bg":"#f4efe6","a":0.95,"r":6,"blur":0,"c":"#2a2622","fs":1,"shape":"rect","rot":0,"grad":false,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"","fontFile":"","theme":false,"glass":false}},{"type":"clock","x":810,"y":160,"w":310,"h":260,"o":{},"top":false,"s":{"bg":"#f4efe6","a":0.5,"r":6,"blur":0,"c":"#2a2622","fs":1,"shape":"rect","rot":0,"grad":false,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"","fontFile":"","theme":false,"glass":false}},{"type":"yeardots","x":290,"y":440,"w":480,"h":280,"o":{},"top":false,"s":{"bg":"#f4efe6","a":0.45,"r":6,"blur":0,"c":"#2a2622","fs":1,"shape":"rect","rot":0,"grad":false,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"","fontFile":"","theme":false,"glass":false}},{"type":"weeknum","x":560,"y":160,"w":230,"h":120,"o":{},"top":false,"s":{"bg":"#f4efe6","a":0.95,"r":6,"blur":0,"c":"#2a2622","fs":1,"shape":"rect","rot":0,"grad":false,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"","fontFile":"","theme":false,"glass":false}},{"type":"dayprogress","x":790,"y":440,"w":220,"h":130,"o":{},"top":false,"s":{"bg":"#f4efe6","a":0.95,"r":6,"blur":0,"c":"#2a2622","fs":1,"shape":"rect","rot":0,"grad":false,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"","fontFile":"","theme":false,"glass":false}},{"type":"dock","x":320,"y":780,"w":900,"h":72,"o":{"auto":true,"items":[{"k":"start"},{"k":"wd"},{"k":"running"},{"k":"sep"},{"k":"lang"},{"k":"art"},{"k":"battery"},{"k":"cpu"},{"k":"ram"},{"k":"vol"},{"k":"bell"},{"k":"more"},{"k":"recycle"}]},"top":true,"s":{"bg":"#f4efe6","a":0.95,"r":22,"blur":0,"c":"#2a2622","fs":1,"shape":"rect","rot":0,"grad":false,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"","fontFile":"","theme":false,"glass":false}},{"type":"island","x":580,"y":12,"w":380,"h":56,"o":{"items":[{"k":"media"},{"k":"clock"}],"grow":30,"hideIdle":true},"top":false,"s":{"bg":"#000000","a":1,"r":20,"blur":0,"c":"#ffffff","fs":1,"shape":"pill","rot":0,"grad":false,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"","fontFile":"","theme":false,"glass":false}},{"type":"image","x":1140,"y":160,"w":110,"h":260,"o":{"src":"sample:poster","fit":"cover","filter":"","hue":0,"tint":"#ff3b3b","tintA":0,"caption":"","folder":"","every":10},"top":false,"s":{"bg":"#f4efe6","a":0.95,"r":6,"blur":0,"c":"#2a2622","fs":1,"shape":"rect","rot":0,"grad":false,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"","fontFile":"","theme":false,"glass":false}},{"type":"image","x":790,"y":590,"w":220,"h":120,"o":{"src":"sample:marble","fit":"cover","filter":"","hue":0,"tint":"#ff3b3b","tintA":0,"caption":"","folder":"","every":10},"top":false,"s":{"bg":"#f4efe6","a":0.95,"r":6,"blur":0,"c":"#2a2622","fs":1,"shape":"rect","rot":0,"grad":false,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"","fontFile":"","theme":false,"glass":false}},{"type":"image","x":560,"y":290,"w":230,"h":130,"o":{"src":"sample:landscape","fit":"cover","filter":"","hue":0,"tint":"#ff3b3b","tintA":0,"caption":"","folder":"","every":10},"top":false,"s":{"bg":"#f4efe6","a":0.95,"r":6,"blur":0,"c":"#2a2622","fs":1,"shape":"rect","rot":0,"grad":false,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"","fontFile":"","theme":false,"glass":false}},{"type":"text","x":1030,"y":440,"w":220,"h":280,"o":{"text":"\"Life is like riding a bicycle. To keep your balance, you must keep moving.\" – Albert Einstein"},"top":false,"s":{"bg":"#f4efe6","a":0.95,"r":6,"blur":0,"c":"#2a2622","fs":0.6,"shape":"rect","rot":0,"grad":false,"bg2":"#a83279","ga":135,"bw":0,"bc":"#ffffff","font":"Times New Roman","fontFile":"","theme":false,"glass":false}}];
+STARTERS.mine = () => { // the author's own screen, re-centered on whatever screen this is
+  const k = structuredClone(MINE), dx = Math.round(SW / 2 - 768), dy = Math.round(SH / 2 - 432);
+  k.forEach(w => { w.id = uid(); if (w.type === 'dock') { w.y = snap(SH - w.h - 8); w.x = snap((SW - w.w) / 2); } else if (w.type === 'island') { w.x = snap((SW - w.w) / 2); } else { w.x += dx; w.y += dy; } });
+  return norm(k);
+};
 STARTERS.live = () => pack([['discord', -520, -250, 360, 300], ['crypto', -140, -250, 300, 170], ['hn', 180, -250, 340, 300], ['sun', -140, -60, 300, 110], ['github', -520, 80, 360, 130], ['ping', -140, 70, 140, 140], ['fx', 20, 70, 140, 140], ['clock', 180, 80, 340, 130], ['todo', -520, 230, 360, 150], ['pomo', -140, 230, 300, 150], ['weather', 180, 230, 340, 150]], SOFT);
 STARTERS.neon = () => pack([['clock', -520, -250, 520, 220], ['analog', 30, -250, 260, 260], ['binary', -520, 10, 340, 200], ['cpu', -160, 30, 240, 180], ['ram', 100, 30, 240, 180], ['count', -520, 240, 340, 130], ['worldclock', -160, 240, 240, 130], ['date', 100, 240, 240, 130]], NEON);
 function toast(msg) { const e = $('#toast'); e.textContent = msg; e.style.display = 'block'; setTimeout(() => { e.style.display = 'none'; }, 9000); }
+/* ===== Start tour: the shortcuts and what they do (shown once, and from Help → Start tour) ===== */
+const TOUR_V = '0.11';
+const TOUR_KEYS = [[['Win'], 'tour.k.win'], [['Ctrl', 'Alt', 'Space'], 'tour.k.space'], [['Ctrl', 'Alt', 'E'], 'tour.k.e'], [['Ctrl', 'Alt', 'T'], 'tour.k.t'], [['Esc'], 'tour.k.esc'], [['Enter'], 'tour.k.enter']];
+function showTour(step = 0) {
+  let el = $('#tour'); if (!el) { el = document.createElement('div'); el.id = 'tour'; document.body.appendChild(el); }
+  const steps = [
+    () => `<img src="assets/icon.png" width="56" height="56" alt=""><h2>${t('tour.1.t')}</h2><p>${t('tour.1.d')}</p>`,
+    () => `<h2>${t('tour.2.t')}</h2><div class="tk">${TOUR_KEYS.map(([ks, d]) => `<div><span>${ks.map(k => `<kbd>${k}</kbd>`).join('+')}</span><p>${t(d)}</p></div>`).join('')}</div>`,
+    () => `<h2>${t('tour.3.t')}</h2><ul>${[1, 2, 3, 4].map(i => `<li>${t('tour.3.' + i)}</li>`).join('')}</ul>`,
+    () => `<h2>${t('tour.4.t')}</h2><ul>${[1, 2, 3, 4, 5].map(i => `<li>${t('tour.4.' + i)}</li>`).join('')}</ul>`,
+    () => `<h2>${t('tour.5.t')}</h2><p>${t('tour.5.d')}</p>`
+  ];
+  step = Math.max(0, Math.min(steps.length - 1, step)); const last = step === steps.length - 1;
+  el.style.display = 'flex';
+  el.innerHTML = `<div class="tc">${steps[step]()}<div class="td2">${steps.map((_, i) => `<i class="${i === step ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="tb">${last ? '' : `<button class="g" data-tr="skip">${t('tour.skip')}</button>`}${step ? `<button class="g" data-tr="back">${t('tour.back')}</button>` : ''}<button data-tr="${last ? 'done' : 'next'}">${t(last ? 'tour.done' : 'tour.next')}</button></div></div>`;
+  el.onclick = e => { const b = e.target.closest('[data-tr]'); if (!b) return; const a = b.dataset.tr;
+    if (a === 'next') showTour(step + 1); else if (a === 'back') showTour(step - 1); else { el.style.display = 'none'; el.innerHTML = ''; SET.tour = TOUR_V; api.setSettings({ tour: TOUR_V }); } };
+}
 function showWelcome() {
   const el = $('#welcome'); el.style.display = 'flex';
   el.innerHTML = `<div class="wc"><img src="assets/icon.png" width="64" height="64" alt=""><h2>${t('wel.title')}</h2><p class="mut">${t('wel.sub')}</p>
     <div class="pg">${[['crimson', 'wel.crimson'], ['bento', 'wel.bento'], ['island', 'wel.island'], ['min', 'wel.min'], ['full', 'wel.full'], ['skip', 'wel.skip']].map(([k, l]) => `<button class="${k === 'skip' ? 'g' : ''}" data-w="${k}">${t(l)}</button>`).join('')}</div></div>`;
   el.onclick = e => {
     const x = e.target.closest('button'); if (!x) return;
-    L = x.dataset.w === 'skip' ? [] : STARTERS[x.dataset.w](); if (['bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'zen', 'neon', 'live'].includes(x.dataset.w)) replaceTaskbar(); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); el.style.display = 'none'; toast(t('wel.tip'));
+    L = x.dataset.w === 'skip' ? [] : STARTERS[x.dataset.w](); if (['bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'mine', 'neon', 'live'].includes(x.dataset.w)) replaceTaskbar(); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); el.style.display = 'none'; toast(t('wel.tip')); setTimeout(() => showTour(), 400);
   };
 }
 
@@ -760,7 +787,7 @@ Promise.all([api.load(Q.d), api.locales(), api.presets()]).then(([d, locs, up]) 
   if (APP) api.on('maxed', v => document.body.classList.toggle('maxed', !!v));
   if (APP) startApp();
   applyLang(); render(); setInterval(fill, 250); const pollDisk = () => api.disk().then(d => { S.disk = d; S.diskAt = Date.now(); }).catch(() => {}); pollDisk(); setInterval(pollDisk, 60000);
-  if (first) showWelcome();
+  if (first) showWelcome(); else if (APP && d.widgets && SET.tour !== TOUR_V) setTimeout(() => showTour(), 700);
   if (!APP && Q.p !== '0') { api.taskbar(T, tbPayload()); const at = () => autoTheme(); if (document.readyState === 'complete') at(); else addEventListener('load', at); }
 });
 
@@ -783,7 +810,7 @@ function galleryItems() {
     T_('battery', 'system'), T_('cpu', 'system'), T_('ram', 'system'), T_('volume', 'system'), T_('disk', 'system'), T_('uptime', 'system'),
     T_('media', 'media'), T_('vinyl', 'media'), T_('player', 'media'), T_('lyrics', 'media'),
     ...SAMPLES.map(n => ({ label: t('pw.photo') + ' · ' + t('sp.' + n), cat: 'photos', make: () => { const w = mk('image', 0, 0); w.o.src = 'sample:' + n; return w; } })), T_('image', 'photos'),
-    ...['discord', 'crypto', 'hn', 'reddit', 'rss', 'github', 'fx', 'sun', 'aqi', 'ping', 'quake', 'iss', 'clip'].map(k => T_(k, 'live')), ...['pomo', 'stopwatch', 'todo', 'notes'].map(k => T_(k, 'tools')),
+    ...['discord', 'crypto', 'hn', 'reddit', 'rss', 'github', 'fx', 'sun', 'aqi', 'ping', 'quake', 'iss', 'clip', 'wiki', 'stock', 'uv', 'wind'].map(k => T_(k, 'live')), ...['calc', 'pomo', 'stopwatch', 'todo', 'notes', 'counter', 'dice', 'quote', 'breathe'].map(k => T_(k, 'tools')), ...['gpu', 'procs'].map(k => T_(k, 'system')),
     T_('weather', 'other'), T_('greeting', 'other'), T_('text', 'other'), T_('custom', 'other'), T_('apps', 'other'), T_('island', 'other'), T_('dock', 'other'),
     ...UP.filter(u => u.widget).map(u => ({ label: u.name, cat: 'mine', make: () => reID(structuredClone(u.widget)) }))];
 }
@@ -868,7 +895,7 @@ addEventListener('click', e => {
   const el = e.target.closest('[data-launch],[data-focus],[data-act],[data-uwp]'); if (!el) return;
   const d = el.dataset;
   if (d.focus) api.focus(d.focus); else if (d.launch) api.launch(d.launch); else if (d.uwp) api.startLaunch({ uwp: d.uwp });
-  else if (d.act && /^(pomo|sw|swr|todo|clip):/.test(d.act)) x2Click(d.act);
+  else if (d.act && /^(pomo|sw|swr|todo|clip|calc|dice|quote|cnt):/.test(d.act)) x2Click(d.act);
   else if (d.act && d.act.startsWith('timer:')) timerToggle(d.act.slice(6)); else if (d.act && d.act.startsWith('media:')) api.mediaKey(d.act.slice(6));
   else if (d.act === 'start') api.startToggle(); else if (d.act === 'more') { moreOpen = !moreOpen; L.forEach(x => { if (x.type === 'dock') cache[x.id] = null; }); fill(); } else if (d.act) api.act(d.act);
 });

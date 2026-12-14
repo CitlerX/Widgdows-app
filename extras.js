@@ -167,7 +167,7 @@ const getDiag = cb => api.diag().then(d => { DIAG = d; cb(); });
 api.on('edit', v => { if (v) DIAG = null; });
 PANELS.help = b => {
   if (!DIAG) { b.innerHTML = '<p class="mut">…</p>'; b.oninput = b.onclick = null; getDiag(() => { const n = $('#tb'); if (tab === 'help' && n) PANELS.help(n); }); return; }
-  b.innerHTML = `<p class="mut">Widgdows ${esc(DIAG.version)} · Windows ${DIAG.win11 ? '11' : '10'} · ${esc(LANG)} / ${esc(SYS.locale || '')}</p>` + HELP.map(h =>
+  b.innerHTML = `<button class="g" data-btn="tour" style="margin-bottom:8px">${t('h.tourbtn')}</button><p class="mut">Widgdows ${esc(DIAG.version)} · Windows ${DIAG.win11 ? '11' : '10'} · ${esc(LANG)} / ${esc(SYS.locale || '')}</p>` + HELP.map(h =>
     `<details${h.k === 'start' ? ' open' : ''}><summary>${h.ok ? (DIAG[h.ok] ? GI('tick') + ' ' : GI('warn') + ' ') : ''}${t('h.' + h.k + '.t')}${h.ok ? ` <span class="mut">(${t(DIAG[h.ok] ? 'h.ok' : 'h.no')})</span>` : ''}</summary>
       <p class="mut" style="white-space:pre-line">${t('h.' + h.k + '.d')}</p>
       ${(h.cmds || []).map(c => `<div class="row"><code style="flex:1">${esc(c)}</code><button class="g" data-copy="${esc(c)}">${t('h.copy')}</button></div>`).join('')}
@@ -178,6 +178,7 @@ PANELS.help = b => {
     if (x.dataset.copy) navigator.clipboard.writeText(x.dataset.copy).catch(() => {});
     else if (x.dataset.btn === 'restart') { if (confirm(t('h.restart') + '?')) api.restartExplorer(); }
     else if (x.dataset.btn === 'open') api.openData();
+    else if (x.dataset.btn === 'tour') showTour();
   };
 };
 

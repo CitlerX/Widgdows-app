@@ -1,12 +1,14 @@
 /* Live data for widgets (Discord, crypto, news, ...). Everything is fetched here in the main process; the renderer asks with api.feed(kind, arg).
    Only keyless public services are used, except Discord which needs the user's own bot token (kept encrypted with Windows' own secure storage). */
 const { clipboard } = require('electron');
+const { execFile } = require('child_process');
 module.exports = function register({ ipcMain, net, safeStorage, app, fs, path }) {
-  const cache = new Map(), enc = encodeURIComponent;
-  const TTL = { crypto: 45e3, hn: 3e5, reddit: 3e5, github: 3e5, rss: 3e5, fx: 36e5, sun: 36e5, aqi: 6e5, ping: 4e3, quake: 3e5, iss: 4e3, discord: 8e3, clip: 0, clipset: 0 };
+  const cache = new Map(), busy = new Map(), enc = encodeURIComponent;
+  const TTL = { crypto: 45e3, hn: 3e5, reddit: 3e5, github: 3e5, rss: 3e5, fx: 36e5, sun: 36e5, aqi: 6e5, ping: 4e3, quake: 3e5, iss: 4e3, gpu: 2e3, procs: 5e3, stock: 3e5, wiki: 216e5, wx2: 6e5, discord: 8e3, clip: 0, clipset: 0 };
   const fail = s => { const e = new Error('http ' + s); e.status = s; return e; };
   const get = async (u, h) => { const r = await net.fetch(u, { headers: { 'User-Agent': 'Widgdows/1.0 (+https://github.com/CitlerX/Widgdows-app)', ...h } }); if (!r.ok) throw fail(r.status); return r; };
   const getJSON = async (u, h) => (await get(u, h)).json();
+  const run = (cmd, args, ms) => new Promise((res, rej) => execFile(cmd, args, { timeout: ms, windowsHide: true, maxBuffer: 4e6 }, (e, o) => e ? rej(e) : res(String(o))));
   const geoCache = new Map();
   const geo = async city => { const k = String(city).toLowerCase().trim(); if (geoCache.has(k)) return geoCache.get(k);
     const g = await getJSON('https://geocoding-api.open-meteo.com/v1/search?count=1&name=' + enc(city)); const p = g.results && g.results[0]; if (!p) throw fail(404); geoCache.set(k, p); return p; };
@@ -54,6 +56,27 @@ module.exports = function register({ ipcMain, net, safeStorage, app, fs, path })
     ping: async () => { const t0 = Date.now(); await (await get('https://1.1.1.1/cdn-cgi/trace')).text(); return { ms: Date.now() - t0 }; },
     quake: async () => { const j = await getJSON('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson'); return j.features.slice(0, 5).map(f => ({ mag: f.properties.mag, place: f.properties.place, ts: f.properties.time })); },
     iss: async () => { const j = await getJSON('https://api.wheretheiss.at/v1/satellites/25544'); return { lat: j.latitude, lon: j.longitude, alt: Math.round(j.altitude), vel: Math.round(j.velocity) }; },
+    gpu: async () => { // NVIDIA: nvidia-smi. Any other GPU on Windows: the 3D engine counter of the performance monitor
+      for (const exe of ['nvidia-smi', 'C:\\Windows\\System32\\nvidia-smi.exe', 'C:\\Program Files\\NVIDIA Corporation\\NVSMI\\nvidia-smi.exe']) {
+        try { const o = await run(exe, ['--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu', '--format=csv,noheader,nounits'], 3500);
+          const [name, u, mu, mt, tp] = o.split(/\r?\n/)[0].split(',').map(s => s.trim()); if (name && !isNaN(+u)) return { name, util: +u, mem: +mu || 0, memTotal: +mt || 0, temp: +tp || 0 }; } catch {}
+      }
+      if (process.platform === 'win32') { const o = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "$s=(Get-Counter '\\GPU Engine(*engtype_3D)\\Utilization Percentage' -ErrorAction Stop).CounterSamples|Measure-Object CookedValue -Sum; [math]::Round($s.Sum)"], 8000);
+        return { name: 'GPU', util: Math.max(0, Math.min(100, +o.trim() || 0)), mem: 0, memTotal: 0, temp: 0 }; }
+      throw fail(404); },
+    procs: async () => { const m = new Map();
+      if (process.platform === 'win32') { const o = await run('tasklist', ['/fo', 'csv', '/nh'], 6000);
+        o.split(/\r?\n/).forEach(l => { const c = l.match(/"([^"]*)"/g); if (!c || c.length < 5) return; const n = c[0].slice(1, -1).replace(/\.exe$/i, ''), kb = parseInt(c[4].replace(/\D/g, ''), 10) || 0; m.set(n, (m.get(n) || 0) + kb); }); }
+      else { const o = await run('ps', ['-eo', 'comm,rss', '--no-headers'], 4000); o.split('\n').forEach(l => { const p = l.trim().match(/^(.+?)\s+(\d+)$/); if (p) m.set(p[1], (m.get(p[1]) || 0) + +p[2]); }); }
+      return [...m].filter(([n]) => !/^(System|Idle|Registry|Memory Compression|Secure System)/i.test(n)).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([name, kb]) => ({ name, mb: Math.round(kb / 1024) })); },
+    stock: async arg => { const s = arg.toLowerCase().split(/[\s,;]+/).filter(x => /^[a-z0-9.^_-]{1,12}$/.test(x)).slice(0, 6); if (!s.length) throw fail(400);
+      const x = await (await get('https://stooq.com/q/l/?f=sd2t2ohlcv&h&e=csv&s=' + enc(s.join(',')))).text();
+      return x.trim().split(/\r?\n/).slice(1).map(l => l.split(',')).filter(c => c.length > 6 && c[6] !== 'N/D').map(c => ({ sym: c[0].toUpperCase(), price: +c[6], ch: +c[3] ? (+c[6] - +c[3]) / +c[3] * 100 : 0 })); },
+    wiki: async arg => { const [lang, md] = arg.split('|'); if (!/^[a-z]{2,3}$/.test(lang) || !/^\d\d\/\d\d$/.test(md)) throw fail(400);
+      const j = await getJSON(`https://${lang}.wikipedia.org/api/rest_v1/feed/onthisday/selected/${md}`); const ev = (j.selected || []).filter(e => e.text && e.year != null); if (!ev.length) throw fail(404);
+      const e = ev[(new Date().getDate() * 7 + new Date().getMonth()) % ev.length]; return { year: e.year, text: e.text }; },
+    wx2: async city => { const p = await geo(city); const j = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m&daily=uv_index_max&wind_speed_unit=ms&timezone=auto&forecast_days=1`);
+      return { city: p.name, uv: Math.round((j.daily.uv_index_max[0] || 0) * 10) / 10, wind: Math.round(j.current.wind_speed_10m * 10) / 10, dir: Math.round(j.current.wind_direction_10m), gust: Math.round(j.current.wind_gusts_10m * 10) / 10 }; },
     clip: async () => { clipStart(); return clipHist.slice(); },
     clipset: async i => { const x = clipHist[+i]; if (x != null) { clipLast = x; clipboard.writeText(x); } return true; },
     discord: async arg => {
@@ -76,7 +99,7 @@ module.exports = function register({ ipcMain, net, safeStorage, app, fs, path })
   ipcMain.handle('feed', async (_, kind, arg) => {
     const h = H[kind]; if (!h) return null; arg = String(arg == null ? '' : arg); const key = kind + '|' + arg, ttl = TTL[kind] || 0, c = cache.get(key);
     if (ttl && c && Date.now() - c.at < ttl) return c.d;
-    try { const d = await h(arg); if (ttl) cache.set(key, { at: Date.now(), d }); return d; }
+    try { const d = await (busy.get(key) || (() => { const p = h(arg).finally(() => busy.delete(key)); busy.set(key, p); return p; })()); if (ttl) cache.set(key, { at: Date.now(), d }); return d; }
     catch (e) { return { error: e && e.status === 429 ? 'rate' : 'net' }; }
   });
 };

@@ -85,3 +85,11 @@ Pull requests and ideas are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Wid
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## New in 0.11
+
+- **Calculator** (own parser, no `eval`), **GPU usage** (NVIDIA via `nvidia-smi`, other GPUs via the Windows 3D-engine counter), top processes, counter, dice / coin, quote of the day, breathing guide, "on this day", stocks (Stooq, display only), UV index and wind.
+- **14 finishes** per widget (Style → Finish): glossy, frosted, soft 3D, brushed metal, holographic, film grain, neon glow, retro CRT, aurora, shimmer, blueprint grid, candy stripes, carbon fiber, outline.
+- **Start tour** with all keyboard shortcuts (first start, once after this update, and Help → Start tour).
+- New built-in layout "My screen" replaces "Zen".
+- Updates are plain files: extract the update zip over the install folder (`%LOCALAPPDATA%\Programs\Widgdows`) and replace.
