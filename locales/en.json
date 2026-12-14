@@ -539,5 +539,22 @@
  "dc.invite": "Add the bot to my server",
  "dc.refresh": "Refresh",
  "dc.pick": "Pick up to 5 channels:",
- "dc.noguild": "The bot is not on any server yet. Press “Add the bot to my server”, choose your server, then Refresh."
+ "dc.noguild": "The bot is not on any server yet. Press “Add the bot to my server”, choose your server, then Refresh.",
+ "qs.title": "Quick Settings",
+ "qs.wifi": "Wi-Fi",
+ "qs.night": "Night light",
+ "qs.focus": "Focus",
+ "qs.out": "Sound",
+ "qs.in": "Microphone",
+ "qs.bright": "Display",
+ "qs.nobright": "This screen cannot be dimmed from Windows (turn on DDC/CI in the monitor menu).",
+ "qs.nodev": "No device",
+ "qs.more": "Sound settings…",
+ "qs.all": "All settings…",
+ "m.qs": "Quick Settings (sound, brightness)",
+ "mac.title": "macOS look",
+ "mac.set": "macOS-style Settings window (Start menu ⚙, dock, Ctrl+Alt+I)",
+ "mac.dots": "Red/yellow/green buttons on other windows",
+ "mac.open": "Open Settings window",
+ "tour.k.i": "Open Settings (the macOS-style window when it is turned on)."
 }

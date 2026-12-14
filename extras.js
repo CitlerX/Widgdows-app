@@ -190,12 +190,17 @@ PANELS.app = b => {
     <label>${t('fmt.title')}</label><select data-a="fmt"><option value="system"${fmt === 'system' ? ' selected' : ''}>${t('fmt.system')}</option><option value="language"${fmt === 'language' ? ' selected' : ''}>${t('fmt.language')}</option></select>
     <label><input type="checkbox" data-a="match" style="width:auto" ${SET.match !== false ? 'checked' : ''}> ${t('app.match')}</label>
     <label><input type="checkbox" data-a="autostart" style="width:auto" ${DIAG && DIAG.autostart ? 'checked' : ''}> ${t('app.autostart')}</label>
+    <h4 style="margin:16px 0 4px">${t('mac.title')}</h4>
+    <label><input type="checkbox" data-a="macset" style="width:auto" ${SET.macset ? 'checked' : ''}> ${t('mac.set')}</label>
+    <label><input type="checkbox" data-a="dots" style="width:auto" ${SET.dots === true ? 'checked' : ''}> ${t('mac.dots')}</label>
+    <button class="g" id="macopen" style="margin-top:6px">${t('mac.open')}</button>
     <button class="g" id="od" style="margin-top:10px">${t('h.open')}</button><p class="mut">${t('lang.add')}</p>`;
-  b.onclick = e => { if (e.target.id === 'od') api.openData(); };
+  b.onclick = e => { if (e.target.id === 'od') api.openData(); else if (e.target.id === 'macopen') api.macOpen(); };
   b.oninput = e => {
     const x = e.target, k = x.dataset.a;
     if (k === 'autostart') { api.autostart(x.checked); if (DIAG) DIAG.autostart = x.checked; }
     else if (k === 'match') { SET.match = x.checked; api.setSettings({ match: x.checked }); }
+    else if (k === 'macset' || k === 'dots') { SET[k] = x.checked; api.setSettings({ [k]: x.checked }); }
     else if (k) api.setSettings({ [k]: x.value });
   };
 };

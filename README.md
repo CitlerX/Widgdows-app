@@ -97,3 +97,10 @@ MIT. See [LICENSE](LICENSE).
 ### 0.11.1
 
 - Easier Discord setup: after pasting the bot token, Widgdows shows an "Add the bot to my server" button and a list of the servers/channels the bot can see (no more copying channel IDs).
+
+## New in 0.12
+
+- **Quick Settings** in the dock (sliders icon): speaker and microphone volume and mute, choose the output and input device, screen brightness (laptop screens via WMI, external monitors via DDC/CI), and shortcuts to Wi-Fi, Bluetooth, Night light and Focus.
+- **macOS-style Settings window** (Settings tab → macOS look, or Ctrl+Alt+I): sound, displays, light/dark mode, transparency, wallpaper and Widgdows options work directly; other pages open the matching Windows Settings page. It does not replace the Windows Settings app itself (Win+I still opens Windows' own).
+- The red/yellow/green window buttons are back as an option (Settings tab → macOS look), off by default.
+- The background-apps list in the dock keeps its scroll position.

@@ -23,7 +23,7 @@ const cfgFile = () => path.join(app.getPath('userData'), 'layout.json');
 const unpacked = f => path.join(__dirname, f).replace('app.asar', 'app.asar.unpacked');
 const psArgs = (f, ...extra) => ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', unpacked(f), ...extra];
 const iconCache = new Map();
-const all = (ch, d) => [...wins.values(), ...topWins.values(), appWin, notchWin, startWin].forEach(w => { if (w && !w.isDestroyed()) w.webContents.send(ch, d); });
+const all = (ch, d) => [...wins.values(), ...topWins.values(), appWin, notchWin, startWin, typeof macWin === 'undefined' ? null : macWin].forEach(w => { if (w && !w.isDestroyed()) w.webContents.send(ch, d); });
 
 /* ===== Saved settings: { taskbar, screens: { <display-id>: { widgets } } } ===== */
 function readCfg() {
@@ -109,9 +109,7 @@ function startMedia() {
   if (!binProc) { binProc = spawn('powershell', psArgs('bin.ps1'), { stdio: ['pipe', 'pipe', 'ignore'] }); let bb = '';
     binProc.stdout.on('data', d => { bb += d; let i; while ((i = bb.indexOf('\n')) >= 0) { const ln = bb.slice(0, i).trim(); bb = bb.slice(i + 1); try { all('bin', JSON.parse(ln)); } catch {} } });
     binProc.on('exit', () => { binProc = null; }); }
-  if (!volProc) { volProc = spawn('powershell', psArgs('volume.ps1'), { stdio: ['pipe', 'pipe', 'ignore'] }); let vb = '';
-    volProc.stdout.on('data', d => { vb += d; let i; while ((i = vb.indexOf('\n')) >= 0) { const ln = vb.slice(0, i).trim(); vb = vb.slice(i + 1); try { all('vol', JSON.parse(ln)); } catch {} } });
-    volProc.on('exit', () => { volProc = null; }); }
+  audioStart();
   let buf = '';
   mediaProc.stdout.on('data', d => {
     buf += d.toString('utf8');
@@ -301,6 +299,7 @@ app.whenReady().then(() => {
   tray.on('click', openApp);
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Open Widgdows', click: openApp },
+    { label: 'Settings (macOS style)', click: () => openMacSettings() },
     { label: 'Quit', click: () => app.quit() }
   ]));
   globalShortcut.register('Control+Alt+E', openApp);
@@ -308,7 +307,60 @@ app.whenReady().then(() => {
       if (dockShown) { w.setBounds(d.bounds); w.showInactive(); w.setAlwaysOnTop(true, 'screen-saver'); } else { w.hide(); w.setPosition(-30000, -30000); } logLine(`top window ${d.id}: visible=${w.isVisible()} bounds=${JSON.stringify(w.getBounds())} opacity=${w.getOpacity()}`); });
     BrowserWindow.getAllWindows().forEach(w => { try { logLine(`  window "${w.getTitle()}" visible=${w.isVisible()} top=${w.isAlwaysOnTop()} ${JSON.stringify(w.getBounds())} ${w.webContents.getURL().split('?')[1] || ''}`); } catch {} }); all('dock-toggle', !dockShown); logLine('dock ' + (dockShown ? 'shown' : 'hidden')); };
   for (const k of ['Control+Alt+T', 'Control+Alt+D']) logLine('shortcut ' + k + ' ' + (globalShortcut.register(k, toggleDock) ? 'registered' : 'FAILED (taken by another app)')); // show/hide the dock layer
+  globalShortcut.register('Control+Alt+I', () => openSettings('home')); // Widgdows' Settings (macOS style when that is turned on)
   globalShortcut.register('Control+Alt+Space', toggleStart); // fallback if the Windows key can't be caught
+});
+
+/* ===== Sound + brightness (Quick Settings and the macOS-style Settings window) ===== */
+let audioDev = null, audioBr = null;
+function audioStart() {
+  if (volProc || process.platform !== 'win32') return;
+  volProc = spawn('powershell', psArgs('audio.ps1'), { stdio: ['pipe', 'pipe', 'ignore'] }); let vb = '';
+  volProc.stdin.on('error', () => {});
+  volProc.stdout.on('data', d => { vb += d; let i; while ((i = vb.indexOf('\n')) >= 0) { const ln = vb.slice(0, i).trim(); vb = vb.slice(i + 1);
+    try { const o = JSON.parse(ln); if (o.t === 'vol') all('vol', o); else if (o.t === 'dev') { audioDev = o; all('audio-dev', o); } else if (o.t === 'br') { audioBr = o; all('bright', o); } } catch {} } });
+  volProc.on('exit', () => { volProc = null; });
+}
+const AUDIO_CMD = /^(list|getbright|vol (out|in) \d{1,3}|mute (out|in) [01]|bright \d{1,3}|def [\w{}.#-]{4,200})$/;
+ipcMain.on('audio', (_, cmd) => { cmd = String(cmd || ''); if (!AUDIO_CMD.test(cmd)) return; audioStart(); if (volProc) try { volProc.stdin.write(cmd + '\n'); } catch {} });
+ipcMain.handle('audio-state', () => ({ dev: audioDev, br: audioBr }));
+
+/* ===== macOS-style Settings window: Widgdows' own window that mirrors common Windows settings ===== */
+let macWin = null;
+const MS = { wifi: 'ms-settings:network-wifi', bt: 'ms-settings:bluetooth', net: 'ms-settings:network-status', vpn: 'ms-settings:network-vpn', notif: 'ms-settings:notifications', focus: 'ms-settings:quiethours',
+  sound: 'ms-settings:sound', display: 'ms-settings:display', night: 'ms-settings:nightlight', colors: 'ms-settings:colors', theme: 'ms-settings:themes', bg: 'ms-settings:personalization-background', lock: 'ms-settings:lockscreen',
+  power: 'ms-settings:powersleep', battery: 'ms-settings:batterysaver', privacy: 'ms-settings:privacy', about: 'ms-settings:about', apps: 'ms-settings:appsfeatures', startup: 'ms-settings:startupapps', update: 'ms-settings:windowsupdate',
+  access: 'ms-settings:easeofaccess', mouse: 'ms-settings:mousetouchpad', keyboard: 'ms-settings:keyboard', date: 'ms-settings:dateandtime', lang: 'ms-settings:regionlanguage', storage: 'ms-settings:storagesense', accounts: 'ms-settings:yourinfo', home: 'ms-settings:' };
+function openMacSettings(pane) {
+  if (!macWin || macWin.isDestroyed()) {
+    macWin = new BrowserWindow({ width: 980, height: 660, minWidth: 760, minHeight: 480, frame: false, show: false, backgroundColor: '#1e1e1e', title: 'Settings', icon: ICON, roundedCorners: true,
+      webPreferences: { preload: path.join(__dirname, 'preload.js') } });
+    macWin.on('page-title-updated', e => e.preventDefault());
+    macWin.loadFile('macset.html', { query: { pane: String(pane || '') } }); macWin.once('ready-to-show', () => { macWin.show(); macWin.focus(); });
+    macWin.on('closed', () => { macWin = null; });
+  } else { if (pane) macWin.webContents.send('mac-pane', pane); if (macWin.isMinimized()) macWin.restore(); macWin.show(); macWin.focus(); }
+}
+const openSettings = pane => { if (settingsOf().macset) openMacSettings(pane); else shell.openExternal(MS[pane] || 'ms-settings:'); };
+ipcMain.on('mac-open', (_, pane) => openMacSettings(pane));
+ipcMain.on('ms-open', (_, k) => { if (MS[k]) shell.openExternal(MS[k]); });
+ipcMain.on('settings-open', (_, pane) => openSettings(pane));
+const regPersonalize = (name, v) => spawn('reg', ['add', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize', '/v', name, '/t', 'REG_DWORD', '/d', String(v), '/f'], { windowsHide: true, stdio: 'ignore' });
+const regRead = () => new Promise(res => require('child_process').execFile('reg', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize'], { windowsHide: true, timeout: 4000 }, (e, o) => {
+  const g = k => { const m = new RegExp(k + '\\s+REG_DWORD\\s+0x([0-9a-f]+)', 'i').exec(String(o || '')); return m ? parseInt(m[1], 16) : null; };
+  res({ light: g('AppsUseLightTheme'), sysLight: g('SystemUsesLightTheme'), transp: g('EnableTransparency') }); }));
+ipcMain.handle('mac-info', async () => {
+  const wifi = process.platform !== 'win32' ? '' : await new Promise(res => require('child_process').execFile('netsh', ['wlan', 'show', 'interfaces'], { windowsHide: true, timeout: 4000 }, (e, o) => {
+    const m = /^\s*SSID\s*:\s*(.+)$/m.exec(String(o || '')); res(m ? m[1].trim() : ''); }));
+  const c = os.cpus();
+  return { user: os.userInfo().username, host: os.hostname(), os: `Windows ${os.release()}`, cpu: c[0] ? c[0].model.trim() : '', cores: c.length, ram: Math.round(os.totalmem() / 1073741824), wifi,
+    theme: process.platform === 'win32' ? await regRead() : {}, version: app.getVersion(), settings: settingsOf() };
+});
+ipcMain.on('mac-theme', (_, mode) => { if (process.platform !== 'win32') return; if (mode === 'light' || mode === 'dark') { const v = mode === 'light' ? 1 : 0; regPersonalize('AppsUseLightTheme', v); regPersonalize('SystemUsesLightTheme', v); } });
+ipcMain.on('mac-transp', (_, on) => { if (process.platform === 'win32') regPersonalize('EnableTransparency', on ? 1 : 0); });
+ipcMain.handle('mac-wallpaper', async () => {
+  const r = await dialog.showOpenDialog(macWin || undefined, { properties: ['openFile'], filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'bmp', 'webp'] }] });
+  if (r.canceled || !r.filePaths[0]) return false;
+  spawn('powershell', psArgs('wall.ps1', r.filePaths[0]), { windowsHide: true, stdio: 'ignore' }); return r.filePaths[0];
 });
 
 /* ===== IPC ===== */
@@ -423,6 +475,7 @@ ipcMain.on('act', (_, a) => {
   if (a === 'recycle') spawn('explorer.exe', ['shell:RecycleBinFolder'], { detached: true, stdio: 'ignore' }).unref();
   if (a === 'editor') openApp();
   if (a === 'notif') shell.openExternal('ms-actioncenter:'); // the Windows notification centre
+  if (a === 'settings') openSettings('home');
 });
 ipcMain.on('pin-app', (_, it) => { if (appWin && !appWin.isDestroyed() && it) appWin.webContents.send('pin-app', it); }); // right-click in the start menu → pin to the dock
 ipcMain.on('launch', (_, p) => { if (typeof p === 'string' && p) shell.openPath(p); });
@@ -599,7 +652,7 @@ ipcMain.on('open-special', (_, what) => {
   hideStart();
   if (what === 'explorer') spawn('explorer.exe', [], { detached: true, stdio: 'ignore' }).unref();
   else if (what === 'downloads') shell.openPath(app.getPath('downloads'));
-  else if (what === 'settings') shell.openExternal('ms-settings:');
+  else if (what === 'settings') openSettings('home');
 });
 ipcMain.on('set-edit', (_, v) => setEdit(v));
 ipcMain.on('quit', () => app.quit());

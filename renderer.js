@@ -93,7 +93,7 @@ function binSvg() {
 }
 const big = (v, sz = 40) => `<b style="font-size:calc(${sz}cqmin*var(--fs))">${v}</b>`;
 const meter = (label, v) => `<div class="in"><small>${label}</small>${big(v + '%', 30)}<i class="bar"><u style="width:${v}%"></u></i></div>`;
-const MINI = ['start', 'running', 'sep', 'clock', 'art', 'battery', 'cpu', 'ram', 'recycle'];
+const MINI = ['start', 'running', 'sep', 'clock', 'art', 'battery', 'cpu', 'ram', 'qs', 'recycle'];
 const GRID_SVG = '<svg viewBox="0 0 24 24" width="58%" height="58%"><g fill="currentColor">' + [0, 1, 2].flatMap(i => [0, 1, 2].map(j => `<rect x="${2 + i * 7.5}" y="${2 + j * 7.5}" width="5" height="5" rx="1.4"/>`)).join('') + '</g></svg>';
 const SAMPLES = ['landscape', 'vinyl', 'red', 'night', 'poster', 'poster2', 'marble']; // original pictures that ship with Widgdows
 const FILT = { gray: 'grayscale(1)', dark: 'brightness(.65)', warm: 'sepia(.35) saturate(1.3)' };
@@ -121,7 +121,7 @@ function dockCount(o) { // how many icons the dock has right now (the width foll
   const pinned = new Set(o.items.filter(i => (i.k || 'app') === 'app').map(i => (i.target || i.path).toLowerCase()));
   let n = 0, sep = 0;
   for (const i of o.items) { const k = i.k || 'app';
-    if (k === 'app' || k === 'clock' || k === 'bell' || k === 'wd' || k === 'cpu' || k === 'ram' || k === 'recycle') n++; else if (k === 'battery') n += S.bat ? 1 : 0; else if (k === 'start' || k === 'more') n++; else if (k === 'lang') n += 2; else if (k === 'art') n += S.art ? 1 : 0; else if (k === 'vol') n += (S.volFlash > Date.now() && S.vol) ? 1 : 0;
+    if (k === 'app' || k === 'clock' || k === 'bell' || k === 'qs' || k === 'wd' || k === 'cpu' || k === 'ram' || k === 'recycle') n++; else if (k === 'battery') n += S.bat ? 1 : 0; else if (k === 'start' || k === 'more') n++; else if (k === 'lang') n += 2; else if (k === 'art') n += S.art ? 1 : 0; else if (k === 'vol') n += (S.volFlash > Date.now() && S.vol) ? 1 : 0;
     else if (k === 'running') n += [...run.keys()].filter(x => !pinned.has(x)).length; else if (k === 'sep') sep++; }
   return { n, sep };
 }
@@ -225,6 +225,7 @@ const TYPES = {
           case 'sep': return '<i class="sp"></i>';
           case 'lang': { const [a, b] = hm(new Date()), lg = (loc() || 'en').slice(0, 2).toUpperCase(); return `<div class="it lng"><span class="lc"><b>${lg}</b><small>${esc(({ EN: 'English', DA: 'Dansk', DE: 'Deutsch', SV: 'Svenska', ES: 'Español' })[lg] || lg)}</small></span><span class="lt"><b>${a}</b><b>${b}</b></span></div>`; }
           case 'clock': { const [a, b] = hm(new Date()); return `<div class="it clk"><b>${a}</b><b>${b}</b></div>`; }
+          case 'qs': return `<div class="it" data-act="qs" title="${t('qs.title')}"><div class="ph sg">${QS_ICON}</div></div>`;
           case 'bell': return `<div class="it bel" data-act="notif" title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17h12l-1.6-2.4V10a4.4 4.4 0 0 0-8.8 0v4.6zM10 20a2 2 0 0 0 4 0"/></svg><i class="bd">1</i></div>`;
           case 'battery': return S.bat ? ring(S.bat.level * 100, Math.round(S.bat.level * 100), 'var(--ac,#35e07a)') : '';
           case 'cpu': return ring(S.cpu, S.cpu, 'var(--ac,#7fb2ff)');
@@ -270,7 +271,7 @@ Object.assign(TYPES, EXTRA_TYPES); // live-data widgets and small tools, see wid
 const uid = () => 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const reID = w => { w.id = uid(); if (w.type === 'group') w.o.children.forEach(reID); return w; };
 const walk = (list, fn) => list.forEach(w => { fn(w); if (w.type === 'group') walk(w.o.children, fn); });
-const norm = list => { list.forEach(w => { w.s = { ...STYLE, ...w.s }; if (w.type === 'group') norm(w.o.children); if (w.type === 'dock') { w.o.items = w.o.items || []; if (!w.o.items.some(i => i.k === 'more')) { const at = w.o.items.findIndex(i => i.k === 'recycle'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'more' }); } if (!w.o.items.some(i => i.k === 'wd')) { const at = w.o.items.findIndex(i => i.k === 'start'); w.o.items.splice(at + 1, 0, { k: 'wd' }); } if (!w.o.items.some(i => i.k === 'vol')) { const at = w.o.items.findIndex(i => i.k === 'bell'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'vol' }); } } }); return list; }; // older docks get the background-apps chevron
+const norm = list => { list.forEach(w => { w.s = { ...STYLE, ...w.s }; if (w.type === 'group') norm(w.o.children); if (w.type === 'dock') { w.o.items = w.o.items || []; if (!w.o.qs0) { w.o.qs0 = true; if (!w.o.items.some(i => i.k === 'qs')) { const at = w.o.items.findIndex(i => i.k === 'bell' || i.k === 'more'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'qs' }); } } if (!w.o.items.some(i => i.k === 'more')) { const at = w.o.items.findIndex(i => i.k === 'recycle'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'more' }); } if (!w.o.items.some(i => i.k === 'wd')) { const at = w.o.items.findIndex(i => i.k === 'start'); w.o.items.splice(at + 1, 0, { k: 'wd' }); } if (!w.o.items.some(i => i.k === 'vol')) { const at = w.o.items.findIndex(i => i.k === 'bell'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'vol' }); } } }); return list; }; // older docks get the background-apps chevron
 const mk = (type, x, y) => {
   const o = structuredClone(TYPES[type].o);
   if (type === 'count') { o.label = t('def.count'); o.date = (new Date().getFullYear() + 1) + '-01-01'; }
@@ -711,8 +712,8 @@ async function dcWizard(w) { // Discord setup in the widget panel: steps, invite
     + (i.guilds.length ? `<p class="mut">${t('dc.pick')}</p>` + i.guilds.map(g => `<details${g.channels.some(c => sel.includes(c.id)) || i.guilds.length === 1 ? ' open' : ''}><summary>${esc(g.name)}</summary>${g.channels.map(c => `<label><input type="checkbox" data-dcch="${c.id}" style="width:auto"${sel.includes(c.id) ? ' checked' : ''}> # ${esc(c.name)}</label>`).join('')}</details>`).join('') : `<p class="mut">${t('dc.noguild')}</p>`));
 }
 /* ===== Start tour: the shortcuts and what they do (shown once, and from Help → Start tour) ===== */
-const TOUR_V = '0.11';
-const TOUR_KEYS = [[['Win'], 'tour.k.win'], [['Ctrl', 'Alt', 'Space'], 'tour.k.space'], [['Ctrl', 'Alt', 'E'], 'tour.k.e'], [['Ctrl', 'Alt', 'T'], 'tour.k.t'], [['Esc'], 'tour.k.esc'], [['Enter'], 'tour.k.enter']];
+const TOUR_V = '0.12';
+const TOUR_KEYS = [[['Win'], 'tour.k.win'], [['Ctrl', 'Alt', 'Space'], 'tour.k.space'], [['Ctrl', 'Alt', 'E'], 'tour.k.e'], [['Ctrl', 'Alt', 'I'], 'tour.k.i'], [['Ctrl', 'Alt', 'T'], 'tour.k.t'], [['Esc'], 'tour.k.esc'], [['Enter'], 'tour.k.enter']];
 function showTour(step = 0) {
   let el = $('#tour'); if (!el) { el = document.createElement('div'); el.id = 'tour'; document.body.appendChild(el); }
   const steps = [
@@ -750,17 +751,17 @@ api.on('layout', d => { if (!APP && String(d.id) === String(Q.d)) { L = mine(nor
 api.on('stats', d => Object.assign(S, d));
 // Red / yellow / green buttons on every program window (drawn over the top-right corner, covering the Windows buttons)
 function drawDots() {
-  return; // the red/yellow/green buttons now exist only in the editor's own title bar
-  if (LAYER !== 'top' || APP) return; // eslint-disable-line no-unreachable
+  if (LAYER !== 'top' || APP) return; // red/yellow/green buttons on other windows: optional (Settings → macOS look)
+  if (SET.dots !== true) { const h0 = document.getElementById('wdots'); if (h0 && h0.innerHTML) h0.innerHTML = ''; return; }
   let host = document.getElementById('wdots'); if (!host) { host = document.createElement('div'); host.id = 'wdots'; document.body.appendChild(host); host.addEventListener('click', e => { const b = e.target.closest('[data-wc]'); if (b) api.wctl(+b.dataset.h, b.dataset.wc); }); }
-  const on = SET.dots !== false && !S.fs && !dockHidden, z = S.z || [], ox = screenX, oy = screenY, W = 132, H = 32; let html = '';
+  const on = !S.fs && !dockHidden, z = S.z || [], ox = screenX, oy = screenY, W = 132, H = 32; let html = '';
   if (on) z.forEach((w, i) => {
     if (w.o) return; // the Widgdows editor itself: it only covers other windows' buttons
     const x = w.r - W, y = w.t + (w.m ? 0 : 1); if (x < ox || w.r > ox + innerWidth + 1 || y < oy - 2 || y > oy + innerHeight) return;
     if (z.slice(0, i).some(o => o.l < w.r && o.r > x && o.t < y + H && o.b > y)) return; // covered by a window in front (including the editor)
     html += `<div class="wd" style="left:${x - ox}px;top:${y - oy}px;width:${W}px;height:${H}px"><i data-wc="min" data-h="${w.h}" class="y"></i><i data-wc="max" data-h="${w.h}" class="g"></i><i data-wc="close" data-h="${w.h}" class="r"></i></div>`;
   });
-  if (host.dataset.s !== html) { host.dataset.s = html; host.innerHTML = html; }
+  if (host.dataset.s !== html) { const sc = host.querySelector('.mpop'), st = sc ? sc.scrollTop : 0; host.dataset.s = html; host.innerHTML = html; if (st) { const n = host.querySelector('.mpop'); if (n) n.scrollTop = st; } } // keep the scroll position of the background-apps list
 }
 let dockHidden = false;
 api.on('dock-toggle', h => { dockHidden = !!h; document.body.classList.toggle('nodock', dockHidden); if (T.on) api.taskbar(T, tbPayload()); }); // Ctrl+Alt+T
@@ -775,7 +776,7 @@ api.on('bin', d => {
 api.on('media', d => { S.media = { ...(d || {}), at: Date.now() }; });
 // Volume: when the level or mute changes, the dock shows a volume icon for 3 seconds
 api.on('vol', d => {
-  const old = S.vol; S.vol = d;
+  const old = S.vol; S.vol = d; if (QS.open && !QS.drag) qsDraw();
   if (old && (old.v !== d.v || old.m !== d.m)) {
     S.volFlash = Date.now() + 3000;
     setTimeout(() => { L.forEach(x => { if (x.type === 'dock') cache[x.id] = null; }); fill(); }, 3100);
@@ -804,6 +805,53 @@ Promise.all([api.load(Q.d), api.locales(), api.presets()]).then(([d, locs, up]) 
   if (first) showWelcome(); else if (APP && d.widgets && SET.tour !== TOUR_V) setTimeout(() => showTour(), 700);
   if (!APP && Q.p !== '0') { api.taskbar(T, tbPayload()); const at = () => autoTheme(); if (document.readyState === 'complete') at(); else addEventListener('load', at); }
 });
+
+
+/* ===== Quick Settings (dock button): sound out/in, devices, brightness ===== */
+const QS_ICON = '<svg viewBox="0 0 24 24" width="56%" height="56%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
+const QS = { open: false, dev: null, br: null, drag: '', tSend: {} };
+const qsSend = (k, cmd) => { clearTimeout(QS.tSend[k]); const now = Date.now(); if (!QS.tSend[k + 'at'] || now - QS.tSend[k + 'at'] > 120) { QS.tSend[k + 'at'] = now; api.audio(cmd); } else QS.tSend[k] = setTimeout(() => { QS.tSend[k + 'at'] = Date.now(); api.audio(cmd); }, 130); };
+const qsIco = (n, on) => GI(n === 'out' ? (on ? 'vol' : 'mute') : n === 'in' ? (on ? 'mic' : 'micoff') : 'sun', '100%');
+function qsClose() { QS.open = false; const e = $('#qsp'); if (e) e.remove(); api.hit(false); }
+function qsToggle(anchor) {
+  if (QS.open) return qsClose();
+  QS.open = true; api.audio('list'); api.audio('getbright');
+  api.audioState().then(s => { if (s && s.dev) QS.dev = s.dev; if (s && s.br) QS.br = s.br; qsDraw(); });
+  const p = document.createElement('div'); p.id = 'qsp'; document.body.appendChild(p);
+  const r = anchor.getBoundingClientRect(), W = 330; p.style.left = Math.max(8, Math.min(innerWidth - W - 8, r.left + r.width / 2 - W / 2)) + 'px';
+  if (r.top > innerHeight / 2) p.style.bottom = (innerHeight - r.top + 12) + 'px'; else p.style.top = (r.bottom + 12) + 'px';
+  p.addEventListener('input', e => { const x = e.target; if (!x.dataset.qr) return; const k = x.dataset.qr, v = +x.value; QS.drag = k;
+    if (k === 'br') { if (QS.br) QS.br.v = v; qsSend('br', 'bright ' + v); } else { if (S.vol) S.vol[k === 'out' ? 'v' : 'iv'] = v; qsSend(k, `vol ${k} ${v}`); }
+    const lab = p.querySelector(`[data-qv="${k}"]`); if (lab) lab.textContent = v + '%'; });
+  p.addEventListener('change', () => { QS.drag = ''; });
+  p.addEventListener('mouseleave', () => { clearTimeout(QS.lt); QS.lt = setTimeout(() => { if (!QS.drag) qsClose(); }, 2500); }); // clicks in other apps never reach this window, so it closes itself
+  p.addEventListener('mouseenter', () => clearTimeout(QS.lt));
+  p.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-qa]'); if (!b) return; const a = b.dataset.qa, v = S.vol || {};
+    if (a === 'mute-out') { v.m = !v.m; api.audio('mute out ' + (v.m ? 1 : 0)); }
+    else if (a === 'mute-in') { v.im = !v.im; api.audio('mute in ' + (v.im ? 1 : 0)); }
+    else if (a === 'dev') { api.audio('def ' + b.dataset.id); }
+    else if (a === 'devs-out' || a === 'devs-in') { QS.list = QS.list === a ? '' : a; }
+    else if (a.startsWith('ms:')) { api.msOpen(a.slice(3)); qsClose(); return; }
+    else if (a.startsWith('set:')) { api.settingsOpen(a.slice(4)); qsClose(); return; }
+    qsDraw(); });
+  qsDraw();
+}
+function qsDraw() {
+  const p = $('#qsp'); if (!p || QS.drag) return; const v = S.vol || { v: 0, m: false, iv: -1, im: false }, d = QS.dev, br = QS.br;
+  const cur = f => d && (d[f] || []).find(x => x.def), list = f => d && d[f] && d[f].length ? `<div class="qd">${d[f].map(x => `<div class="qdi${x.def ? ' on' : ''}" data-qa="dev" data-id="${esc(x.id)}">${x.def ? GI('tick') : '<i></i>'}<span>${esc(x.name)}</span></div>`).join('')}</div>` : '';
+  const slider = (k, val, on, label, sub, devKey) => `<div class="qc"><div class="qh"><b>${label}</b><small data-qv="${k}">${val < 0 ? '–' : val + '%'}</small></div>
+    <div class="qs">${k === 'br' ? `<span class="qi">${qsIco('br')}</span>` : `<span class="qi qb${on ? '' : ' off'}" data-qa="mute-${k}">${qsIco(k, on)}</span>`}<input type="range" min="0" max="100" value="${Math.max(0, val)}" data-qr="${k}"${val < 0 ? ' disabled' : ''}></div>
+    ${devKey ? `<div class="qdev" data-qa="devs-${k}"><span>${esc(sub || t('qs.nodev'))}</span>${GI(QS.list === 'devs-' + k ? 'up' : 'down')}</div>${QS.list === 'devs-' + k ? list(devKey) : ''}` : sub ? `<p class="qn">${sub}</p>` : ''}</div>`;
+  const tile = (k, ic, lab) => `<div class="qt2" data-qa="${k}">${GI(ic, '100%')}<span>${lab}</span></div>`;
+  p.innerHTML = `<div class="qtl">${tile('ms:wifi', 'wifi', t('qs.wifi'))}${tile('ms:bt', 'bt', 'Bluetooth')}${tile('ms:night', 'moon', t('qs.night'))}${tile('ms:focus', 'bell', t('qs.focus'))}</div>
+    ${slider('out', v.v, !v.m, t('qs.out'), (cur('out') || {}).name, 'out')}
+    ${slider('in', v.iv == null ? -1 : v.iv, !v.im, t('qs.in'), (cur('in') || {}).name, 'in')}
+    ${slider('br', br && br.n ? br.v : -1, true, t('qs.bright'), br && !br.n ? t('qs.nobright') : '', '')}
+    <div class="qf"><span data-qa="ms:sound">${t('qs.more')}</span><span data-qa="set:home">${t('qs.all')}</span></div>`;
+}
+api.on('audio-dev', d => { QS.dev = d; qsDraw(); });
+api.on('bright', d => { QS.br = d; qsDraw(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && QS.open) qsClose(); });
 
 /* ===== Frosted glass: the picture behind glass widgets ===== */
 function setWP(u) {
@@ -896,7 +944,7 @@ addEventListener('mousemove', e => {
     const to = +el.dataset.di; if (to === dragI) return;
     const [it] = dk.o.items.splice(dragI, 1); dk.o.items.splice(to, 0, it); dragI = to; cache[dk.id] = null; fill(); return;
   }
-  const h = !!e.target.closest('[data-launch],[data-focus],[data-act],[data-uwp],[data-wc]');
+  const h = !!e.target.closest('[data-launch],[data-focus],[data-act],[data-uwp],[data-wc],#qsp');
   if (h !== over) { over = h; api.hit(h); }
 });
 addEventListener('mouseup', () => { // end the drag and save the new order
@@ -906,10 +954,11 @@ addEventListener('mouseup', () => { // end the drag and save the new order
 addEventListener('click', e => {
   if (edit) return;
   if (dragMoved) { dragMoved = false; return; } // a drag is not a click
+  if (e.target.closest('#qsp')) return; if (QS.open && !e.target.closest('[data-act=qs]')) qsClose();
   const el = e.target.closest('[data-launch],[data-focus],[data-act],[data-uwp]'); if (!el) return;
   const d = el.dataset;
   if (d.focus) api.focus(d.focus); else if (d.launch) api.launch(d.launch); else if (d.uwp) api.startLaunch({ uwp: d.uwp });
   else if (d.act && /^(pomo|sw|swr|todo|clip|calc|dice|quote|cnt):/.test(d.act)) x2Click(d.act);
   else if (d.act && d.act.startsWith('timer:')) timerToggle(d.act.slice(6)); else if (d.act && d.act.startsWith('media:')) api.mediaKey(d.act.slice(6));
-  else if (d.act === 'start') api.startToggle(); else if (d.act === 'more') { moreOpen = !moreOpen; L.forEach(x => { if (x.type === 'dock') cache[x.id] = null; }); fill(); } else if (d.act) api.act(d.act);
+  else if (d.act === 'start') api.startToggle(); else if (d.act === 'qs') qsToggle(el); else if (d.act === 'more') { moreOpen = !moreOpen; L.forEach(x => { if (x.type === 'dock') cache[x.id] = null; }); fill(); } else if (d.act) api.act(d.act);
 });

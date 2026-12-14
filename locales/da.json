@@ -533,5 +533,22 @@
  "dc.invite": "Tilføj botten til min server",
  "dc.refresh": "Opdater",
  "dc.pick": "Vælg op til 5 kanaler:",
- "dc.noguild": "Botten er ikke på nogen server endnu. Tryk “Tilføj botten til min server”, vælg din server, og tryk Opdater."
+ "dc.noguild": "Botten er ikke på nogen server endnu. Tryk “Tilføj botten til min server”, vælg din server, og tryk Opdater.",
+ "qs.title": "Hurtige indstillinger",
+ "qs.wifi": "Wi-Fi",
+ "qs.night": "Natlys",
+ "qs.focus": "Fokus",
+ "qs.out": "Lyd",
+ "qs.in": "Mikrofon",
+ "qs.bright": "Skærm",
+ "qs.nobright": "Denne skærm kan ikke dæmpes fra Windows (slå DDC/CI til i skærmens menu).",
+ "qs.nodev": "Ingen enhed",
+ "qs.more": "Lydindstillinger…",
+ "qs.all": "Alle indstillinger…",
+ "m.qs": "Hurtige indstillinger (lyd, lysstyrke)",
+ "mac.title": "macOS-look",
+ "mac.set": "Indstillingsvindue i macOS-stil (startmenuens ⚙, dock, Ctrl+Alt+I)",
+ "mac.dots": "Røde/gule/grønne knapper på andre vinduer",
+ "mac.open": "Åbn indstillingsvinduet",
+ "tour.k.i": "Åbn Indstillinger (vinduet i macOS-stil, når det er slået til)."
 }

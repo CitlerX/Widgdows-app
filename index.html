@@ -227,6 +227,26 @@ body.fsmode #wdots{display:none}
 #tour .tb{display:flex;gap:8px;justify-content:flex-end}#tour .tb button{padding:9px 18px}#tour>.tc>img{display:block}
 
 .dcs{margin:6px 0;padding-left:18px;font-size:12px;opacity:.85;line-height:1.5}.dcs li{margin-bottom:6px}
+
+/* ===== Quick Settings popup (macOS Control Center look) ===== */
+#qsp{position:fixed;z-index:60;width:330px;padding:12px;border-radius:22px;background:rgba(30,32,38,.82);backdrop-filter:blur(30px) saturate(1.6);color:#f2f3f5;font:13px "Segoe UI",system-ui,sans-serif;
+  box-shadow:0 18px 50px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.12);display:flex;flex-direction:column;gap:10px;max-height:80vh;overflow:auto;animation:qsin .16s ease-out}
+@keyframes qsin{from{opacity:0;transform:translateY(8px) scale(.98)}}
+#qsp .qtl{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#qsp .qt2{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:14px;background:rgba(255,255,255,.08);cursor:pointer;font-size:11px;text-align:center}
+#qsp .qt2 svg{width:22px;height:22px;padding:7px;border-radius:50%;background:#0a84ff;color:#fff;box-sizing:content-box}#qsp .qt2:hover{background:rgba(255,255,255,.14)}
+#qsp .qc{padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.08)}
+#qsp .qh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}#qsp .qh small{opacity:.6;font-variant-numeric:tabular-nums}
+#qsp .qs{display:flex;align-items:center;gap:10px}#qsp .qi{width:20px;height:20px;flex:0 0 20px;display:flex}#qsp .qb{cursor:pointer}#qsp .qb.off{opacity:.45}
+#qsp input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:22px;border-radius:11px;background:rgba(255,255,255,.16);margin:0;overflow:hidden;cursor:pointer}
+#qsp input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:-400px 0 0 389px rgba(255,255,255,.85),0 1px 4px rgba(0,0,0,.4)}
+#qsp input[type=range]:disabled{opacity:.35;cursor:default}
+#qsp .qdev{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:6px 8px;border-radius:10px;background:rgba(0,0,0,.18);cursor:pointer;font-size:12px}
+#qsp .qdev span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85}#qsp .qdev:hover{background:rgba(0,0,0,.28)}
+#qsp .qd{margin-top:4px;display:flex;flex-direction:column;gap:2px}#qsp .qdi{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:12px}
+#qsp .qdi i,#qsp .qdi svg{width:14px;height:14px;flex:0 0 14px}#qsp .qdi:hover{background:rgba(255,255,255,.1)}#qsp .qdi.on{color:#64b5ff}
+#qsp .qn{margin:6px 0 0;font-size:11px;opacity:.55}
+#qsp .qf{display:flex;justify-content:space-between;padding:2px 6px;font-size:12px}#qsp .qf span{cursor:pointer;opacity:.75}#qsp .qf span:hover{opacity:1;text-decoration:underline}
 </style></head><body>
 <div id="bar"><img src="assets/icon.png" width="26" height="26" alt="Widgdows"><b class="ttl">Widgdows</b><select id="scr" style="display:none"></select><select id="addType"></select>
 <button id="add" data-i18n="app.add"></button><button id="done" data-i18n="app.done"></button>

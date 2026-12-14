@@ -58,5 +58,14 @@ contextBridge.exposeInMainWorld('api', {
   taskbar: (raw, payload) => ipcRenderer.send('taskbar', raw, payload),
   setEdit: v => ipcRenderer.send('set-edit', v),
   quit: () => ipcRenderer.send('quit'),
+  audio: c => ipcRenderer.send('audio', c),
+  audioState: () => ipcRenderer.invoke('audio-state'),
+  macOpen: p => ipcRenderer.send('mac-open', p),
+  msOpen: k => ipcRenderer.send('ms-open', k),
+  settingsOpen: p => ipcRenderer.send('settings-open', p),
+  macInfo: () => ipcRenderer.invoke('mac-info'),
+  macTheme: m => ipcRenderer.send('mac-theme', m),
+  macTransp: v => ipcRenderer.send('mac-transp', v),
+  macWallpaper: () => ipcRenderer.invoke('mac-wallpaper'),
   on: (ch, fn) => ipcRenderer.on(ch, (_, d) => fn(d))
 });
