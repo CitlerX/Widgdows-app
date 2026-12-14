@@ -277,7 +277,7 @@ const mk = (type, x, y) => {
   if (type === 'count') { o.label = t('def.count'); o.date = (new Date().getFullYear() + 1) + '-01-01'; }
   if (type === 'text') o.text = t('def.text');
   return { id: uid(), type, x, y, w: TYPES[type].w, h: TYPES[type].h, o, top: type === 'dock',
-    s: type === 'island' ? { ...STYLE, bg: '#000000', a: 1, shape: 'pill', blur: 0, c: '#ffffff' } : { ...STYLE } };
+    s: type === 'island' ? { ...STYLE, bg: '#000000', a: 1, shape: 'pill', blur: 0, c: '#ffffff' } : { ...STYLE, ...(TYPES[type].s || {}) } };
 };
 const DEFAULT = () => [mk('clock', 100, 100), mk('analog', 420, 100), mk('battery', 100, 270), mk('cpu', 340, 270), mk('media', 100, 410), mk('count', 420, 330)];
 const kid = (type, x, y, w, h) => { const k = mk(type, x, y); k.w = w; k.h = h; k.s = { ...STYLE, a: 0, blur: 0 }; return k; };
@@ -392,7 +392,7 @@ function layoutStyle() {
   const { bg, bg2, grad, ga, a, r, blur, c, bc, bw, font, fontFile, theme, glass, shape, fin } = src;
   return { bg, bg2, grad, ga, a, r, blur, c, bc, bw, font, fontFile, theme, glass, shape, fin: fin || '' };
 }
-function applyStyle(w) { const st = layoutStyle(); if (st && w.type !== 'island' && w.type !== 'dock') w.s = { ...w.s, ...st }; }
+function applyStyle(w) { const st = layoutStyle(); if (st && w.type !== 'island' && w.type !== 'dock' && !(TYPES[w.type] || {}).s) w.s = { ...w.s, ...st }; }
 function layoutGrid() {
   const ws = tiles(); if (!ws.length) return null;
   const cnt = {}, gaps = {}; ws.forEach(w => { const m = Math.round(Math.min(w.w, w.h) / 10) * 10; cnt[m] = (cnt[m] || 0) + 1; });
@@ -613,6 +613,7 @@ function pTaskbar(b) {
     <label><input type="checkbox" data-t="front" style="width:auto" ${T.front ? 'checked' : ''}> ${t('tb.front')}</label>
     <label>${t('tb.glass')}</label><select data-sglass="1">${['acrylic', 'mica', 'off'].map(v => `<option value="${v}"${(SET.glass || 'acrylic') === v ? ' selected' : ''}>${t('gl.' + v)}</option>`).join('')}</select>
     <label><input type="checkbox" data-sdesk="1" style="width:auto" ${SET.desk !== false ? 'checked' : ''}> ${t('tb.desk')}</label>
+    <label><input type="checkbox" data-sdots="1" style="width:auto" ${SET.dots === true ? 'checked' : ''}> ${t('mac.dots')}</label>
     <label><input type="checkbox" data-t="snap" style="width:auto" ${T.snap !== false ? 'checked' : ''}> ${t('tb.snap')}</label>
     <label><input type="checkbox" data-t="center" style="width:auto" ${T.center !== false ? 'checked' : ''}> ${t('tb.center')}</label>
     <label>${t('tb.align')}</label><select data-t="align">${opt('a.', ['keep', 'left', 'center'], T.align)}</select>
@@ -761,7 +762,7 @@ function drawDots() {
     if (z.slice(0, i).some(o => o.l < w.r && o.r > x && o.t < y + H && o.b > y)) return; // covered by a window in front (including the editor)
     html += `<div class="wd" style="left:${x - ox}px;top:${y - oy}px;width:${W}px;height:${H}px"><i data-wc="min" data-h="${w.h}" class="y"></i><i data-wc="max" data-h="${w.h}" class="g"></i><i data-wc="close" data-h="${w.h}" class="r"></i></div>`;
   });
-  if (host.dataset.s !== html) { const sc = host.querySelector('.mpop'), st = sc ? sc.scrollTop : 0; host.dataset.s = html; host.innerHTML = html; if (st) { const n = host.querySelector('.mpop'); if (n) n.scrollTop = st; } } // keep the scroll position of the background-apps list
+  if (host.dataset.s !== html) { host.dataset.s = html; host.innerHTML = html; const n = host.querySelector('.mpop'); if (n && MPS) n.scrollTop = MPS; } // the background-apps list keeps its scroll position
 }
 let dockHidden = false;
 api.on('dock-toggle', h => { dockHidden = !!h; document.body.classList.toggle('nodock', dockHidden); if (T.on) api.taskbar(T, tbPayload()); }); // Ctrl+Alt+T
@@ -872,7 +873,7 @@ function galleryItems() {
     T_('battery', 'system'), T_('cpu', 'system'), T_('ram', 'system'), T_('volume', 'system'), T_('disk', 'system'), T_('uptime', 'system'),
     T_('media', 'media'), T_('vinyl', 'media'), T_('player', 'media'), T_('lyrics', 'media'),
     ...SAMPLES.map(n => ({ label: t('pw.photo') + ' · ' + t('sp.' + n), cat: 'photos', make: () => { const w = mk('image', 0, 0); w.o.src = 'sample:' + n; return w; } })), T_('image', 'photos'),
-    ...['discord', 'crypto', 'hn', 'reddit', 'rss', 'github', 'fx', 'sun', 'aqi', 'ping', 'quake', 'iss', 'clip', 'wiki', 'stock', 'uv', 'wind'].map(k => T_(k, 'live')), ...['calc', 'pomo', 'stopwatch', 'todo', 'notes', 'counter', 'dice', 'quote', 'breathe'].map(k => T_(k, 'tools')), ...['gpu', 'procs'].map(k => T_(k, 'system')),
+    ...['discord', 'crypto', 'hn', 'reddit', 'rss', 'github', 'fx', 'sun', 'aqi', 'ping', 'quake', 'iss', 'clip', 'wiki', 'stock', 'uv', 'wind'].map(k => T_(k, 'live')), ...['calc', 'pomo', 'stopwatch', 'todo', 'notes', 'counter', 'dice', 'quote', 'breathe'].map(k => T_(k, 'tools')), ...['gpu', 'procs', 'rings'].map(k => T_(k, 'system')), ...['flip', 'wordclock', 'ledclock', 'tearcal'].map(k => T_(k, 'clocks')), ...['habit', 'goal', 'age', 'ball', 'wotd', 'sticky'].map(k => T_(k, 'tools')),
     T_('weather', 'other'), T_('greeting', 'other'), T_('text', 'other'), T_('custom', 'other'), T_('apps', 'other'), T_('island', 'other'), T_('dock', 'other'),
     ...UP.filter(u => u.widget).map(u => ({ label: u.name, cat: 'mine', make: () => reID(structuredClone(u.widget)) }))];
 }
@@ -928,6 +929,7 @@ async function switchScreen(id) {
   const d = await api.load(Q.d); L = d.widgets ? norm(d.widgets) : []; render(); panel();
 }
 
+let MPS = 0; addEventListener('scroll', e => { const x = e.target; if (x && x.classList && x.classList.contains('mpop')) MPS = x.scrollTop; }, true); addEventListener('wheel', e => { const x = e.target.closest && e.target.closest('.mpop'); if (x) MPS = x.scrollTop; }, { passive: true });
 let moreOpen = false, dragI = null, dragX = 0, dragMoved = false; // the chevron in the dock lists the apps that run in the background
 /* clicks on dock shortcuts also work outside editing */
 let over = false;
@@ -958,7 +960,7 @@ addEventListener('click', e => {
   const el = e.target.closest('[data-launch],[data-focus],[data-act],[data-uwp]'); if (!el) return;
   const d = el.dataset;
   if (d.focus) api.focus(d.focus); else if (d.launch) api.launch(d.launch); else if (d.uwp) api.startLaunch({ uwp: d.uwp });
-  else if (d.act && /^(pomo|sw|swr|todo|clip|calc|dice|quote|cnt):/.test(d.act)) x2Click(d.act);
+  else if (d.act && /^(pomo|sw|swr|todo|clip|calc|dice|quote|cnt|hab|ball|wotd):/.test(d.act)) x2Click(d.act);
   else if (d.act && d.act.startsWith('timer:')) timerToggle(d.act.slice(6)); else if (d.act && d.act.startsWith('media:')) api.mediaKey(d.act.slice(6));
-  else if (d.act === 'start') api.startToggle(); else if (d.act === 'qs') qsToggle(el); else if (d.act === 'more') { moreOpen = !moreOpen; L.forEach(x => { if (x.type === 'dock') cache[x.id] = null; }); fill(); } else if (d.act) api.act(d.act);
+  else if (d.act === 'start') api.startToggle(); else if (d.act === 'qs') qsToggle(el); else if (d.act === 'more') { moreOpen = !moreOpen; MPS = 0; L.forEach(x => { if (x.type === 'dock') cache[x.id] = null; }); fill(); } else if (d.act) api.act(d.act);
 });

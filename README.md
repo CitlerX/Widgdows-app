@@ -104,3 +104,10 @@ MIT. See [LICENSE](LICENSE).
 - **macOS-style Settings window** (Settings tab → macOS look, or Ctrl+Alt+I): sound, displays, light/dark mode, transparency, wallpaper and Widgdows options work directly; other pages open the matching Windows Settings page. It does not replace the Windows Settings app itself (Win+I still opens Windows' own).
 - The red/yellow/green window buttons are back as an option (Settings tab → macOS look), off by default.
 - The background-apps list in the dock keeps its scroll position.
+
+## New in 0.13
+
+- 11 new widgets: flip clock, word clock, LED clock, tear-off calendar, activity rings (CPU/RAM/GPU), habit tracker, goal progress, live age, magic 8-ball, word of the day and a paper note.
+- Red app theme and a cleaner editor (segmented tabs, focus rings, red accents in gallery, tour and Quick Settings).
+- Win+I opens the Widgdows Settings window when "macOS-style Settings" is on.
+- The window buttons option is also in the Taskbar tab. The background-apps list keeps its scroll position even when the dock redraws.

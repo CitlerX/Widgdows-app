@@ -219,11 +219,13 @@ function toggleStart2() {
   logLine('start: show'); startWin.webContents.send('start-open'); startWin.show(); startWin.focus(); logLine('start: shown');
 }
 function syncWinKey() { // helper script that listens for the Windows key on its own
-  const on = process.platform === 'win32' && startCfg().winKey !== false;
+  const st = startCfg().winKey !== false, wi = !!settingsOf().macset, on = process.platform === 'win32' && (st || wi);
+  const kf = path.join(app.getPath('userData'), 'winkey.cfg'), want = [st ? 'start' : '', wi ? 'wini' : ''].join(',');
+  try { if (!fs.existsSync(kf) || fs.readFileSync(kf, 'utf8') !== want) fs.writeFileSync(kf, want); } catch {}
   if (on && !winkeyProc) {
-    winkeyProc = spawn('powershell', psArgs('winkey.ps1'), { stdio: ['pipe', 'pipe', 'ignore'] });
+    winkeyProc = spawn('powershell', psArgs('winkey.ps1', kf), { stdio: ['pipe', 'pipe', 'ignore'] });
     let buf = '';
-    winkeyProc.stdout.on('data', d => { buf += d.toString(); const ls = buf.split(/\r?\n/); buf = ls.pop(); ls.forEach(l => { if (l.trim() === 'ready') winkeyOn = true; else if (l.trim() === 'win') { logLine('windows key'); toggleStart(); } }); });
+    winkeyProc.stdout.on('data', d => { buf += d.toString(); const ls = buf.split(/\r?\n/); buf = ls.pop(); ls.forEach(l => { if (l.trim() === 'ready') winkeyOn = true; else if (l.trim() === 'win') { logLine('windows key'); toggleStart(); } else if (l.trim() === 'wini') { logLine('win+i'); openSettings('home'); } }); });
     winkeyProc.on('error', e => logLine('winkey error ' + e)); winkeyProc.on('exit', c => { logLine('winkey exited ' + c); winkeyProc = null; winkeyOn = false; });
   } else if (!on && winkeyProc) { winkeyProc.kill(); winkeyProc = null; winkeyOn = false; }
 }

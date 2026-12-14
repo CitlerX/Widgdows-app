@@ -122,6 +122,7 @@ function x2Click(act) { // clicks on the small tools; returns true when handled
   if (!w) return false;
   const touch = () => { cache[w.id] = null; fill(); };
   if (k === 'pomo') { const s = pomoState(id, w.o); if (s.run) { s.left = Math.max(0, s.end - Date.now()); s.run = false; } else { if (!s.left) s.left = Math.max(1, +w.o.min || 25) * 60000; s.run = true; s.end = Date.now() + s.left; } touch(); return true; }
+  if (typeof x3Click === 'function' && x3Click(k, id, n, w, touch, act)) return true;
   if (k === 'calc') { calcKey(id, n); touch(); return true; }
   if (k === 'dice') { DICE[id] = { v: 1 + Math.floor(Math.random() * Math.min(1000, Math.max(2, Math.round(+w.o.sides) || 6))), t: Date.now() }; touch(); return true; }
   if (k === 'quote') { QOFF[id] = (QOFF[id] || 0) + 1; touch(); return true; }
