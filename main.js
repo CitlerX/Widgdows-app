@@ -368,7 +368,7 @@ app.whenReady().then(() => {
     { label: 'Quit', click: () => app.quit() }
   ]));
   globalShortcut.register('Control+Alt+E', openApp);
-  const toggleDock = () => { dockShown = !dockShown; screen.getAllDisplays().forEach(d => { const w = topWins.get(d.id); if (!w || w.isDestroyed()) return; w.setOpacity(dockShown ? 1 : 0); w.setIgnoreMouseEvents(!dockShown, { forward: true });
+  const toggleDock = () => { dockShown = !dockShown; screen.getAllDisplays().forEach(d => { const w = topWins.get(d.id); if (!w || w.isDestroyed()) return; w.setOpacity(dockShown ? 1 : 0); w.setIgnoreMouseEvents(true, { forward: true }); /* click-through; the page turns clicks on only while the mouse is over a button */
       if (dockShown) { w.showInactive(); w.setBounds(d.bounds); setTimeout(() => { if (!w.isDestroyed()) w.setBounds(d.bounds); }, 60); w.setAlwaysOnTop(true, 'screen-saver'); } else w.hide(); /* never moved off-screen: that put it on the other monitor with the wrong scaling */ logLine(`top window ${d.id}: visible=${w.isVisible()} bounds=${JSON.stringify(w.getBounds())} opacity=${w.getOpacity()}`); });
     BrowserWindow.getAllWindows().forEach(w => { try { logLine(`  window "${w.getTitle()}" visible=${w.isVisible()} top=${w.isAlwaysOnTop()} ${JSON.stringify(w.getBounds())} ${w.webContents.getURL().split('?')[1] || ''}`); } catch {} }); all('dock-toggle', !dockShown); logLine('dock ' + (dockShown ? 'shown' : 'hidden')); };
   for (const k of ['Control+Alt+T', 'Control+Alt+D']) logLine('shortcut ' + k + ' ' + (globalShortcut.register(k, toggleDock) ? 'registered' : 'FAILED (taken by another app)')); // show/hide the dock layer

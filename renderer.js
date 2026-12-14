@@ -801,7 +801,7 @@ function drawDots() {
   if (host.dataset.s !== html) { host.dataset.s = html; host.innerHTML = html; }
 }
 let dockHidden = false;
-api.on('dock-toggle', h => { dockHidden = !!h; document.body.classList.toggle('nodock', dockHidden); if (T.on && !APP && LAYER === 'bottom' && Q.p !== '0') api.taskbar(T, tbPayload()); }); // only one window updates the taskbar, or the work area flips several times // Ctrl+Alt+T
+api.on('dock-toggle', h => { over = false; dockHidden = !!h; document.body.classList.toggle('nodock', dockHidden); if (T.on && !APP && LAYER === 'bottom' && Q.p !== '0') api.taskbar(T, tbPayload()); }); // only one window updates the taskbar, or the work area flips several times // Ctrl+Alt+T
 api.on('bin', d => {
   const n = d.n | 0, prev = S.binN;
   if (prev === undefined) { S.binN = n; S.binFrom = binLvl(n); return; }

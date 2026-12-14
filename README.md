@@ -168,3 +168,7 @@ MIT. See [LICENSE](LICENSE).
 - Faster start: the helper scripts compile their C# code only once and keep it in `%APPDATA%\Widgdows\pscache`. Before, every start (also right after turning on the PC) ran the C# compiler about ten times at once.
 - Helpers that are not needed to show the widgets (genie effect, desktop clicks) start a few seconds later.
 - debug.log now records how long Windows had been on when Widgdows started, and how long Widgdows took to get ready.
+
+### 0.15.6
+
+- Fixed: with the dock shown (also after Ctrl+Alt+T) the top layer on a second screen caught every click, so apps there could not be clicked. The layer now always stays click-through except over a button.
