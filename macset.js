@@ -14,7 +14,11 @@ const TX = {
     d_wifi: 'Connect to networks, manage known networks and see the connection.', d_bt: 'Pair headphones, mice, controllers and phones.', d_net: 'Ethernet, VPN, proxy and data usage.',
     d_notif: 'Choose which apps can show notifications.', d_focus: 'Silence notifications while you work.', d_access: 'Vision, hearing, interaction and more.', d_lock: 'Lock screen picture and sign-in options.',
     d_privacy: 'Permissions for location, camera, microphone and more.', d_accounts: 'Your account, sign-in options, family.', d_apps: 'Installed apps, default apps and startup apps.',
-    d_keyboard: 'Typing, layouts and shortcuts.', d_mouse: 'Pointer speed, scrolling and touchpad gestures.', d_date: 'Time zone and clock.', d_lang: 'Display language, region and formats.', d_storage: 'Free up space and Storage Sense.', d_update: 'Updates for Windows and drivers.' },
+    d_keyboard: 'Typing, layouts and shortcuts.', d_mouse: 'Pointer speed, scrolling and touchpad gestures.', d_date: 'Time zone and clock.', d_lang: 'Display language, region and formats.', d_storage: 'Free up space and Storage Sense.', d_update: 'Updates for Windows and drivers.', on: 'On', off: 'Off', networks: 'Networks', known: 'Known networks', connect: 'Connect', disconnect: 'Disconnect', signal: 'Signal', btRadio: 'Bluetooth', wifiRadio: 'Wi-Fi',
+    banners: 'Show notifications', plan: 'Power mode', screenOff: 'Turn off the screen after', sleepAfter: 'Put the PC to sleep after', never: 'Never', min: 'min', hr: 'hour',
+    speed: 'Pointer speed', swap: 'Swap left and right buttons', wheel: 'Lines per scroll', kdelay: 'Delay until repeat', krate: 'Key repeat rate', anim: 'Animation effects',
+    cam: 'Camera access for apps', micp: 'Microphone access for apps', locp: 'Location for apps', ext: 'Show file extensions', hidden: 'Show hidden files', accentbar: 'Accent color on Start and taskbar',
+    free: 'free of', autostart: 'Start Widgdows with Windows', glass: 'Glass on other windows', glassA: 'Acrylic', glassM: 'Mica', glassO: 'Off', language: 'Language', loading: 'Loading…', more: 'More in Windows Settings', needsWin: 'Some changes need you to sign out or restart Explorer before they show everywhere.' },
   da: { search: 'Søg', acct: 'Windows-konto', wifi: 'Wi-Fi', bt: 'Bluetooth', net: 'Netværk', notif: 'Notifikationer', sound: 'Lyd', focus: 'Fokus', general: 'Generelt', appearance: 'Udseende', access: 'Tilgængelighed',
     dock: 'Skrivebord og Dock', display: 'Skærme', wallpaper: 'Baggrund', battery: 'Batteri', lock: 'Låseskærm', privacy: 'Anonymitet og sikkerhed', accounts: 'Brugere og konti', apps: 'Apps', keyboard: 'Tastatur', mouse: 'Mus og pegefelt',
     date: 'Dato og tid', lang: 'Sprog og område', storage: 'Lagring', update: 'Softwareopdatering', startup: 'Login-emner',
@@ -26,7 +30,11 @@ const TX = {
     d_wifi: 'Forbind til netværk, administrer kendte netværk og se forbindelsen.', d_bt: 'Par hovedtelefoner, mus, controllere og telefoner.', d_net: 'Ethernet, VPN, proxy og dataforbrug.',
     d_notif: 'Vælg hvilke apps der må vise notifikationer.', d_focus: 'Gør notifikationer lydløse mens du arbejder.', d_access: 'Syn, hørelse, interaktion og mere.', d_lock: 'Låseskærmens billede og login-muligheder.',
     d_privacy: 'Tilladelser til placering, kamera, mikrofon og mere.', d_accounts: 'Din konto, login-muligheder, familie.', d_apps: 'Installerede apps, standardapps og opstartsapps.',
-    d_keyboard: 'Indtastning, layouts og genveje.', d_mouse: 'Markørhastighed, rulning og bevægelser på pegefeltet.', d_date: 'Tidszone og ur.', d_lang: 'Visningssprog, område og formater.', d_storage: 'Frigør plads og Lagringsassistent.', d_update: 'Opdateringer til Windows og drivere.' }
+    d_keyboard: 'Indtastning, layouts og genveje.', d_mouse: 'Markørhastighed, rulning og bevægelser på pegefeltet.', d_date: 'Tidszone og ur.', d_lang: 'Visningssprog, område og formater.', d_storage: 'Frigør plads og Lagringsassistent.', d_update: 'Opdateringer til Windows og drivere.', on: 'Til', off: 'Fra', networks: 'Netværk', known: 'Kendte netværk', connect: 'Forbind', disconnect: 'Afbryd', signal: 'Signal', btRadio: 'Bluetooth', wifiRadio: 'Wi-Fi',
+    banners: 'Vis notifikationer', plan: 'Strømtilstand', screenOff: 'Sluk skærmen efter', sleepAfter: 'Sæt pc’en i dvale efter', never: 'Aldrig', min: 'min', hr: 'time',
+    speed: 'Markørhastighed', swap: 'Byt om på venstre og højre knap', wheel: 'Linjer pr. rul', kdelay: 'Forsinkelse før gentagelse', krate: 'Gentagelseshastighed', anim: 'Animationseffekter',
+    cam: 'Kameraadgang for apps', micp: 'Mikrofonadgang for apps', locp: 'Placering for apps', ext: 'Vis filtypenavne', hidden: 'Vis skjulte filer', accentbar: 'Accentfarve på Start og proceslinje',
+    free: 'ledig af', autostart: 'Start Widgdows med Windows', glass: 'Glas på andre vinduer', glassA: 'Akryl', glassM: 'Mica', glassO: 'Fra', language: 'Sprog', loading: 'Indlæser…', more: 'Mere i Windows Indstillinger', needsWin: 'Nogle ændringer kræver, at du logger ud eller genstarter Stifinder, før de ses alle steder.' }
 };
 let L = 'en'; const t = k => (TX[L] || {})[k] ?? TX.en[k] ?? k;
 const NAV = [
@@ -39,6 +47,7 @@ const NAV = [
 const META = Object.fromEntries(NAV.flat().map(([k, ic, c]) => [k, { ic, c }]));
 const MSKEY = { wifi: 'wifi', bt: 'bt', net: 'net', notif: 'notif', focus: 'focus', sound: 'sound', display: 'display', appearance: 'colors', wallpaper: 'bg', battery: 'battery', lock: 'lock', privacy: 'privacy',
   accounts: 'accounts', apps: 'apps', keyboard: 'keyboard', mouse: 'mouse', date: 'date', lang: 'lang', storage: 'storage', update: 'update', access: 'access', general: 'about', dock: 'home' };
+let SYS = {}, WIFI = null, PWR = null, PRIV = null, STO = null;
 let cur = new URLSearchParams(location.search).get('pane') || 'general', hist = [], fwd = [], q = '', INFO = {}, VOL = null, DEV = null, BR = null, WP = null, BAT = null, drag = '';
 if (!META[cur]) cur = 'general';
 
@@ -56,6 +65,12 @@ function drawNav() {
 }
 function slider(k, v, icon, dis) { return `<div class="sl">${GI(icon, '16')}<input type="range" min="0" max="100" value="${Math.max(0, v)}" data-r="${k}"${dis || v < 0 ? ' disabled' : ''}>${GI(icon === 'sun' ? 'sun' : 'vol', '16')}</div>`; }
 function devList(f) { const ds = DEV && DEV[f] || []; return ds.length ? `<div class="ttl">${t(f === 'out' ? 'output' : 'input')} · ${t('device')}</div><div class="card">${ds.map(d => row(esc(d.name), `<span class="radio${d.def ? ' on' : ''}"></span>`, '', `data-dev="${esc(d.id)}" style="cursor:pointer"`)).join('')}</div>` : ''; }
+
+const sel = (k, opts, v) => `<select class="sel" data-sel="${k}">${opts.map(([val, lab]) => `<option value="${esc(val)}"${String(val) === String(v) ? ' selected' : ''}>${esc(lab)}</option>`).join('')}</select>`;
+const rng = (k, min, max, v) => `<input type="range" min="${min}" max="${max}" value="${v ?? min}" data-sys="${k}" style="max-width:260px">`;
+const loading = () => `<div class="card">${row(`<span class="mut">${t('loading')}</span>`, '')}</div>`;
+const TIMES = () => [[60, '1 ' + t('min')], [300, '5 ' + t('min')], [600, '10 ' + t('min')], [900, '15 ' + t('min')], [1800, '30 ' + t('min')], [3600, '1 ' + t('hr')], [7200, '2 ' + t('hr')], [0, t('never')]];
+const gb = b => (b / 1073741824).toFixed(0) + ' GB';
 const PANES = {
   wifi: () => hero('wifi', t('d_wifi')) + `<div class="card">${row(t('wifi'), `<span class="v">${INFO.wifi ? esc(INFO.wifi) + ' · ' + t('connected') : t('notConn')}</span>`)}${openRow('wifi')}</div>`,
   bt: () => hero('bt', t('d_bt')) + `<div class="card">${openRow('bt')}</div>`,
@@ -79,6 +94,28 @@ const PANES = {
 };
 ['access', 'lock', 'privacy', 'accounts', 'apps', 'keyboard', 'mouse', 'date', 'lang', 'storage', 'update'].forEach(k => { PANES[k] = () => hero(k, t('d_' + k)) + `<div class="card">${openRow(MSKEY[k])}</div>`; });
 
+PANES.wifi = () => { const r = SYS.wifi, w = WIFI;
+  return `<div class="card">${row(t('wifiRadio'), r ? sw('wifi', r === 'On') : '<span class="mut">–</span>', w && w.ssid ? `${t('connected')}: ${esc(w.ssid)} · ${t('signal')} ${w.signal}%` : t('notConn'))}${w && w.ssid ? row('', `<button class="b" data-do="disconnect">${t('disconnect')}</button>`) : ''}</div>`
+    + (!w ? loading() : `<div class="ttl">${t('known')}</div><div class="card">${w.known.length ? w.known.map(n => row(esc(n), n === w.ssid ? `<span class="v">${t('connected')}</span>` : (w.nets.includes(n) ? `<button class="b" data-do="connect" data-v="${esc(n)}">${t('connect')}</button>` : ''))).join('') : row(`<span class="mut">–</span>`, '')}</div>`
+      + `<div class="ttl">${t('networks')}</div><div class="card">${w.nets.map(n => row(esc(n), w.known.includes(n) ? '' : `<span class="mut">${GI('lock', '13')}</span>`)).join('') || row('<span class="mut">–</span>', '')}</div>`)
+    + `<div class="card">${openRow('wifi')}</div>`; };
+PANES.bt = () => `<div class="card">${row(t('btRadio'), SYS.bluetooth ? sw('bluetooth', SYS.bluetooth === 'On') : '<span class="mut">–</span>', t('d_bt'))}</div><div class="card">${row(t('more'), chev, '', 'data-ms="bt"')}</div>`;
+PANES.notif = () => `<div class="card">${PRIV ? row(t('banners'), sw('toast', PRIV.toast)) : row(`<span class="mut">${t('loading')}</span>`, '')}${row(t('focus'), chev, '', 'data-ms="focus"')}${row(t('more'), chev, '', 'data-ms="notif"')}</div>`;
+PANES.battery = () => { const b = BAT ? row(t('level'), `<span class="v">${Math.round(BAT.level * 100)}% · ${t(BAT.charging ? 'charging' : 'onbat')}</span>`) : '';
+  if (!PWR) return `<div class="card">${b}</div>` + loading();
+  return `<div class="card">${b}${PWR.plans.length ? row(t('plan'), sel('plan', PWR.plans.map(p => [p.id, p.name]), (PWR.plans.find(p => p.on) || {}).id)) : ''}
+    ${row(t('screenOff'), sel('screen', TIMES(), PWR.screen))}${row(t('sleepAfter'), sel('sleep', TIMES(), PWR.sleep))}</div><div class="card">${row(t('more'), chev, '', 'data-ms="power"')}</div>`; };
+PANES.mouse = () => `<div class="card">${row(t('speed'), rng('mspeed', 1, 20, SYS.mspeed))}${row(t('swap'), sw('mswap', SYS.mswap === 1))}${row(t('wheel'), rng('wheel', 1, 20, SYS.wheel))}</div><div class="card">${row(t('more'), chev, '', 'data-ms="mouse"')}</div>`;
+PANES.keyboard = () => `<div class="card">${row(t('kdelay'), rng('kdelay', 0, 3, 3 - (SYS.kdelay ?? 1)))}${row(t('krate'), rng('krate', 0, 31, SYS.krate))}</div><div class="card">${row(t('more'), chev, '', 'data-ms="keyboard"')}</div>`;
+PANES.access = () => `<div class="card">${row(t('anim'), sw('anim', SYS.anim === 1))}</div><div class="card">${row(t('more'), chev, '', 'data-ms="access"')}</div>`;
+PANES.privacy = () => !PRIV ? loading() : `<div class="card">${row(t('cam'), sw('cam', PRIV.cam))}${row(t('micp'), sw('mic', PRIV.mic))}${row(t('locp'), sw('loc', PRIV.loc))}</div>
+  <div class="card">${row(t('ext'), sw('ext', PRIV.ext))}${row(t('hidden'), sw('hidden', PRIV.hidden))}</div><div class="card">${row(t('more'), chev, '', 'data-ms="privacy"')}</div>`;
+PANES.storage = () => { if (!STO) return loading(); const used = STO.total - STO.free, p = used / STO.total * 100;
+  return `<div class="card"><div class="row"><div class="lb">C:<small>${gb(STO.free)} ${t('free')} ${gb(STO.total)}</small><div class="stb"><i style="width:${p.toFixed(1)}%"></i></div></div></div></div><div class="card">${row(t('more'), chev, '', 'data-ms="storage"')}</div>`; };
+const _app = PANES.appearance; PANES.appearance = () => _app().replace(`${row(t('accent'), chev, '', 'data-ms="colors"')}`, `${row(t('accentbar'), sw('accentbar', (INFO.theme || {}).prev === 1))}${row(t('accent'), chev, '', 'data-ms="colors"')}`) + `<p class="note">${t('needsWin')}</p>`;
+const _dock = PANES.dock; PANES.dock = () => { const s0 = INFO.settings || {}, langs = Object.entries(INFO.langs || { en: 'English' });
+  return _dock() + `<div class="card">${row(t('autostart'), sw('autostart', !!INFO.autostart))}${row(t('glass'), sel('glassm', [['acrylic', t('glassA')], ['mica', t('glassM')], ['off', t('glassO')]], s0.glass || 'acrylic'))}${row(t('language'), sel('lang', [['auto', 'Auto'], ...langs], s0.lang || 'en'))}</div>`; };
+
 function draw() {
   if (drag) return;
   drawNav(); $('#ttl').textContent = t(cur); $('#bk').disabled = !hist.length; $('#fw').disabled = !fwd.length;
@@ -88,6 +125,11 @@ function go(k) { if (k === 'editor') return api.openApp(); if (!META[k] || k ===
 function enter() {
   if (cur === 'sound') { api.audio('list'); api.audioState().then(s => { if (s && s.dev) DEV = s.dev; draw(); }); }
   if (cur === 'display') api.audio('getbright');
+  if (['wifi', 'bt', 'mouse', 'keyboard', 'access'].includes(cur)) api.sysGet('sys').then(d => { if (d) SYS = d; draw(); });
+  if (cur === 'wifi') api.sysGet('wifi').then(d => { WIFI = d || { ssid: '', signal: 0, nets: [], known: [] }; draw(); });
+  if (cur === 'battery') api.sysGet('power').then(d => { PWR = d || { plans: [], screen: null, sleep: null }; draw(); });
+  if (['privacy', 'notif'].includes(cur)) api.sysGet('privacy').then(d => { PRIV = d || { cam: true, mic: true, loc: true, toast: true, ext: false, hidden: false }; draw(); });
+  if (cur === 'storage') api.sysGet('storage').then(d => { STO = d; draw(); });
   if (cur === 'wallpaper') api.wallpaper(360).then(u => { WP = u; draw(); }).catch(() => {});
 }
 const thr = {}; const send = (k, c) => { const n = Date.now(); clearTimeout(thr[k]); if (!thr[k + 't'] || n - thr[k + 't'] > 120) { thr[k + 't'] = n; api.audio(c); } else thr[k] = setTimeout(() => { thr[k + 't'] = Date.now(); api.audio(c); }, 130); };
@@ -101,13 +143,24 @@ document.addEventListener('click', async e => {
   const s = e.target.closest('[data-sw]'); if (s) { const k = s.dataset.sw, on = !s.classList.contains('on'); s.classList.toggle('on', on);
     if (k === 'mout') api.audio('mute out ' + (on ? 1 : 0)); else if (k === 'min') api.audio('mute in ' + (on ? 1 : 0));
     else if (k === 'transp') { api.macTransp(on); INFO.theme = { ...(INFO.theme || {}), transp: on ? 1 : 0 }; }
+    else if (k === 'wifi' || k === 'bluetooth') api.sysSet(k, on ? 'On' : 'Off').then(d => { if (d) SYS = d; draw(); if (k === 'wifi') setTimeout(() => api.sysGet('wifi').then(w => { if (w) WIFI = w; draw(); }), 3000); });
+    else if (k === 'mswap' || k === 'anim') api.sysSet(k, on ? 1 : 0).then(d => { if (d) SYS = d; });
+    else if (['cam', 'mic', 'loc', 'toast', 'ext', 'hidden'].includes(k)) api.sysSet(k, on ? 1 : 0).then(d => { if (d) PRIV = d; });
+    else if (k === 'accentbar') api.sysSet(k, on ? 1 : 0);
+    else if (k === 'autostart') { INFO.autostart = on; api.autostart(on); }
     else { INFO.settings = { ...(INFO.settings || {}), [k]: on }; api.setSettings({ [k]: on }); }
     return; }
+  const dd = e.target.closest('[data-do]'); if (dd) { dd.disabled = true; dd.textContent = '…'; const w = await api.sysSet(dd.dataset.do, dd.dataset.v || ''); if (w) WIFI = w; setTimeout(() => api.sysGet('wifi').then(x => { if (x) WIFI = x; draw(); }), 2500); return draw(); }
   if (e.target.id === 'pickwp') { const p = await api.macWallpaper(); if (p) setTimeout(() => api.wallpaper(360).then(u => { WP = u; draw(); }), 1500); }
 });
 document.addEventListener('input', e => { const x = e.target; if (!x.dataset.r) return; const k = x.dataset.r, v = +x.value; drag = k;
   if (k === 'br') { BR = { ...(BR || { n: 1 }), v }; send('br', 'bright ' + v); } else { VOL = { ...(VOL || {}), [k === 'out' ? 'v' : 'iv']: v }; send(k, `vol ${k} ${v}`); } });
-document.addEventListener('change', () => { drag = ''; });
+document.addEventListener('change', e => { drag = ''; const x = e.target;
+  if (x.dataset.sys) { const k = x.dataset.sys, v = k === 'kdelay' ? 3 - +x.value : +x.value; api.sysSet(k, v).then(d => { if (d) SYS = d; }); }
+  if (x.dataset.sel) { const k = x.dataset.sel, v = x.value;
+    if (k === 'plan' || k === 'screen' || k === 'sleep') api.sysSet(k, v).then(d => { if (d) PWR = d; draw(); });
+    else if (k === 'glassm') { INFO.settings = { ...(INFO.settings || {}), glass: v }; api.setSettings({ glass: v }); }
+    else if (k === 'lang') { INFO.settings = { ...(INFO.settings || {}), lang: v }; api.setSettings({ lang: v }); } } });
 $('#q').addEventListener('input', e => { q = e.target.value.trim(); drawNav(); });
 $('#bk').innerHTML = GI('down', '16').replace('<svg', '<svg style="transform:rotate(90deg)"'); $('#fw').innerHTML = GI('down', '16').replace('<svg', '<svg style="transform:rotate(-90deg)"');
 $('#bk').onclick = () => { if (!hist.length) return; fwd.push(cur); cur = hist.pop(); enter(); draw(); };

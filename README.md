@@ -111,3 +111,7 @@ MIT. See [LICENSE](LICENSE).
 - Red app theme and a cleaner editor (segmented tabs, focus rings, red accents in gallery, tour and Quick Settings).
 - Win+I opens the Widgdows Settings window when "macOS-style Settings" is on.
 - The window buttons option is also in the Taskbar tab. The background-apps list keeps its scroll position even when the dock redraws.
+
+### 0.13.1
+
+- The Widgdows Settings window now changes settings itself: Wi-Fi on/off and connect to known networks, Bluetooth on/off, notifications on/off, power mode and screen/sleep timers, mouse speed, button swap and scroll lines, key repeat, animation effects, camera/microphone/location access, file extensions and hidden files, accent color on Start/taskbar, storage overview, and Widgdows' own options (start with Windows, glass, language).

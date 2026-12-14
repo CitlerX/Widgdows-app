@@ -349,13 +349,13 @@ ipcMain.on('settings-open', (_, pane) => openSettings(pane));
 const regPersonalize = (name, v) => spawn('reg', ['add', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize', '/v', name, '/t', 'REG_DWORD', '/d', String(v), '/f'], { windowsHide: true, stdio: 'ignore' });
 const regRead = () => new Promise(res => require('child_process').execFile('reg', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize'], { windowsHide: true, timeout: 4000 }, (e, o) => {
   const g = k => { const m = new RegExp(k + '\\s+REG_DWORD\\s+0x([0-9a-f]+)', 'i').exec(String(o || '')); return m ? parseInt(m[1], 16) : null; };
-  res({ light: g('AppsUseLightTheme'), sysLight: g('SystemUsesLightTheme'), transp: g('EnableTransparency') }); }));
+  res({ light: g('AppsUseLightTheme'), sysLight: g('SystemUsesLightTheme'), transp: g('EnableTransparency'), prev: g('ColorPrevalence') }); }));
 ipcMain.handle('mac-info', async () => {
   const wifi = process.platform !== 'win32' ? '' : await new Promise(res => require('child_process').execFile('netsh', ['wlan', 'show', 'interfaces'], { windowsHide: true, timeout: 4000 }, (e, o) => {
     const m = /^\s*SSID\s*:\s*(.+)$/m.exec(String(o || '')); res(m ? m[1].trim() : ''); }));
   const c = os.cpus();
   return { user: os.userInfo().username, host: os.hostname(), os: `Windows ${os.release()}`, cpu: c[0] ? c[0].model.trim() : '', cores: c.length, ram: Math.round(os.totalmem() / 1073741824), wifi,
-    theme: process.platform === 'win32' ? await regRead() : {}, version: app.getVersion(), settings: settingsOf() };
+    theme: process.platform === 'win32' ? await regRead() : {}, version: app.getVersion(), settings: settingsOf(), autostart: app.getLoginItemSettings().openAtLogin, langs: Object.fromEntries(Object.entries(readLocales()).map(([k, v]) => [k, v._name || k])) };
 });
 ipcMain.on('mac-theme', (_, mode) => { if (process.platform !== 'win32') return; if (mode === 'light' || mode === 'dark') { const v = mode === 'light' ? 1 : 0; regPersonalize('AppsUseLightTheme', v); regPersonalize('SystemUsesLightTheme', v); } });
 ipcMain.on('mac-transp', (_, on) => { if (process.platform === 'win32') regPersonalize('EnableTransparency', on ? 1 : 0); });
@@ -425,6 +425,7 @@ ipcMain.handle('weather', async (_, city) => {
     wxCache.set(city, { at: Date.now(), d }); return d;
   } catch { return null; }
 });
+require('./syset')({ ipcMain, app, fs, path, psArgs });
 require('./feeds')({ ipcMain, net, safeStorage, app, fs, path }); // live data for widgets (Discord, crypto, news, ...)
 ipcMain.handle('disk', () => { try { const s = fs.statfsSync(process.platform === 'win32' ? (process.env.SystemDrive || 'C:') + '\\' : '/'); const tot = s.blocks * s.bsize, free = s.bavail * s.bsize; return { pct: Math.round((1 - free / tot) * 100), freeGb: Math.round(free / 1e9), up: os.uptime() }; } catch { return null; } });
 let genericPng = null;
