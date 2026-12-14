@@ -4,7 +4,8 @@
 # The config file (argument) says what to do: "start" = Windows key alone opens the Widgdows Start menu,
 # "wini" = Win+I opens the Widgdows Settings window instead of the Windows Settings app.
 param([string]$cfg = '')
-Add-Type -TypeDefinition @"
+. (Join-Path $PSScriptRoot 'addtype.ps1')
+Add-Cached 'winkey' @() @"
 using System; using System.IO; using System.Runtime.InteropServices; using System.Diagnostics; using System.Threading;
 public class WK {
   delegate IntPtr Proc(int n, IntPtr w, IntPtr l);

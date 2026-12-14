@@ -64,8 +64,9 @@ function glassSync() { // glass backdrop + rounded corners on other windows (Win
   if (!glassProc) { glassProc = spawn('powershell', psArgs('glass.ps1', String(process.pid), mf), { stdio: 'ignore', windowsHide: true }); glassProc.on('exit', () => { glassProc = null; }); }
 }
 /* macOS "genie" minimize for every window (genie.ps1); closing its input makes it switch Windows' own animation back on */
-let genieProc = null;
+let genieProc = null; const BOOT_T = Date.now();
 function genieSync() {
+  if (Date.now() - BOOT_T < 12000) return; // helpers that are not needed to show the widgets start a little later
   const on = process.platform === 'win32' && settingsOf().genie !== false;
   if (on && !genieProc) { genieProc = spawn('powershell', psArgs('genie.ps1', String(process.pid)), { stdio: ['pipe', 'ignore', 'pipe'] }); let er = '';
     genieProc.stderr.on('data', d => { er += d; }); genieProc.on('exit', c => { if (c) logLine('genie exited ' + c + ' ' + er.slice(0, 300)); genieProc = null; }); genieProc.stdin.on('error', () => {}); }
@@ -75,6 +76,7 @@ function genieSync() {
 let dmProc = null, dmLast = '';
 const dmRects = new Map();
 function dmSync() {
+  if (Date.now() - BOOT_T < 9000) return;
   const want = deskOn();
   if (!want) { if (dmProc) { dmProc.kill(); dmProc = null; dmLast = ''; } return; }
   if (!dmProc) {
@@ -349,6 +351,7 @@ function migrateOld() { // moves layout and presets from the old folder (before 
 app.whenReady().then(() => {
   iconGuardInit();
   if (!gotLock) return;
+  logLine(`startup: Windows has been on for ${Math.round(os.uptime())} s, Widgdows needed ${process.uptime().toFixed(1)} s to get ready${process.argv.includes('--hidden') ? ' (started with Windows)' : ''}`);
   migrateOld();
   syncWindows();
   createApp();

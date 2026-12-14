@@ -1,7 +1,8 @@
 # Controls the Windows taskbar. Reads one JSON line at a time from stdin:
 # {"autohide":true,"align":"keep|left|center","state":0-4,"color":<AABBGGRR som int>}  eller {"restore":true}
 # When Widgdows closes (stdin closes), the taskbar is restored automatically.
-Add-Type @"
+. (Join-Path $PSScriptRoot 'addtype.ps1')
+Add-Cached 'taskbar' @() @"
 using System; using System.Runtime.InteropServices;
 public class TB {
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int l, t, r, b; }

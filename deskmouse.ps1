@@ -3,7 +3,8 @@
 # (low-level hook) and, when the left button goes down on the desktop exactly where a widget button is, takes that click
 # and prints "click <x> <y>" (screen pixels). Widgdows then clicks the button itself.
 # Reads lines from stdin:  r x,y,w,h;x,y,w,h;...   (the button areas in screen pixels; empty = none)
-Add-Type -TypeDefinition @"
+. (Join-Path $PSScriptRoot 'addtype.ps1')
+Add-Cached 'deskmouse' @() @"
 using System; using System.Text; using System.Threading; using System.Collections.Generic; using System.Runtime.InteropServices;
 public static class DM {
   [StructLayout(LayoutKind.Sequential)] struct PT { public int x, y; }

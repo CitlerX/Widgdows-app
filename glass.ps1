@@ -1,7 +1,8 @@
 # Gives other windows a glass backdrop and rounded corners (Windows 11): sets the DWM backdrop type and corner preference on every normal window.
 # Where an app draws its own opaque content the glass only shows in the title bar / frame area. The mode comes from a small file (acrylic, mica or off).
 param([int]$SelfPid = 0, [string]$ModeFile = '')
-Add-Type -ErrorAction Stop -TypeDefinition @"
+. (Join-Path $PSScriptRoot 'addtype.ps1')
+Add-Cached 'glass' @() @"
 using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
 public static class GL {
   public delegate bool EP(IntPtr h, IntPtr l);

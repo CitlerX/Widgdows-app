@@ -162,3 +162,9 @@ MIT. See [LICENSE](LICENSE).
 - "Run as administrator" in the dock's right-click menu (Windows asks with its own UAC prompt).
 - Wallpaper Engine: the Start menu and frosted widgets now use the preview picture of your current Wallpaper Engine wallpaper automatically (found through Steam), so they work even when the Windows wallpaper can't be changed. The Start menu tab also has "picture behind the glass" buttons and a color-only option.
 - New widget: days since. New layout: Clear (no boxes).
+
+### 0.15.5
+
+- Faster start: the helper scripts compile their C# code only once and keep it in `%APPDATA%\Widgdows\pscache`. Before, every start (also right after turning on the PC) ran the C# compiler about ten times at once.
+- Helpers that are not needed to show the widgets (genie effect, desktop clicks) start a few seconds later.
+- debug.log now records how long Windows had been on when Widgdows started, and how long Widgdows took to get ready.

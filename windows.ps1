@@ -8,7 +8,8 @@ try { New-Item -ItemType Directory -Force -Path (Split-Path $log) | Out-Null } c
 function Log($m) { try { Add-Content -Path $log -Value ((Get-Date -Format 'HH:mm:ss') + ' ' + $m) } catch {} }
 Log 'windows.ps1 started (fullscreen test)'
 try {
-Add-Type -ErrorAction Stop -TypeDefinition @"
+. (Join-Path $PSScriptRoot 'addtype.ps1')
+Add-Cached 'windows' @() @"
 using System; using System.Text; using System.Runtime.InteropServices;
 namespace W2 {
   [StructLayout(LayoutKind.Sequential)] public struct RC { public int L, T, R, B; }

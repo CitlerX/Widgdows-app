@@ -3,7 +3,8 @@
 # off while this runs (only for this Windows session) and switched back when Widgdows closes.
 # Argument: Widgdows' process id (its own windows animate themselves and are skipped).
 param([int]$own = 0)
-Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @"
+. (Join-Path $PSScriptRoot 'addtype.ps1')
+Add-Cached 'genie' @('System.Windows.Forms', 'System.Drawing') @"
 using System; using System.Collections.Generic; using System.Drawing; using System.Windows.Forms; using System.Runtime.InteropServices; using System.Threading;
 public class Genie : Form {
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }

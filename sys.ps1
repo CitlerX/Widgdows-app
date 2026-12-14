@@ -4,7 +4,8 @@
 # keys: wifi|bluetooth|night On/Off, mspeed 1-20, mswap 0/1, wheel 1-20, kdelay 0-3, krate 0-31, anim 0/1
 param([string]$cmd = 'get', [string]$key = '', [string]$val = '')
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-Add-Type -TypeDefinition @"
+. (Join-Path $PSScriptRoot 'addtype.ps1')
+Add-Cached 'sys' @() @"
 using System; using System.Runtime.InteropServices;
 public static class SP {
   [DllImport("user32.dll")] static extern bool SystemParametersInfo(uint a, uint u, ref int p, uint f);

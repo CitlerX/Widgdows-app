@@ -1,6 +1,7 @@
 # Watches the Windows master volume and writes one JSON line when it changes (volume level 0-100 and mute)
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-Add-Type -TypeDefinition @"
+. (Join-Path $PSScriptRoot 'addtype.ps1')
+Add-Cached 'volume' @() @"
 using System;
 using System.Runtime.InteropServices;
 [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

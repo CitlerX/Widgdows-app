@@ -5,7 +5,8 @@
 # Reads commands, one per line:  list | vol out|in <0-100> | mute out|in 0|1 | def <device id> | bright <0-100> | getbright
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 try {
-Add-Type -TypeDefinition @"
+. (Join-Path $PSScriptRoot 'addtype.ps1')
+Add-Cached 'audio' @() @"
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;

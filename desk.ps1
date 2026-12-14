@@ -1,6 +1,7 @@
 # Attaches the widget windows to the desktop (like a wallpaper), so they stay under every app and survive Win+D.
 # Reads one command per line from stdin:  attach|detach <hwnd> <x> <y> <w> <h>   (x/y/w/h = screen pixels)
-Add-Type -ErrorAction Stop -TypeDefinition @"
+. (Join-Path $PSScriptRoot 'addtype.ps1')
+Add-Cached 'desk' @() @"
 using System; using System.Runtime.InteropServices;
 public static class DK {
   public delegate bool EP(IntPtr h, IntPtr l);
