@@ -263,6 +263,7 @@ const TYPES = {
     html: o => o.items.length ? `<div class="al">${o.items.map(i => `<div class="ai" ${i.uwp ? `data-uwp="${esc(i.uwp)}"` : `data-launch="${esc(i.path)}"`} title="${esc(i.name)}">${i.icon ? `<img src="${i.icon}" alt="">` : `<span class="ph">${esc((i.name || '?')[0])}</span>`}<small>${esc(i.name)}</small></div>`).join('')}</div>` : `<div class="in"><small>${t('w.adddock')}</small></div>` },
   custom: { w: 240, h: 140, o: { html: DEFAULT_HTML, label: '', date: '' }, f: [['html', 'code', 'f.html'], ['label', 'text', 'f.label'], ['date', 'date', 'f.date']], html: o => tpl(o) }
 };
+Object.assign(TYPES, EXTRA_TYPES); // live-data widgets and small tools, see widgets2.js
 
 /* ===== Creating widgets ===== */
 const uid = () => 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -496,6 +497,7 @@ function pStyle(b) {
       : kind.startsWith('sel:') ? `<label>${t(lab)}</label><select data-o="${k}">${kind.slice(4).split(',').map(v => `<option value="${v}"${(w.o[k] || '') === v ? ' selected' : ''}>${t('opt.' + (v || 'none'))}</option>`).join('')}</select>`
       : kind === 'island' ? islandHtml(w) : kind === 'apps' ? appsHtml(w)
       : kind === 'file' ? `<label>${t(lab)}</label><button class="g" id="pick">${t('f.pick')}</button>`
+      : kind === 'secret' ? `<label>${t(lab)}</label><div class="row"><input type="password" id="dctok" placeholder="${t('f.dcph')}" autocomplete="off"><button class="g" id="dcsave">${t('f.dcsave')}</button></div><p class="mut" id="dcmsg">${t('f.dchelp')}</p>`
       : kind === 'area' ? `<label>${t(lab)}</label><textarea data-o="${k}" rows="3">${esc(w.o[k])}</textarea>`
       : kind === 'code' ? `<label>${t(lab)}</label><textarea class="code" data-o="${k}" rows="10" spellcheck="false">${esc(w.o[k])}</textarea><p class="mut">${t('c.help')}<br><code>{{time}} {{hour}} {{min}} {{sec}} {{date}} {{weekday}} {{cpu}} {{ram}} {{bat}} {{charging}} {{title}} {{artist}} {{days}} {{label}} {{ring:cpu}} {{bar:ram}}</code></p>`
       : `<label>${t(lab)}</label><input type="${kind}" data-o="${k}" value="${esc(w.o[k])}">`;
@@ -503,8 +505,10 @@ function pStyle(b) {
   if (w.type === 'group') h += `<button id="ungrp" style="margin-top:12px">${t('ungroup')}</button>`;
   b.innerHTML = h + `<div class="row" style="margin-top:14px"><button class="g" id="dup">${t('dup')}</button><button class="r" id="del">${t('del')}</button></div>`;
 
+  if (w.type === 'discord') api.discordStatus().then(s => { const m = $('#dcmsg'); if (m && s && s.has) m.textContent = t('f.dcsaved') + ' ' + t('f.dchelp'); });
   b.oninput = e => {
-    const x = e.target;
+    const x = e.target; if (x.id === 'dctok') return;
+    if (w.type === 'pomo') delete TIMERS['p:' + w.id];
     if (x.dataset.w) { w[x.dataset.w] = x.checked; save(); return; }
     if (x.dataset.s) { const k = x.dataset.s; s[k] = x.type === 'checkbox' ? x.checked : x.type === 'range' ? +x.value : x.value; if (k === 'font') s.fontFile = ''; restyle(w); if (k === 'grad' || k === 'theme') pStyle(b); }
     if (x.dataset.ix !== undefined) { w.o.items[+x.dataset.ix][x.dataset.f] = x.type === 'number' ? +x.value : x.value; if (x.dataset.f === 'min') delete TIMERS[w.id + ':' + x.dataset.ix]; cache[w.id] = null; fill(); }
@@ -514,6 +518,7 @@ function pStyle(b) {
   b.onclick = async e => {
     const x = e.target.closest('button'); if (!x) return; const d = x.dataset;
     const touch = () => { cache[w.id] = null; fill(); save(); };
+    if (x.id === 'dcsave') { const inp = $('#dctok'), r = await api.discordToken(inp.value), m = $('#dcmsg'); inp.value = ''; if (m) m.textContent = r.ok ? (r.cleared ? t('f.dcremoved') : t('f.dcsaved') + ' (' + r.name + ')') : t(r.error === 'secure' ? 'f.dcsecure' : r.error === 'token' ? 'w.dctoken' : 'w.feederr'); Object.keys(FEED).forEach(k => { if (k.startsWith('discord|')) delete FEED[k]; }); touch(); return; }
     if (x.id === 'pick') { const f = await api.pickImage(); if (f) { w.o.src = f; touch(); } }
     else if (x.id === 'fontfile') { const f = await api.pickFont(); if (f) { s.font = f.split(/[\\/]/).pop().replace(/\.[^.]+$/, ''); s.fontFile = f; delete loaded[s.font]; restyle(w); save(); pStyle(b); } }
     else if (x.id === 'addapp') { const a = await api.pickApp(); if (a) { w.o.items.push(a); touch(); pStyle(b); } }
@@ -530,7 +535,7 @@ function pStyle(b) {
   };
 }
 
-const LAYOUT_NAMES = { crimson: 'wel.crimson', focus: 'wel.focus', dash: 'wel.dash', music: 'wel.music', zen: 'wel.zen', neon: 'wel.neon', bento: 'wel.bento', island: 'wel.island', min: 'wel.min', full: 'wel.full' };
+const LAYOUT_NAMES = { crimson: 'wel.crimson', focus: 'wel.focus', dash: 'wel.dash', music: 'wel.music', zen: 'wel.zen', neon: 'wel.neon', live: 'wel.live', bento: 'wel.bento', island: 'wel.island', min: 'wel.min', full: 'wel.full' };
 const UPL = () => UP.map((u, i) => ({ ...u, i })).filter(u => u.layout);
 function pPresets(b) {
   const one = sel.length === 1, cur = () => L.find(x => x.id === sel[0]);
@@ -568,7 +573,7 @@ function pPresets(b) {
   b.onclick = async e => {
     const ud = e.target.closest('[data-ud]'); if (ud) { UP.splice(+ud.dataset.ud, 1); api.setPresets(UP); return pPresets(b); }
     const lud = e.target.closest('[data-lud]'); if (lud) { UP.splice(+lud.dataset.lud, 1); api.setPresets(UP); return pPresets(b); }
-    const ls = e.target.closest('[data-ls]'); if (ls) { if (['bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'zen', 'neon'].includes(ls.dataset.ls)) replaceTaskbar(); L = STARTERS[ls.dataset.ls](); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); return; }
+    const ls = e.target.closest('[data-ls]'); if (ls) { if (['bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'zen', 'neon', 'live'].includes(ls.dataset.ls)) replaceTaskbar(); L = STARTERS[ls.dataset.ls](); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); return; }
     const lu = e.target.closest('[data-lu]'); if (lu) { const u = UP[+lu.dataset.lu]; if (u) { L = reID(structuredClone(u.layout)); render(); save(); } return; }
     if (e.target.closest('#pslay')) { const nm = $('#plname').value.trim() || t('p.layout'); UP.push({ name: nm, layout: structuredClone(L) }); api.setPresets(UP); return pPresets(b); }
     const c = e.target.closest('.pvc');
@@ -680,6 +685,7 @@ STARTERS.focus = () => pack([['clock', -300, -220, 600, 260], ['weather', -300, 
 STARTERS.dash = () => pack([['cpu', -520, -260, 240, 200], ['ram', -260, -260, 240, 200], ['disk', 0, -260, 240, 200], ['battery', 260, -260, 260, 200], ['calendar', -520, -40, 300, 300], ['weekbar', -200, -40, 420, 140], ['uptime', -200, 120, 200, 140], ['volume', 20, 120, 200, 140], ['dayprogress', 240, -40, 280, 140], ['yearprogress', 240, 120, 280, 140]], { bg: '#10141c', a: 0.7, blur: 14, r: 18, c: '#e8f0ff' });
 STARTERS.music = () => pack([['vinyl', -520, -250, 440, 440], ['player', -50, -250, 560, 190], ['lyrics', -50, -40, 560, 230], ['media', -520, 210, 440, 120], ['clock', -50, 220, 560, 120]], SUN);
 STARTERS.zen = () => pack([['moon', -480, -240, 260, 260], ['clock', -190, -240, 480, 260], ['yeardots', -480, 40, 480, 280], ['weeknum', 20, 40, 240, 130], ['dayprogress', 20, 190, 240, 130], ['text', 280, 40, 240, 280, { text: 'Slow down.' }]], PAPER);
+STARTERS.live = () => pack([['discord', -520, -250, 360, 300], ['crypto', -140, -250, 300, 170], ['hn', 180, -250, 340, 300], ['sun', -140, -60, 300, 110], ['github', -520, 80, 360, 130], ['ping', -140, 70, 140, 140], ['fx', 20, 70, 140, 140], ['clock', 180, 80, 340, 130], ['todo', -520, 230, 360, 150], ['pomo', -140, 230, 300, 150], ['weather', 180, 230, 340, 150]], SOFT);
 STARTERS.neon = () => pack([['clock', -520, -250, 520, 220], ['analog', 30, -250, 260, 260], ['binary', -520, 10, 340, 200], ['cpu', -160, 30, 240, 180], ['ram', 100, 30, 240, 180], ['count', -520, 240, 340, 130], ['worldclock', -160, 240, 240, 130], ['date', 100, 240, 240, 130]], NEON);
 function toast(msg) { const e = $('#toast'); e.textContent = msg; e.style.display = 'block'; setTimeout(() => { e.style.display = 'none'; }, 9000); }
 function showWelcome() {
@@ -688,7 +694,7 @@ function showWelcome() {
     <div class="pg">${[['crimson', 'wel.crimson'], ['bento', 'wel.bento'], ['island', 'wel.island'], ['min', 'wel.min'], ['full', 'wel.full'], ['skip', 'wel.skip']].map(([k, l]) => `<button class="${k === 'skip' ? 'g' : ''}" data-w="${k}">${t(l)}</button>`).join('')}</div></div>`;
   el.onclick = e => {
     const x = e.target.closest('button'); if (!x) return;
-    L = x.dataset.w === 'skip' ? [] : STARTERS[x.dataset.w](); if (['bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'zen', 'neon'].includes(x.dataset.w)) replaceTaskbar(); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); el.style.display = 'none'; toast(t('wel.tip'));
+    L = x.dataset.w === 'skip' ? [] : STARTERS[x.dataset.w](); if (['bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'zen', 'neon', 'live'].includes(x.dataset.w)) replaceTaskbar(); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); el.style.display = 'none'; toast(t('wel.tip'));
   };
 }
 
@@ -777,6 +783,7 @@ function galleryItems() {
     T_('battery', 'system'), T_('cpu', 'system'), T_('ram', 'system'), T_('volume', 'system'), T_('disk', 'system'), T_('uptime', 'system'),
     T_('media', 'media'), T_('vinyl', 'media'), T_('player', 'media'), T_('lyrics', 'media'),
     ...SAMPLES.map(n => ({ label: t('pw.photo') + ' · ' + t('sp.' + n), cat: 'photos', make: () => { const w = mk('image', 0, 0); w.o.src = 'sample:' + n; return w; } })), T_('image', 'photos'),
+    ...['discord', 'crypto', 'hn', 'reddit', 'rss', 'github', 'fx', 'sun', 'aqi', 'ping', 'quake', 'iss', 'clip'].map(k => T_(k, 'live')), ...['pomo', 'stopwatch', 'todo', 'notes'].map(k => T_(k, 'tools')),
     T_('weather', 'other'), T_('greeting', 'other'), T_('text', 'other'), T_('custom', 'other'), T_('apps', 'other'), T_('island', 'other'), T_('dock', 'other'),
     ...UP.filter(u => u.widget).map(u => ({ label: u.name, cat: 'mine', make: () => reID(structuredClone(u.widget)) }))];
 }
@@ -784,7 +791,7 @@ function clearGV() { GV.forEach(w => walk([w], x => { if (els[x.id]) els[x.id].r
 function openGallery() { $('#wg').style.display = 'flex'; drawGallery(); }
 function closeGallery() { $('#wg').style.display = 'none'; clearGV(); }
 function drawGallery() {
-  const el = $('#wg'), cats = ['all', 'featured', 'clocks', 'system', 'media', 'photos', 'other', 'mine'], q = wgQ.toLowerCase();
+  const el = $('#wg'), cats = ['all', 'featured', 'live', 'tools', 'clocks', 'system', 'media', 'photos', 'other', 'mine'], q = wgQ.toLowerCase();
   clearGV();
   const items = galleryItems().filter(i => (wgCat === 'all' || i.cat === wgCat) && (!q || i.label.toLowerCase().includes(q)));
   el.innerHTML = `<div class="wgh"><b>${t('wg.title')}</b><input id="wgq" placeholder="${t('wg.search')}" value="${esc(wgQ)}"><button class="g" id="wgx">${GI('close')}</button></div>
@@ -861,6 +868,7 @@ addEventListener('click', e => {
   const el = e.target.closest('[data-launch],[data-focus],[data-act],[data-uwp]'); if (!el) return;
   const d = el.dataset;
   if (d.focus) api.focus(d.focus); else if (d.launch) api.launch(d.launch); else if (d.uwp) api.startLaunch({ uwp: d.uwp });
+  else if (d.act && /^(pomo|sw|swr|todo|clip):/.test(d.act)) x2Click(d.act);
   else if (d.act && d.act.startsWith('timer:')) timerToggle(d.act.slice(6)); else if (d.act && d.act.startsWith('media:')) api.mediaKey(d.act.slice(6));
   else if (d.act === 'start') api.startToggle(); else if (d.act === 'more') { moreOpen = !moreOpen; L.forEach(x => { if (x.type === 'dock') cache[x.id] = null; }); fill(); } else if (d.act) api.act(d.act);
 });

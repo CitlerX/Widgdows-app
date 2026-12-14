@@ -371,6 +371,7 @@ ipcMain.handle('weather', async (_, city) => {
     wxCache.set(city, { at: Date.now(), d }); return d;
   } catch { return null; }
 });
+require('./feeds')({ ipcMain, net, safeStorage, app, fs, path }); // live data for widgets (Discord, crypto, news, ...)
 ipcMain.handle('disk', () => { try { const s = fs.statfsSync(process.platform === 'win32' ? (process.env.SystemDrive || 'C:') + '\\' : '/'); const tot = s.blocks * s.bsize, free = s.bavail * s.bsize; return { pct: Math.round((1 - free / tot) * 100), freeGb: Math.round(free / 1e9), up: os.uptime() }; } catch { return null; } });
 let genericPng = null;
 const isGeneric = async img => { // the plain "blank program" icon Windows gives when an app has none of its own

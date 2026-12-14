@@ -17,6 +17,15 @@
 - **Languages**: English (default), Danish, German, Swedish and Spanish. Add your own in `locales/`.
 - **Multi-monitor** support.
 
+## Live widgets (0.10)
+
+Widgets that show live data (they refresh on their own): **Discord messages**, crypto prices, Hacker News, Reddit, news feed (any RSS/Atom address), GitHub stars, exchange rate, sunrise and sunset, air quality, internet latency, latest earthquake, the space station and clipboard history. Plus small tools: focus timer, stopwatch, to-do list and sticky note. Open them from **+ Add widget** (the *Live* and *Tools* tabs), or start from the new **Live dashboard** layout.
+
+**Discord messages** use your own Discord bot (reading someone's personal account or DMs is against Discord's rules, so that is not supported):
+1. Create an application and bot at discord.com/developers, turn on *Message Content Intent*, and invite the bot to your server.
+2. In Discord, turn on Developer Mode (Settings > Advanced), right-click a channel and choose *Copy ID*.
+3. Add the widget, paste the bot token and the channel ID(s) in its settings. The token is stored encrypted on your PC only and is never written to the layout file.
+
 ## Install (Windows 10/11)
 
 Widgdows is not signed yet, so Windows shows a warning the first time. That is expected.
