@@ -175,6 +175,12 @@ Object.assign(EXTRA_TYPES, {
     return `<div class="in"><small>${now < a ? t('w.notstarted') : now >= b ? t('w.dayover') : t('w.leftday', { n: Math.floor((b - now) / 60) + ':' + W3P((b - now) % 60) })}</small>${big(p.toFixed(0) + '%', 30)}<i class="bar"><u style="width:${p}%"></u></i></div>`; } }
 });
 
+/* ===== 0.15.4: days since ===== */
+Object.assign(EXTRA_TYPES, {
+  since: { w: 240, h: 140, o: { label: 'Days since we met', date: '2025-06-01' }, f: [['label', 'text', 'f.label'], ['date', 'date', 'f.date']], html: o => { const a = Date.parse(o.date); if (!a) return `<div class="in"><small>${t('w.goalset')}</small></div>`;
+    const d = Math.floor((Date.now() - a) / 864e5); return `<div class="in"><small>${esc(o.label || '')}</small>${big(d.toLocaleString(loc()), 40)}<small>${t('w.days')}</small></div>`; } }
+});
+
 function x3Click(k, id, n, w, touch, act) {
   if (k === 'ball') { BALLS[id] = { t: Date.now(), a: Math.floor(Math.random() * BALL.length) }; touch(); setTimeout(touch, 950); return true; }
   if (k === 'qtg') { if (n === 'mute') { const m = !(S.vol && S.vol.m); if (S.vol) S.vol.m = m; api.audio('mute out ' + (m ? 1 : 0)); touch(); return true; }

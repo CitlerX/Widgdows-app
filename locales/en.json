@@ -665,5 +665,13 @@
  "w.toweekend": "Until the weekend",
  "w.notstarted": "Not started yet",
  "w.dayover": "Done for today",
- "w.leftday": "{n} left"
+ "w.leftday": "{n} left",
+ "cx.admin": "Run as administrator",
+ "sm.pic": "Picture behind the glass",
+ "sm.nowp": "No picture, only the color",
+ "sm.wehint": "With Wallpaper Engine, Widgdows uses the preview picture of your current wallpaper automatically. \"Snapshot of the screen\" also works.",
+ "sm.picok": "Picture updated",
+ "t.since": "Days since",
+ "w.days": "days",
+ "wel.clear": "Clear (no boxes – lets Wallpaper Engine shine)"
 }

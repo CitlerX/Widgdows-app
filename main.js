@@ -256,7 +256,7 @@ function syncNotch() {
 /* ===== Start menu (Windows key) ===== */
 const startCfg = () => ({ winKey: true, groups: [], ...(settingsOf().start || {}) });
 const clampN = (v, a, b, d) => Math.min(b, Math.max(a, Number.isFinite(+v) && v !== '' && v != null ? +v : d));
-const startLook = () => { const s = startCfg(); return { w: clampN(s.w, 480, 1100, 640), h: clampN(s.h, 320, 800, 430), align: ['left', 'center', 'right'].includes(s.align) ? s.align : 'center', view: s.view === 'list' ? 'list' : 'grid', power: s.power !== false, op: clampN(s.op, 10, 95, 50), r: clampN(s.r, 0, 40, 22), gap: clampN(s.gap, 0, 300, 100), ...Object.fromEntries(['bg', 'tint', 'ac', 'c'].map(k => [k, /^#[0-9a-f]{6}$/i.test(s[k] || '') ? s[k] : ''])), fin: ['liquid', 'frost', 'neon', 'gloss'].includes(s.fin) ? s.fin : '' }; };
+const startLook = () => { const s = startCfg(); return { w: clampN(s.w, 480, 1100, 640), h: clampN(s.h, 320, 800, 430), align: ['left', 'center', 'right'].includes(s.align) ? s.align : 'center', view: s.view === 'list' ? 'list' : 'grid', power: s.power !== false, op: clampN(s.op, 10, 95, 50), r: clampN(s.r, 0, 40, 22), gap: clampN(s.gap, 0, 300, 100), ...Object.fromEntries(['bg', 'tint', 'ac', 'c'].map(k => [k, /^#[0-9a-f]{6}$/i.test(s[k] || '') ? s[k] : ''])), fin: ['liquid', 'frost', 'neon', 'gloss'].includes(s.fin) ? s.fin : '', nowp: !!s.nowp }; };
 function createStart() {
   startWin = new BrowserWindow({ width: startLook().w, height: startLook().h, show: false, frame: false, transparent: true, resizable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false, icon: ICON,
     webPreferences: { preload: path.join(__dirname, 'preload.js') } });
@@ -544,6 +544,8 @@ ipcMain.on('act', (_, a) => {
 const toEditor = (ch, it) => { if (!it) return; if (appWin && !appWin.isDestroyed()) return appWin.webContents.send(ch, it); createApp(); appWin.webContents.once('did-finish-load', () => setTimeout(() => appWin.webContents.send(ch, it), 1500)); };
 ipcMain.on('pin-app', (_, it) => toEditor('pin-app', it)); // right-click in the start menu or the dock → pin to the dock (the editor owns the layout)
 ipcMain.on('unpin-app', (_, it) => toEditor('unpin-app', it));
+ipcMain.on('run-admin', (_, p) => { p = String(p || ''); if (process.platform !== 'win32' || !p || !fs.existsSync(p)) return; logLine('run as admin: ' + path.basename(p));
+  spawn('powershell', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', `Start-Process -Verb RunAs -FilePath '${p.replace(/'/g, "''")}'`], { windowsHide: true, stdio: 'ignore' }); }); // Windows shows its own UAC prompt
 ipcMain.on('show-file', (_, p) => { p = String(p || ''); if (p && fs.existsSync(p)) shell.showItemInFolder(p); });
 ipcMain.on('pin-start', async (_, it, on) => {
   if (!it || !(it.path || it.uwp)) return; const app0 = { name: String(it.name || ''), path: String(it.path || ''), uwp: String(it.uwp || '') };
@@ -604,6 +606,7 @@ async function wallpaperPath() {
 }
 function watchWallpaper() {
   setInterval(async () => { try { const m = fs.statSync(await wallpaperPath()).mtimeMs; if (lastWp && m !== lastWp) all('wallpaper-changed'); lastWp = m; } catch {} }, 30000);
+  let lastWe = null; setInterval(async () => { const p = await weWallpaper(); if (lastWe !== null && p !== lastWe && !fs.existsSync(glassFile())) all('glass', await glassData()); lastWe = p; }, 20000); // Wallpaper Engine changed wallpaper
 }
 const thumb = (buf, w = 96) => { const i = nativeImage.createFromBuffer(buf); return i.isEmpty() ? null : i.resize({ width: Math.min(Math.max(+w || 96, 32), 1280) }).toDataURL(); };
 ipcMain.handle('wallpaper', async (_, w) => { try { return thumb(fs.readFileSync(await wallpaperPath()), w); } catch { return null; } });
@@ -696,9 +699,35 @@ ipcMain.handle('pick-folder', async e => { const r = await dialog.showOpenDialog
 ipcMain.handle('list-images', (_, dir) => { try { return fs.readdirSync(String(dir)).filter(f => IMG_RE.test(f)).slice(0, 300).map(f => path.join(String(dir), f)); } catch { return []; } });
 const glassFile = () => path.join(app.getPath('userData'), 'glass.jpg');
 const jpegUrl = img => 'data:image/jpeg;base64,' + (img.getSize().width > 2560 ? img.resize({ width: 2560 }) : img).toJPEG(82).toString('base64');
+/* Wallpaper Engine: its config.json names the wallpaper on each screen; that wallpaper's folder has a preview picture.
+   Used as the picture behind glass (Start menu, frosted widgets) when the Windows wallpaper can't be changed. */
+let weCache = { at: 0, cfg: '', mt: 0, pic: '' };
+async function weConfig() {
+  if (process.platform !== 'win32') return '';
+  const roots = new Set(); const sp = await reg('HKCU\\Software\\Valve\\Steam', 'SteamPath'); if (sp) roots.add(sp.replace(/\//g, '\\'));
+  ['C:\\Program Files (x86)\\Steam', 'C:\\Program Files\\Steam'].forEach(r => roots.add(r));
+  for (const r of [...roots]) { try { const v = fs.readFileSync(path.join(r, 'steamapps', 'libraryfolders.vdf'), 'utf8'); for (const mm of v.matchAll(/"path"\s+"([^"]+)"/g)) roots.add(mm[1].replace(/\\\\/g, '\\')); } catch {} }
+  for (const r of roots) { const f = path.join(r, 'steamapps', 'common', 'wallpaper_engine', 'config.json'); if (fs.existsSync(f)) return f; }
+  return '';
+}
+async function weWallpaper() { // path of a picture of the current Wallpaper Engine wallpaper, or ''
+  try {
+    if (Date.now() - weCache.at < 15000) return weCache.pic; weCache.at = Date.now();
+    const cfg = weCache.cfg && fs.existsSync(weCache.cfg) ? weCache.cfg : await weConfig(); weCache.cfg = cfg; if (!cfg) return (weCache.pic = '');
+    const mt = fs.statSync(cfg).mtimeMs; if (mt === weCache.mt && weCache.pic) return weCache.pic; weCache.mt = mt;
+    const j = JSON.parse(fs.readFileSync(cfg, 'utf8')); let file = '';
+    const walk = o => { if (!o || typeof o !== 'object' || file) return; if (o.selectedwallpapers && typeof o.selectedwallpapers === 'object') { const pd = screen.getPrimaryDisplay(); const vals = Object.values(o.selectedwallpapers).filter(x => x && x.file); if (vals.length) file = (vals[0].file || ''); } Object.values(o).forEach(walk); };
+    walk(j); if (!file) return (weCache.pic = '');
+    file = file.replace(/\//g, '\\'); const dir = path.dirname(file);
+    if (/\.(jpe?g|png|bmp|webp|gif)$/i.test(file) && fs.existsSync(file)) return (weCache.pic = file);
+    for (const n of ['preview.jpg', 'preview.png', 'preview.jpeg', 'preview.gif']) { const p = path.join(dir, n); if (fs.existsSync(p)) return (weCache.pic = p); }
+    return (weCache.pic = '');
+  } catch { return (weCache.pic = ''); }
+}
 async function glassData() { // the picture behind "frosted glass": your own snapshot, or else the Windows wallpaper
   try {
     if (fs.existsSync(glassFile())) return 'data:image/jpeg;base64,' + fs.readFileSync(glassFile()).toString('base64');
+    if (settingsOf().weGlass !== false) { const w = await weWallpaper(); if (w) { const i = nativeImage.createFromPath(w); if (!i.isEmpty()) return jpegUrl(i); } } // Wallpaper Engine runs: use its wallpaper
     const i = nativeImage.createFromBuffer(fs.readFileSync(await wallpaperPath())); return i.isEmpty() ? null : jpegUrl(i);
   } catch { return null; }
 }

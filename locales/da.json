@@ -659,5 +659,13 @@
  "w.toweekend": "Til weekenden",
  "w.notstarted": "Ikke startet endnu",
  "w.dayover": "Fri for i dag",
- "w.leftday": "{n} tilbage"
+ "w.leftday": "{n} tilbage",
+ "cx.admin": "Kør som administrator",
+ "sm.pic": "Billede bag glasset",
+ "sm.nowp": "Intet billede, kun farven",
+ "sm.wehint": "Med Wallpaper Engine bruger Widgdows automatisk preview-billedet af din nuværende baggrund. \"Snapshot af skærmen\" virker også.",
+ "sm.picok": "Billede opdateret",
+ "t.since": "Dage siden",
+ "w.days": "dage",
+ "wel.clear": "Klar (ingen bokse – lader Wallpaper Engine skinne)"
 }

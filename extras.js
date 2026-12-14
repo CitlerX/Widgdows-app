@@ -270,6 +270,9 @@ PANELS.start = b => {
     <label>${t('sm.round')}: <b>${(SET.start || {}).r ?? 22}</b></label><input type="range" data-sn="r" min="0" max="40" step="1" value="${(SET.start || {}).r ?? 22}">
     <h4 style="margin:14px 0 4px">${t('sm.colors')}</h4><div class="swr">${START_SW.map(([n, bg, ac, c]) => `<span data-ssw="${n}" title="${t('sm.sw.' + n)}" style="background:linear-gradient(135deg,${bg} 55%,${ac} 55%)"></span>`).join('')}</div>
     <div class="row3"><label>${t('sm.bg')}<input type="color" data-sc="bg" value="${(SET.start || {}).bg || '#28282e'}"></label><label>${t('sm.ac')}<input type="color" data-sc="ac" value="${(SET.start || {}).ac || '#7fb2ff'}"></label><label>${t('sm.tx')}<input type="color" data-sc="c" value="${(SET.start || {}).c || '#f2f3f5'}"></label></div>
+    <label>${t('sm.pic')}</label><div class="pg"><button class="g" data-gl="wallpaper">${t('gl.wall')}</button><button class="g" data-gl="screen">${t('gl.screen')}</button><button class="g" data-gl="file">${t('gl.file')}</button></div>
+    <label><input type="checkbox" data-sw="nowp" style="width:auto" ${(SET.start || {}).nowp ? 'checked' : ''}> ${t('sm.nowp')}</label>
+    <p class="mut" style="margin:2px 0 6px">${t('sm.wehint')}</p>
     <label>${t('st.fin')}</label><select data-ss="fin">${['', 'liquid', 'frost', 'gloss', 'neon'].map(v => `<option value="${v}"${((SET.start || {}).fin || '') === v ? ' selected' : ''}>${t('fin.' + (v || 'none'))}</option>`).join('')}</select>
     <label>${t('sm.align')}</label><select data-ss="align">${['center', 'left', 'right'].map(v => `<option value="${v}"${((SET.start || {}).align || 'center') === v ? ' selected' : ''}>${t('sm.al.' + v)}</option>`).join('')}</select>
     <label>${t('sm.view')}</label><select data-ss="view">${['grid', 'list'].map(v => `<option value="${v}"${((SET.start || {}).view || 'grid') === v ? ' selected' : ''}>${t('sm.' + v)}</option>`).join('')}</select>
@@ -293,5 +296,6 @@ PANELS.start = b => {
     else if (d.ar) { const [gi, ai] = d.ar.split(':'); edit(g => { g[+gi].apps.splice(+ai, 1); }); }
     else if (x.id === 'sgadd') edit(g => { g.push({ name: $('#sgn').value.trim() || t('sm.addgroup'), apps: [] }); });
     else if (x.id === 'sreset') { stSave([]); PANELS.start(b); }
+    else if (d.gl) { x.disabled = true; api.glassSet(d.gl).then(ok => { x.disabled = false; toast(ok ? t('sm.picok') : '…'); }); }
   };
 };

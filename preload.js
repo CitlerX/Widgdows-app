@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('api', {
   pinApp: it => ipcRenderer.send('pin-app', it),
   unpinApp: it => ipcRenderer.send('unpin-app', it),
   pinStart: (it, on) => ipcRenderer.send('pin-start', it, on),
+  runAdmin: p => ipcRenderer.send('run-admin', p),
   showFile: p => ipcRenderer.send('show-file', p),
   locales: () => ipcRenderer.invoke('locales'),
   setSettings: s => ipcRenderer.send('settings-set', s),
