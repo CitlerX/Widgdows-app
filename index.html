@@ -139,7 +139,7 @@ body.app #addType{display:none}
 @keyframes binfill{from{transform:scaleY(var(--f))}to{transform:scaleY(var(--t))}}
 @keyframes binlid{0%{transform:translateY(0) rotate(0)}30%{transform:translateY(-1.6px) rotate(-8deg)}100%{transform:translateY(0) rotate(0)}}
 .bin .binfill{transform-box:fill-box;transform-origin:50% 100%}.bin .binlid{transform-box:fill-box;transform-origin:0 100%}
-.cal{align-items:stretch;gap:6px}.cal b{font-size:calc(11cqmin*var(--fs));text-transform:capitalize}.cal .cg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;width:auto;height:auto;padding:0;font-size:calc(8cqmin*var(--fs));text-align:center}.cal .cg i{font-style:normal;padding:2px 0;border-radius:50%;opacity:.85}.cal .cg .ch{opacity:.45}.cal .cg .td{background:var(--ac,currentColor);color:var(--fbg,#111);font-weight:700;opacity:1} /* .cal .cg: the CPU graph widget also uses .cg */
+.cal{align-items:stretch;gap:6px}.cal b{font-size:calc(11cqmin*var(--fs));text-transform:capitalize}.cal .cg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;width:auto;height:auto;padding:0;font-size:calc(8cqmin*var(--fs));text-align:center}.cal .cg i{font-style:normal;padding:2px 0;border-radius:50%;opacity:.85}.cal .cg .ch{opacity:.45}.cal .cg .td{background:var(--ac,currentColor);-webkit-text-fill-color:var(--fbg,#111);font-weight:700;opacity:1} /* .cal .cg: the CPU graph widget also uses .cg */
 .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.18);margin-top:6px;width:80%;overflow:hidden}.bar i{display:block;height:100%;background:currentColor;border-radius:3px}
 .lyr{gap:6px;text-align:center}.lyr small{opacity:.5}.lyr b{font-size:calc(11cqmin*var(--fs))}
 body.nodock .w.dk{display:none}
