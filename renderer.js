@@ -734,7 +734,7 @@ STARTERS.macdesk = () => { // the macOS desktop: a menu bar with the island as i
   const one = (ty, x, y, w, h, st, o) => { const k = mk(ty, 0, 0); k.x = x; k.y = y; k.w = w; k.h = h; if (st) k.s = { ...k.s, ...st }; if (o) Object.assign(k.o, o); return k; };
   const mb = one('menubar', 0, 0, SW, 30); mb.top = true;
   const isl = one('island', snap((SW - 220) / 2), 0, 220, 30);
-  const cal = one('calendar', 16, 46, 170, 170, { bg: '#ffffff', a: 0.94, c: '#1d1d1f', r: 22, blur: 0, shape: 'rect' });
+  const cal = one('calendar', 16, 46, 170, 170, { bg: '#ffffff', a: 0.94, c: '#1d1d1f', r: 22, blur: 0, shape: 'rect', ac: '#ff3b30' });
   const wx = one('macweather', 198, 46, 170, 170);
   const pic = one('image', 16, 228, 352, 170, { r: 22 }, { src: 'sample:landscape' });
   const dk = mk('dock', 0, 0); dk.o.qs0 = true; dk.o.items = [{ k: 'start' }, { k: 'running' }, { k: 'sep' }, { k: 'recycle' }];
