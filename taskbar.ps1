@@ -37,6 +37,20 @@ public class TB {
   [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
   public static void Aware() { try { SetProcessDpiAwarenessContext(new IntPtr(-4)); } catch { } }
   public static int ScreenH() { return GetSystemMetrics(1); }
+  // The dock as a real app bar: Windows itself then keeps the space free for it, so maximized apps stop above the dock
+  [StructLayout(LayoutKind.Sequential)] public struct ABD { public int cbSize; public IntPtr hWnd; public uint cb; public uint edge; public RECT rc; public IntPtr lParam; }
+  [DllImport("shell32.dll", EntryPoint = "SHAppBarMessage")] static extern UIntPtr ABM(uint msg, ref ABD d);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr CreateWindowEx(int ex, string cls, string name, int style, int x, int y, int w, int h, IntPtr p, IntPtr m, IntPtr inst, IntPtr par);
+  static IntPtr bar = IntPtr.Zero; static bool barOn;
+  public static void Reserve(int px) {
+    if (px <= 0) { if (barOn) { var r0 = new ABD(); r0.cbSize = Marshal.SizeOf(r0); r0.hWnd = bar; ABM(1, ref r0); barOn = false; } return; }
+    if (bar == IntPtr.Zero) bar = CreateWindowEx(0x80, "STATIC", "Widgdows dock", 0, 0, 0, 0, 0, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+    var d = new ABD(); d.cbSize = Marshal.SizeOf(d); d.hWnd = bar;
+    if (!barOn) { ABM(0, ref d); barOn = true; }
+    int sw = GetSystemMetrics(0), sh = GetSystemMetrics(1);
+    d.edge = 3; d.rc.l = 0; d.rc.r = sw; d.rc.t = sh - px; d.rc.b = sh;
+    ABM(2, ref d); d.rc.t = d.rc.b - px; ABM(3, ref d);
+  }
   public static WR Work() { WR r = new WR(); SystemParametersInfo(0x30, 0, ref r, 0); return r; }
   public static void SetWork(WR r) { SystemParametersInfo(0x2F, 0, ref r, 2); }
   public static void Key(int vk) { keybd_event((byte)vk, 0, 0, UIntPtr.Zero); keybd_event((byte)vk, 0, 2, UIntPtr.Zero); }
@@ -61,7 +75,7 @@ $origAl = 1; try { $origAl = (Get-ItemProperty $reg -Name TaskbarAl -ErrorAction
 $lastHide = $null; $lastAl = $null; $lastGone = $false
 [TB]::Aware()
 $origWork = [TB]::Work(); $lastRes = 0
-function Restore { [TB]::SetWork($origWork); [TB]::Visible($true); [TB]::SetState($orig); [TB]::Accent(0, 0); try { Set-ItemProperty $reg -Name TaskbarAl -Value $origAl -Type DWord } catch {} }
+function Restore { [TB]::Reserve(0); $script:lastRes = 0; [TB]::Visible($true); [TB]::SetState($orig); [TB]::Accent(0, 0); try { Set-ItemProperty $reg -Name TaskbarAl -Value $origAl -Type DWord } catch {} }
 [Console]::Out.WriteLine('ready'); [Console]::Out.Flush()
 while (($line = [Console]::In.ReadLine()) -ne $null) {
   try {
@@ -70,7 +84,7 @@ while (($line = [Console]::In.ReadLine()) -ne $null) {
     if ($c.wctl) { [TB]::Ctl([IntPtr][int64]$c.wctl, [string]$c.act); continue }
     if ($c.key) { [TB]::Key([int]$c.key); continue }
     if ($c.restore) { Restore; $lastHide = $null; $lastAl = $null; $lastGone = $false; continue }
-    $h = [bool]$c.autohide
+    $h = [bool]$c.autohide -or [bool]$c.gone   # a hidden Windows taskbar must also auto-hide, or Windows keeps its space free under our dock
     if ($h -ne $lastHide) { if ($h) { [TB]::SetState(1) } else { [TB]::SetState(2) }; $lastHide = $h }
     if ($c.align -ne 'keep' -and $c.align -ne $lastAl) {
       $v = 1; if ($c.align -eq 'left') { $v = 0 }
@@ -81,9 +95,7 @@ while (($line = [Console]::In.ReadLine()) -ne $null) {
     if ($g) { [TB]::Visible($false) } elseif ($lastGone) { [TB]::Visible($true) }
     $lastGone = $g
     $rs = 0; if (($g -or $h) -and $c.reserve) { $rs = [int]$c.reserve }
-    # maximized apps stop at the dock: the work area ends above it. Checked every second, because Explorer resets it now and then
-    if ($rs -gt 0) { $w = [TB]::Work(); $want = [TB]::ScreenH() - $rs; if ($w.b -ne $want) { $w.b = $want; [TB]::SetWork($w) }; $lastRes = $rs }
-    elseif ($lastRes -gt 0) { [TB]::SetWork($origWork); $lastRes = 0 }
+    if ($rs -ne $lastRes) { [TB]::Reserve($rs); $lastRes = $rs }  # the dock is an app bar of this height
   } catch {}
 }
 Restore

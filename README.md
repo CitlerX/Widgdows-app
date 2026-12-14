@@ -177,3 +177,7 @@ MIT. See [LICENSE](LICENSE).
 
 - Maximized apps now stop above the dock: the work area is reserved for the dock (also with an auto-hiding Windows taskbar) and set again whenever Windows resets it. When the dock is hidden with Ctrl+Alt+T, the space is given back.
 - New widgets: countdowns list and focus.
+
+### 0.15.8
+
+- The dock now registers as a real Windows app bar (like the taskbar itself), so Windows keeps its space free. Maximized apps stop above the dock without jumping up and down. A replaced Windows taskbar is set to auto-hide so its space is not reserved twice.
