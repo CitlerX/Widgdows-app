@@ -1,6 +1,6 @@
 /* Live data for widgets (Discord, crypto, news, ...). Everything is fetched here in the main process; the renderer asks with api.feed(kind, arg).
    Only keyless public services are used, except Discord which needs the user's own bot token (kept encrypted with Windows' own secure storage). */
-const { clipboard } = require('electron');
+const { clipboard, shell } = require('electron');
 const { execFile } = require('child_process');
 module.exports = function register({ ipcMain, net, safeStorage, app, fs, path }) {
   const cache = new Map(), busy = new Map(), enc = encodeURIComponent;
@@ -34,6 +34,22 @@ module.exports = function register({ ipcMain, net, safeStorage, app, fs, path })
     if (!safeStorage.isEncryptionAvailable()) return { ok: false, error: 'secure' };
     try { const me = await dcApi('/users/@me', tok); fs.writeFileSync(dcFile(), safeStorage.encryptString(tok)); dcTok = tok; for (const k of [...cache.keys()]) if (k.startsWith('discord|')) cache.delete(k); return { ok: true, name: me.username }; }
     catch (e) { return { ok: false, error: e.status === 401 ? 'token' : 'net' }; }
+  });
+
+  let dcMe = null;
+  ipcMain.handle('discord-info', async () => { // who the bot is, the invite link, and every text channel it can see (so nobody has to copy IDs)
+    const tok = dcToken(); if (!tok) return { error: 'notoken' };
+    try {
+      const me = await dcApi('/users/@me', tok); dcMe = me.id; const gs = await dcApi('/users/@me/guilds', tok), guilds = [];
+      for (const g of gs.slice(0, 8)) { const cs = await dcApi(`/guilds/${g.id}/channels`, tok).catch(() => []);
+        guilds.push({ id: g.id, name: g.name, channels: cs.filter(c => c.type === 0 || c.type === 5).sort((a, b) => a.position - b.position).slice(0, 60).map(c => ({ id: c.id, name: c.name })) }); }
+      return { name: me.username, guilds };
+    } catch (e) { return { error: e.status === 401 ? 'token' : 'net' }; }
+  });
+  ipcMain.handle('discord-open', (_, what) => { // only fixed Discord pages are opened, never a URL from the page
+    if (what === 'portal') shell.openExternal('https://discord.com/developers/applications');
+    else if (what === 'invite' && dcMe) shell.openExternal(`https://discord.com/oauth2/authorize?client_id=${dcMe}&scope=bot&permissions=66560`);
+    return true;
   });
 
   const H = {

@@ -43,6 +43,8 @@ contextBridge.exposeInMainWorld('api', {
   disk: () => ipcRenderer.invoke('disk'),
   feed: (k, a) => ipcRenderer.invoke('feed', k, a),
   discordToken: t => ipcRenderer.invoke('discord-token', t),
+  discordInfo: () => ipcRenderer.invoke('discord-info'),
+  discordOpen: w => ipcRenderer.invoke('discord-open', w),
   discordStatus: () => ipcRenderer.invoke('discord-status'),
   lyrics: (a, t, d) => ipcRenderer.invoke('lyrics', a, t, d),
   pickFolder: () => ipcRenderer.invoke('pick-folder'),

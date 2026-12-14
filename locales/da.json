@@ -411,9 +411,9 @@
  "f.dctoken": "Discord bot-token",
  "f.dcph": "Indsæt bot-token",
  "f.dcsave": "Gem",
- "f.dcchan": "Kanal-ID'er (kommasepareret)",
+ "f.dcchan": "Kanal-ID'er (avanceret, vælgeren udfylder det)",
  "f.dccount": "Antal beskeder",
- "f.dchelp": "Lav en bot på discord.com/developers, slå \"Message Content Intent\" til, inviter den til din server og kopiér kanal-ID'erne (Discord > Indstillinger > Avanceret > Udviklertilstand > højreklik på en kanal > Kopiér ID). Token gemmes krypteret på denne pc. Lad feltet være tomt og tryk Gem for at fjerne den.",
+ "f.dchelp": "Tokenet gemmes kun krypteret på denne pc. Lad feltet stå tomt og tryk Gem for at fjerne det.",
  "f.dcsaved": "Token gemt.",
  "f.dcremoved": "Token fjernet.",
  "f.dcsecure": "Sikker lagring findes ikke på denne pc.",
@@ -524,5 +524,14 @@
  "tour.next": "Næste",
  "tour.done": "Kom i gang",
  "h.tour": "Start tour",
- "h.tourbtn": "Vis start touren"
+ "h.tourbtn": "Vis start touren",
+ "dc.s1": "Opret en bot i Developer Portal: New Application → Bot → Reset Token, og kopiér tokenet.",
+ "dc.portal": "Åbn Developer Portal",
+ "dc.s2": "På samme Bot-side: slå “Message Content Intent” til.",
+ "dc.s3": "Indsæt tokenet ovenfor og tryk Gem. Så viser Widgdows en invitationsknap og dine kanaler.",
+ "dc.bot": "Bot:",
+ "dc.invite": "Tilføj botten til min server",
+ "dc.refresh": "Opdater",
+ "dc.pick": "Vælg op til 5 kanaler:",
+ "dc.noguild": "Botten er ikke på nogen server endnu. Tryk “Tilføj botten til min server”, vælg din server, og tryk Opdater."
 }

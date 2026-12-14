@@ -417,9 +417,9 @@
  "f.dctoken": "Discord bot token",
  "f.dcph": "Paste the bot token",
  "f.dcsave": "Save",
- "f.dcchan": "Channel IDs (comma separated)",
+ "f.dcchan": "Channel IDs (advanced, the picker fills this in)",
  "f.dccount": "Messages to show",
- "f.dchelp": "Create a bot at discord.com/developers, turn on \"Message Content Intent\", invite it to your server and copy the channel IDs (Discord > Settings > Advanced > Developer Mode > right-click a channel > Copy ID). The token is stored encrypted on this PC only. Leave empty and Save to remove it.",
+ "f.dchelp": "The token is stored encrypted on this PC only. Leave empty and Save to remove it.",
  "f.dcsaved": "Token saved.",
  "f.dcremoved": "Token removed.",
  "f.dcsecure": "Secure storage is not available on this PC.",
@@ -530,5 +530,14 @@
  "tour.next": "Next",
  "tour.done": "Start",
  "h.tour": "Start tour",
- "h.tourbtn": "Show the start tour"
+ "h.tourbtn": "Show the start tour",
+ "dc.s1": "Create a bot in the Developer Portal: New Application → Bot → Reset Token, copy the token.",
+ "dc.portal": "Open Developer Portal",
+ "dc.s2": "On the same Bot page, turn on “Message Content Intent”.",
+ "dc.s3": "Paste the token above and press Save. Then Widgdows shows an invite button and your channels.",
+ "dc.bot": "Bot:",
+ "dc.invite": "Add the bot to my server",
+ "dc.refresh": "Refresh",
+ "dc.pick": "Pick up to 5 channels:",
+ "dc.noguild": "The bot is not on any server yet. Press “Add the bot to my server”, choose your server, then Refresh."
 }

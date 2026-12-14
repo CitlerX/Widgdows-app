@@ -93,3 +93,7 @@ MIT. See [LICENSE](LICENSE).
 - **Start tour** with all keyboard shortcuts (first start, once after this update, and Help → Start tour).
 - New built-in layout "My screen" replaces "Zen".
 - Updates are plain files: extract the update zip over the install folder (`%LOCALAPPDATA%\Programs\Widgdows`) and replace.
+
+### 0.11.1
+
+- Easier Discord setup: after pasting the bot token, Widgdows shows an "Add the bot to my server" button and a list of the servers/channels the bot can see (no more copying channel IDs).

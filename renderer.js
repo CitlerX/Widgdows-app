@@ -500,7 +500,7 @@ function pStyle(b) {
       : kind.startsWith('sel:') ? `<label>${t(lab)}</label><select data-o="${k}">${kind.slice(4).split(',').map(v => `<option value="${v}"${(w.o[k] || '') === v ? ' selected' : ''}>${t('opt.' + (v || 'none'))}</option>`).join('')}</select>`
       : kind === 'island' ? islandHtml(w) : kind === 'apps' ? appsHtml(w)
       : kind === 'file' ? `<label>${t(lab)}</label><button class="g" id="pick">${t('f.pick')}</button>`
-      : kind === 'secret' ? `<label>${t(lab)}</label><div class="row"><input type="password" id="dctok" placeholder="${t('f.dcph')}" autocomplete="off"><button class="g" id="dcsave">${t('f.dcsave')}</button></div><p class="mut" id="dcmsg">${t('f.dchelp')}</p>`
+      : kind === 'secret' ? `<label>${t(lab)}</label><div class="row"><input type="password" id="dctok" placeholder="${t('f.dcph')}" autocomplete="off"><button class="g" id="dcsave">${t('f.dcsave')}</button></div><p class="mut" id="dcmsg"></p><div id="dcw"></div>`
       : kind === 'area' ? `<label>${t(lab)}</label><textarea data-o="${k}" rows="3">${esc(w.o[k])}</textarea>`
       : kind === 'code' ? `<label>${t(lab)}</label><textarea class="code" data-o="${k}" rows="10" spellcheck="false">${esc(w.o[k])}</textarea><p class="mut">${t('c.help')}<br><code>{{time}} {{hour}} {{min}} {{sec}} {{date}} {{weekday}} {{cpu}} {{ram}} {{bat}} {{charging}} {{title}} {{artist}} {{days}} {{label}} {{ring:cpu}} {{bar:ram}}</code></p>`
       : `<label>${t(lab)}</label><input type="${kind}" data-o="${k}" value="${esc(w.o[k])}">`;
@@ -508,9 +508,10 @@ function pStyle(b) {
   if (w.type === 'group') h += `<button id="ungrp" style="margin-top:12px">${t('ungroup')}</button>`;
   b.innerHTML = h + `<div class="row" style="margin-top:14px"><button class="g" id="dup">${t('dup')}</button><button class="r" id="del">${t('del')}</button></div>`;
 
-  if (w.type === 'discord') api.discordStatus().then(s => { const m = $('#dcmsg'); if (m && s && s.has) m.textContent = t('f.dcsaved') + ' ' + t('f.dchelp'); });
+  if (w.type === 'discord') dcWizard(w);
   b.oninput = e => {
     const x = e.target; if (x.id === 'dctok') return;
+    if (x.dataset.dcch) { const ids = String(w.o.channels || '').split(/[\s,;]+/).filter(Boolean), i = ids.indexOf(x.dataset.dcch); if (x.checked && i < 0) { if (ids.length >= 5) { x.checked = false; return; } ids.push(x.dataset.dcch); } else if (!x.checked && i >= 0) ids.splice(i, 1); w.o.channels = ids.join(','); const ci = $('[data-o=channels]'); if (ci) ci.value = w.o.channels; Object.keys(FEED).forEach(k => { if (k.startsWith('discord|')) delete FEED[k]; }); cache[w.id] = null; fill(); save(); return; }
     if (w.type === 'pomo') delete TIMERS['p:' + w.id];
     if (x.dataset.w) { w[x.dataset.w] = x.checked; save(); return; }
     if (x.dataset.s) { const k = x.dataset.s; s[k] = x.type === 'checkbox' ? x.checked : x.type === 'range' ? +x.value : x.value; if (k === 'font') s.fontFile = ''; restyle(w); if (k === 'grad' || k === 'theme') pStyle(b); }
@@ -521,7 +522,8 @@ function pStyle(b) {
   b.onclick = async e => {
     const x = e.target.closest('button'); if (!x) return; const d = x.dataset;
     const touch = () => { cache[w.id] = null; fill(); save(); };
-    if (x.id === 'dcsave') { const inp = $('#dctok'), r = await api.discordToken(inp.value), m = $('#dcmsg'); inp.value = ''; if (m) m.textContent = r.ok ? (r.cleared ? t('f.dcremoved') : t('f.dcsaved') + ' (' + r.name + ')') : t(r.error === 'secure' ? 'f.dcsecure' : r.error === 'token' ? 'w.dctoken' : 'w.feederr'); Object.keys(FEED).forEach(k => { if (k.startsWith('discord|')) delete FEED[k]; }); touch(); return; }
+    if (d.dc) { if (d.dc === 'refresh') dcWizard(w); else api.discordOpen(d.dc); return; }
+    if (x.id === 'dcsave') { const inp = $('#dctok'), r = await api.discordToken(inp.value), m = $('#dcmsg'); inp.value = ''; if (m) m.textContent = r.ok ? (r.cleared ? t('f.dcremoved') : t('f.dcsaved') + ' (' + r.name + ')') : t(r.error === 'secure' ? 'f.dcsecure' : r.error === 'token' ? 'w.dctoken' : 'w.feederr'); Object.keys(FEED).forEach(k => { if (k.startsWith('discord|')) delete FEED[k]; }); touch(); dcWizard(w); return; }
     if (x.id === 'pick') { const f = await api.pickImage(); if (f) { w.o.src = f; touch(); } }
     else if (x.id === 'fontfile') { const f = await api.pickFont(); if (f) { s.font = f.split(/[\\/]/).pop().replace(/\.[^.]+$/, ''); s.fontFile = f; delete loaded[s.font]; restyle(w); save(); pStyle(b); } }
     else if (x.id === 'addapp') { const a = await api.pickApp(); if (a) { w.o.items.push(a); touch(); pStyle(b); } }
@@ -696,6 +698,18 @@ STARTERS.mine = () => { // the author's own screen, re-centered on whatever scre
 STARTERS.live = () => pack([['discord', -520, -250, 360, 300], ['crypto', -140, -250, 300, 170], ['hn', 180, -250, 340, 300], ['sun', -140, -60, 300, 110], ['github', -520, 80, 360, 130], ['ping', -140, 70, 140, 140], ['fx', 20, 70, 140, 140], ['clock', 180, 80, 340, 130], ['todo', -520, 230, 360, 150], ['pomo', -140, 230, 300, 150], ['weather', 180, 230, 340, 150]], SOFT);
 STARTERS.neon = () => pack([['clock', -520, -250, 520, 220], ['analog', 30, -250, 260, 260], ['binary', -520, 10, 340, 200], ['cpu', -160, 30, 240, 180], ['ram', 100, 30, 240, 180], ['count', -520, 240, 340, 130], ['worldclock', -160, 240, 240, 130], ['date', 100, 240, 240, 130]], NEON);
 function toast(msg) { const e = $('#toast'); e.textContent = msg; e.style.display = 'block'; setTimeout(() => { e.style.display = 'none'; }, 9000); }
+async function dcWizard(w) { // Discord setup in the widget panel: steps, invite button and a channel picker
+  const box = $('#dcw'); if (!box) return; const set = h => { const b2 = $('#dcw'); if (b2) b2.innerHTML = h; };
+  const st = await api.discordStatus();
+  if (!st || !st.has) { setTimeout(() => { const n = $('#dcw'); if (n && !String(w.o.channels || '').trim()) n.scrollIntoView({ block: 'center' }); }, 50); }
+  if (!st || !st.has) return set(`<ol class="dcs"><li>${t('dc.s1')} <button class="g" data-dc="portal">${t('dc.portal')}</button></li><li>${t('dc.s2')}</li><li>${t('dc.s3')}</li></ol>`);
+  set(`<p class="mut">…</p>`); const i = await api.discordInfo();
+  if (!i || i.error) return set(`<p class="mut">${t(i && i.error === 'token' ? 'w.dctoken' : 'w.feederr')}</p><ol class="dcs"><li>${t('dc.s1')} <button class="g" data-dc="portal">${t('dc.portal')}</button></li></ol>`);
+  const sel = String(w.o.channels || '').split(/[\s,;]+/).filter(Boolean);
+  if (!sel.length) setTimeout(() => { const n = $('#dcw'); if (n) n.scrollIntoView({ block: 'center' }); }, 50);
+  set(`<p class="mut">${t('dc.bot')} <b>${esc(i.name)}</b></p><div class="row"><button class="g" data-dc="invite">${t('dc.invite')}</button><button class="g" data-dc="refresh">${t('dc.refresh')}</button></div>`
+    + (i.guilds.length ? `<p class="mut">${t('dc.pick')}</p>` + i.guilds.map(g => `<details${g.channels.some(c => sel.includes(c.id)) || i.guilds.length === 1 ? ' open' : ''}><summary>${esc(g.name)}</summary>${g.channels.map(c => `<label><input type="checkbox" data-dcch="${c.id}" style="width:auto"${sel.includes(c.id) ? ' checked' : ''}> # ${esc(c.name)}</label>`).join('')}</details>`).join('') : `<p class="mut">${t('dc.noguild')}</p>`));
+}
 /* ===== Start tour: the shortcuts and what they do (shown once, and from Help → Start tour) ===== */
 const TOUR_V = '0.11';
 const TOUR_KEYS = [[['Win'], 'tour.k.win'], [['Ctrl', 'Alt', 'Space'], 'tour.k.space'], [['Ctrl', 'Alt', 'E'], 'tour.k.e'], [['Ctrl', 'Alt', 'T'], 'tour.k.t'], [['Esc'], 'tour.k.esc'], [['Enter'], 'tour.k.enter']];
