@@ -63,6 +63,14 @@ function glassSync() { // glass backdrop + rounded corners on other windows (Win
   try { if (!fs.existsSync(mf) || fs.readFileSync(mf, 'utf8').trim() !== mode) fs.writeFileSync(mf, mode); } catch {}
   if (!glassProc) { glassProc = spawn('powershell', psArgs('glass.ps1', String(process.pid), mf), { stdio: 'ignore', windowsHide: true }); glassProc.on('exit', () => { glassProc = null; }); }
 }
+/* macOS "genie" minimize for every window (genie.ps1); closing its input makes it switch Windows' own animation back on */
+let genieProc = null;
+function genieSync() {
+  const on = process.platform === 'win32' && settingsOf().genie !== false;
+  if (on && !genieProc) { genieProc = spawn('powershell', psArgs('genie.ps1', String(process.pid)), { stdio: ['pipe', 'ignore', 'pipe'] }); let er = '';
+    genieProc.stderr.on('data', d => { er += d; }); genieProc.on('exit', c => { if (c) logLine('genie exited ' + c + ' ' + er.slice(0, 300)); genieProc = null; }); genieProc.stdin.on('error', () => {}); }
+  else if (!on && genieProc) { try { genieProc.stdin.end(); } catch {} genieProc = null; }
+}
 /* clicks on desktop-attached widgets: deskmouse.ps1 takes clicks on widget buttons and we pass them to the page */
 let dmProc = null, dmLast = '';
 const dmRects = new Map();
@@ -85,7 +93,7 @@ ipcMain.on('desk-rects', (e, rs) => {
   const w = BrowserWindow.fromWebContents(e.sender); if (!w || ![...wins.values()].includes(w) || !Array.isArray(rs)) return;
   const b = w.getBounds();
   dmRects.set(w.id, rs.slice(0, 400).filter(r => Array.isArray(r) && r.length === 4 && r.every(Number.isFinite)).map(([x, y, ww, hh]) => { const s = screen.dipToScreenRect(null, { x: Math.round(b.x + x), y: Math.round(b.y + y), width: Math.max(1, Math.round(ww)), height: Math.max(1, Math.round(hh)) }); return [s.x, s.y, s.width, s.height]; }));
-  dmSync();
+  dmSync(); genieSync();
 });
 function deskSync() { // called every few seconds: (re)attach everything, or release it while editing
   if (process.platform !== 'win32') return;
@@ -713,7 +721,7 @@ ipcMain.on('set-edit', (_, v) => setEdit(v));
 ipcMain.on('quit', () => app.quit());
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
-  if (glassProc) glassProc.kill(); if (deskProc) deskProc.kill(); if (dmProc) dmProc.kill(); if (volProc) volProc.kill(); if (binProc) binProc.kill();
+  if (glassProc) glassProc.kill(); if (deskProc) deskProc.kill(); if (dmProc) dmProc.kill(); if (genieProc) try { genieProc.stdin.end(); } catch {} if (volProc) volProc.kill(); if (binProc) binProc.kill();
   if (mediaProc) mediaProc.kill();
   if (winProc) winProc.kill();
   if (winkeyProc) winkeyProc.kill();

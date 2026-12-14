@@ -632,5 +632,16 @@
  "w.m": "min",
  "w.s": "sec",
  "wel.lock": "Lock screen (big clock, Liquid glass)",
- "wel.monitor": "System monitor (graphs, carbon)"
+ "wel.monitor": "System monitor (graphs, carbon)",
+ "mac.genie": "Genie effect (macOS) when any window is minimized",
+ "t.dayring": "Day, week, month, year",
+ "t.sunarc": "Sun arc",
+ "t.worldlist": "World clock list (macOS)",
+ "f.zones": "Time zones (one per line, e.g. Asia/Tokyo)",
+ "w.pday": "Day",
+ "w.pweek": "Week",
+ "w.pmonth": "Month",
+ "w.pyear": "Year",
+ "w.samezone": "Same time",
+ "wel.daylight": "Daylight (world clocks, sun, rings, Liquid glass)"
 }

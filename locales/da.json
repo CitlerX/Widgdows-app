@@ -626,5 +626,16 @@
  "w.m": "min",
  "w.s": "sek",
  "wel.lock": "Låseskærm (stort ur, Liquid glass)",
- "wel.monitor": "Systemmonitor (grafer, kulfiber)"
+ "wel.monitor": "Systemmonitor (grafer, kulfiber)",
+ "mac.genie": "Genie-effekt (macOS) når et hvilket som helst vindue minimeres",
+ "t.dayring": "Dag, uge, måned, år",
+ "t.sunarc": "Solbue",
+ "t.worldlist": "Verdensure-liste (macOS)",
+ "f.zones": "Tidszoner (én pr. linje, fx Asia/Tokyo)",
+ "w.pday": "Dag",
+ "w.pweek": "Uge",
+ "w.pmonth": "Måned",
+ "w.pyear": "År",
+ "w.samezone": "Samme tid",
+ "wel.daylight": "Dagslys (verdensure, sol, ringe, Liquid glass)"
 }

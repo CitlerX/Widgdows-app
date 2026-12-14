@@ -46,7 +46,7 @@ module.exports = function register({ ipcMain, app, fs, path, psArgs }) {
   });
   ipcMain.handle('sys-set', async (_, k, v) => {
     if (!WIN) return null; k = String(k); v = String(v ?? '');
-    if (['wifi', 'bluetooth'].includes(k) && /^(On|Off)$/.test(v)) return ps(['set', k, v]);
+    if (['wifi', 'bluetooth', 'night'].includes(k) && /^(On|Off)$/.test(v)) return ps(['set', k, v]);
     if (['mspeed', 'mswap', 'wheel', 'kdelay', 'krate', 'anim'].includes(k) && /^\d{1,2}$/.test(v)) return ps(['set', k, v]);
     if (k === 'connect') { const w = await wifi(); if (w.known.includes(v)) await run('netsh', ['wlan', 'connect', 'name=' + v]); return wifi(); }
     if (k === 'disconnect') { await run('netsh', ['wlan', 'disconnect']); return wifi(); }

@@ -136,6 +136,24 @@ Object.assign(EXTRA_TYPES, {
     return `<div class="gc g-${esc(o.g || 'sunset')}"><b>${h}:${m}</b><small>${esc(new Date().toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'short' }))}</small></div>`; } }
 });
 
+/* ===== 0.15.1 widgets: progress rings for the day/week/month/year, sun arc, world clock list ===== */
+Object.assign(EXTRA_TYPES, {
+  dayring: { w: 340, h: 170, o: {}, html: () => { const d = new Date(), sod = new Date(d.getFullYear(), d.getMonth(), d.getDate()), day = (d - sod) / 864e5 * 100, wk = (((d.getDay() + 6) % 7) + day / 100) / 7 * 100,
+      mo = (d.getDate() - 1 + day / 100) / new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() * 100, yr = (d - new Date(d.getFullYear(), 0, 1)) / (new Date(d.getFullYear() + 1, 0, 1) - new Date(d.getFullYear(), 0, 1)) * 100;
+    return `<div class="mbat">${macRing(day, '#ff9f0a', 'sun', t('w.pday') + ' ' + day.toFixed(0) + '%')}${macRing(wk, '#30d158', 'clock', t('w.pweek') + ' ' + wk.toFixed(0) + '%')}${macRing(mo, '#64d2ff', 'grid', t('w.pmonth') + ' ' + mo.toFixed(0) + '%')}${macRing(yr, '#bf5af2', 'star', t('w.pyear') + ' ' + yr.toFixed(0) + '%')}</div>`; } },
+  sunarc: { w: 320, h: 170, o: { city: 'Copenhagen' }, f: [['city', 'text', 'f.city']], html: o => f_one(feed('sun', String(o.city || 'Copenhagen').trim(), 3600000), d => {
+    const mm = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; }, r = mm(d.rise), s = mm(d.set), n = new Date(), now = n.getHours() * 60 + n.getMinutes(), k = Math.max(0, Math.min(1, (now - r) / (s - r))), up = now > r && now < s;
+    const a = Math.PI * (1 - k), x = 50 + 40 * Math.cos(a), y = 46 - 36 * Math.sin(a);
+    return `<div class="sa"><svg viewBox="0 0 100 52"><path d="M10 46 A40 36 0 0 1 90 46" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="2 2"/><line x1="4" x2="96" y1="46" y2="46" stroke="currentColor" stroke-opacity=".3"/>${up ? `<circle cx="${x}" cy="${y}" r="4.5" fill="#ffd60a"/><circle cx="${x}" cy="${y}" r="8" fill="#ffd60a" fill-opacity=".25"/>` : `<circle cx="50" cy="46" r="3" fill="#8e8eff"/>`}</svg>
+      <div class="sr2"><span>↑ ${esc(d.rise)}</span><b>${esc(d.city)}</b><span>↓ ${esc(d.set)}</span></div></div>`; }) },
+  worldlist: { w: 300, h: 200, o: { zones: 'Europe/Copenhagen\nAmerica/New_York\nAsia/Tokyo\nAustralia/Sydney' }, f: [['zones', 'area', 'f.zones']], html: () => '' }
+});
+EXTRA_TYPES.worldlist.html = o => { const now = new Date(), here = now.getTimezoneOffset();
+  const rows = String(o.zones || '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 6).map(z => { try {
+    const tm = now.toLocaleTimeString(loc(), { timeZone: z, hour: '2-digit', minute: '2-digit', hour12: h12() }), loc2 = new Date(now.toLocaleString('en-US', { timeZone: z })), diff = Math.round((loc2 - new Date(now.toLocaleString('en-US'))) / 36e5), hr = loc2.getHours();
+    return `<div class="wr"><i class="${hr >= 7 && hr < 19 ? 'd' : 'n'}"></i><div><b>${esc(z.split('/').pop().replace(/_/g, ' '))}</b><small>${diff === 0 ? t('w.samezone') : (diff > 0 ? '+' : '') + diff + ' h'}</small></div><span>${tm}</span></div>`; } catch { return ''; } }).join('');
+  return `<div class="wl">${rows}</div>`; };
+
 function x3Click(k, id, n, w, touch, act) {
   if (k === 'ball') { BALLS[id] = { t: Date.now(), a: Math.floor(Math.random() * BALL.length) }; touch(); setTimeout(touch, 950); return true; }
   if (k === 'wotd') { WOFF[id] = (WOFF[id] || 0) + 1; touch(); return true; }

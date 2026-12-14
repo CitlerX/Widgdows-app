@@ -18,7 +18,7 @@ const TX = {
     banners: 'Show notifications', plan: 'Power mode', screenOff: 'Turn off the screen after', sleepAfter: 'Put the PC to sleep after', never: 'Never', min: 'min', hr: 'hour',
     speed: 'Pointer speed', swap: 'Swap left and right buttons', wheel: 'Lines per scroll', kdelay: 'Delay until repeat', krate: 'Key repeat rate', anim: 'Animation effects',
     cam: 'Camera access for apps', micp: 'Microphone access for apps', locp: 'Location for apps', ext: 'Show file extensions', hidden: 'Show hidden files', accentbar: 'Accent color on Start and taskbar',
-    winAnim: 'macOS animations on Widgdows windows', free: 'free of', autostart: 'Start Widgdows with Windows', glass: 'Glass on other windows', glassA: 'Acrylic', glassM: 'Mica', glassO: 'Off', language: 'Language', loading: 'Loading…', more: 'More in Windows Settings', needsWin: 'Some changes need you to sign out or restart Explorer before they show everywhere.' },
+    winAnim: 'macOS animations on Widgdows windows', genie: 'Genie effect when any window is minimized', free: 'free of', autostart: 'Start Widgdows with Windows', glass: 'Glass on other windows', glassA: 'Acrylic', glassM: 'Mica', glassO: 'Off', language: 'Language', loading: 'Loading…', more: 'More in Windows Settings', needsWin: 'Some changes need you to sign out or restart Explorer before they show everywhere.' },
   da: { search: 'Søg', acct: 'Windows-konto', wifi: 'Wi-Fi', bt: 'Bluetooth', net: 'Netværk', notif: 'Notifikationer', sound: 'Lyd', focus: 'Fokus', general: 'Generelt', appearance: 'Udseende', access: 'Tilgængelighed',
     dock: 'Skrivebord og Dock', display: 'Skærme', wallpaper: 'Baggrund', battery: 'Batteri', lock: 'Låseskærm', privacy: 'Anonymitet og sikkerhed', accounts: 'Brugere og konti', apps: 'Apps', keyboard: 'Tastatur', mouse: 'Mus og pegefelt',
     date: 'Dato og tid', lang: 'Sprog og område', storage: 'Lagring', update: 'Softwareopdatering', startup: 'Login-emner',
@@ -34,7 +34,7 @@ const TX = {
     banners: 'Vis notifikationer', plan: 'Strømtilstand', screenOff: 'Sluk skærmen efter', sleepAfter: 'Sæt pc’en i dvale efter', never: 'Aldrig', min: 'min', hr: 'time',
     speed: 'Markørhastighed', swap: 'Byt om på venstre og højre knap', wheel: 'Linjer pr. rul', kdelay: 'Forsinkelse før gentagelse', krate: 'Gentagelseshastighed', anim: 'Animationseffekter',
     cam: 'Kameraadgang for apps', micp: 'Mikrofonadgang for apps', locp: 'Placering for apps', ext: 'Vis filtypenavne', hidden: 'Vis skjulte filer', accentbar: 'Accentfarve på Start og proceslinje',
-    winAnim: 'macOS-animationer på Widgdows-vinduer', free: 'ledig af', autostart: 'Start Widgdows med Windows', glass: 'Glas på andre vinduer', glassA: 'Akryl', glassM: 'Mica', glassO: 'Fra', language: 'Sprog', loading: 'Indlæser…', more: 'Mere i Windows Indstillinger', needsWin: 'Nogle ændringer kræver, at du logger ud eller genstarter Stifinder, før de ses alle steder.' }
+    winAnim: 'macOS-animationer på Widgdows-vinduer', genie: 'Genie-effekt når et vindue minimeres', free: 'ledig af', autostart: 'Start Widgdows med Windows', glass: 'Glas på andre vinduer', glassA: 'Akryl', glassM: 'Mica', glassO: 'Fra', language: 'Sprog', loading: 'Indlæser…', more: 'Mere i Windows Indstillinger', needsWin: 'Nogle ændringer kræver, at du logger ud eller genstarter Stifinder, før de ses alle steder.' }
 };
 let L = 'en'; const t = k => (TX[L] || {})[k] ?? TX.en[k] ?? k;
 const NAV = [
@@ -80,13 +80,13 @@ const PANES = {
   sound: () => { const v = VOL || { v: -1, m: false, iv: -1, im: false };
     return `<div class="ttl">${t('output')}</div><div class="card">${row(t('outVol'), slider('out', v.v, 'mute'))}${row(t('mute'), sw('mout', v.m))}</div>${devList('out')}
       <div class="ttl">${t('input')}</div><div class="card">${row(t('inVol'), slider('in', v.iv, 'mic'))}${row(t('mute'), sw('min', v.im))}</div>${devList('in')}<div class="card">${openRow('sound')}</div>`; },
-  display: () => `<div class="ttl">${t('display')}</div><div class="card">${row(t('bright'), slider('br', BR && BR.n ? BR.v : -1, 'sun'))}${BR && !BR.n ? row(`<span class="mut">${t('noBright')}</span>`, '') : ''}${row(t('night'), chev, '', 'data-ms="night"')}${row(t('resolution'), chev, '', 'data-ms="display"')}</div>`,
+  display: () => `<div class="ttl">${t('display')}</div><div class="card">${row(t('bright'), slider('br', BR && BR.n ? BR.v : -1, 'sun'))}${BR && !BR.n ? row(`<span class="mut">${t('noBright')}</span>`, '') : ''}${SYS.night ? row(t('night'), sw('night', SYS.night === 'On')) : ''}${row(t('night') + ' …', chev, '', 'data-ms="night"')}${row(t('resolution'), chev, '', 'data-ms="display"')}</div>`,
   appearance: () => { const th = INFO.theme || {}, light = th.light === 1;
     return `<div class="card"><div class="row"><div class="lb">${t('look')}</div></div><div class="app3"><div data-th="light" class="${light ? 'on' : ''}"><i class="thl"></i>${t('light')}</div><div data-th="dark" class="${th.light === 0 ? 'on' : ''}"><i class="thd"></i>${t('dark')}</div></div>
       ${row(t('transp'), sw('transp', th.transp !== 0))}${row(t('accent'), chev, '', 'data-ms="colors"')}${row(t('themes'), chev, '', 'data-ms="theme"')}</div>`; },
   wallpaper: () => `<div class="card"><div class="wp">${WP ? `<img src="${WP}" alt="">` : '<div class="ph"></div>'}<div><button class="b p" id="pickwp">${t('choose')}</button></div></div>${row(t('bgPage'), chev, '', 'data-ms="bg"')}</div>`,
   dock: () => { const s = INFO.settings || {};
-    return hero('dock', t('taskbar')) + `<div class="card">${row(t('dots'), sw('dots', s.dots === true))}${row(t('desk'), sw('desk', s.desk !== false))}${row(t('macset'), sw('macset', !!s.macset))}${row(t('winAnim'), sw('winAnim', s.winAnim !== false))}${row(t('editor'), chev, '', 'data-go="editor"')}</div>`; },
+    return hero('dock', t('taskbar')) + `<div class="card">${row(t('dots'), sw('dots', s.dots === true))}${row(t('desk'), sw('desk', s.desk !== false))}${row(t('macset'), sw('macset', !!s.macset))}${row(t('winAnim'), sw('winAnim', s.winAnim !== false))}${row(t('genie'), sw('genie', s.genie !== false))}${row(t('editor'), chev, '', 'data-go="editor"')}</div>`; },
   battery: () => `<div class="card">${BAT ? row(t('level'), `<span class="v">${Math.round(BAT.level * 100)}% · ${t(BAT.charging ? 'charging' : 'onbat')}</span>`) : ''}${row(t('power'), chev, '', 'data-ms="power"')}${row(t('battery'), chev, '', 'data-ms="battery"')}</div>`,
   general: () => `<div class="card"><div class="hero">${ic('general', 'big')}<h2>${esc(INFO.host || '')}</h2><p>${esc(INFO.os || '')}</p></div></div>
     <div class="ttl">${t('about')}</div><div class="card">${row(t('name'), `<span class="v">${esc(INFO.host || '')}</span>`)}${row(t('chip'), `<span class="v">${esc(INFO.cpu || '')} (${INFO.cores || '?'})</span>`)}${row(t('mem'), `<span class="v">${INFO.ram || '?'} GB</span>`)}${row(t('wd'), `<span class="v">${esc(INFO.version || '')}</span>`)}${row(t('about'), chev, '', 'data-ms="about"')}</div>
@@ -125,7 +125,7 @@ function go(k) { if (k === 'editor') return api.openApp(); if (!META[k] || k ===
 function enter() {
   if (cur === 'sound') { api.audio('list'); api.audioState().then(s => { if (s && s.dev) DEV = s.dev; draw(); }); }
   if (cur === 'display') api.audio('getbright');
-  if (['wifi', 'bt', 'mouse', 'keyboard', 'access'].includes(cur)) api.sysGet('sys').then(d => { if (d) SYS = d; draw(); });
+  if (['wifi', 'bt', 'mouse', 'keyboard', 'access', 'display'].includes(cur)) api.sysGet('sys').then(d => { if (d) SYS = d; draw(); });
   if (cur === 'wifi') api.sysGet('wifi').then(d => { WIFI = d || { ssid: '', signal: 0, nets: [], known: [] }; draw(); });
   if (cur === 'battery') api.sysGet('power').then(d => { PWR = d || { plans: [], screen: null, sleep: null }; draw(); });
   if (['privacy', 'notif'].includes(cur)) api.sysGet('privacy').then(d => { PRIV = d || { cam: true, mic: true, loc: true, toast: true, ext: false, hidden: false }; draw(); });
@@ -143,7 +143,7 @@ document.addEventListener('click', async e => {
   const s = e.target.closest('[data-sw]'); if (s) { const k = s.dataset.sw, on = !s.classList.contains('on'); s.classList.toggle('on', on);
     if (k === 'mout') api.audio('mute out ' + (on ? 1 : 0)); else if (k === 'min') api.audio('mute in ' + (on ? 1 : 0));
     else if (k === 'transp') { api.macTransp(on); INFO.theme = { ...(INFO.theme || {}), transp: on ? 1 : 0 }; }
-    else if (k === 'wifi' || k === 'bluetooth') api.sysSet(k, on ? 'On' : 'Off').then(d => { if (d) SYS = d; draw(); if (k === 'wifi') setTimeout(() => api.sysGet('wifi').then(w => { if (w) WIFI = w; draw(); }), 3000); });
+    else if (k === 'wifi' || k === 'bluetooth' || k === 'night') api.sysSet(k, on ? 'On' : 'Off').then(d => { if (d) SYS = d; draw(); if (k === 'wifi') setTimeout(() => api.sysGet('wifi').then(w => { if (w) WIFI = w; draw(); }), 3000); });
     else if (k === 'mswap' || k === 'anim') api.sysSet(k, on ? 1 : 0).then(d => { if (d) SYS = d; });
     else if (['cam', 'mic', 'loc', 'toast', 'ext', 'hidden'].includes(k)) api.sysSet(k, on ? 1 : 0).then(d => { if (d) PRIV = d; });
     else if (k === 'accentbar') api.sysSet(k, on ? 1 : 0);

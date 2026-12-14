@@ -194,6 +194,7 @@ PANELS.app = b => {
     <label><input type="checkbox" data-a="macset" style="width:auto" ${SET.macset ? 'checked' : ''}> ${t('mac.set')}</label>
     <label><input type="checkbox" data-a="dots" style="width:auto" ${SET.dots === true ? 'checked' : ''}> ${t('mac.dots')}</label>
     <label><input type="checkbox" data-a="winAnim" style="width:auto" ${SET.winAnim !== false ? 'checked' : ''}> ${t('mac.anim')}</label>
+    <label><input type="checkbox" data-a="genie" style="width:auto" ${SET.genie !== false ? 'checked' : ''}> ${t('mac.genie')}</label>
     <button class="g" id="macopen" style="margin-top:6px">${t('mac.open')}</button>
     <button class="g" id="od" style="margin-top:10px">${t('h.open')}</button><p class="mut">${t('lang.add')}</p>`;
   b.onclick = e => { if (e.target.id === 'od') api.openData(); else if (e.target.id === 'macopen') api.macOpen(); };
@@ -201,7 +202,7 @@ PANELS.app = b => {
     const x = e.target, k = x.dataset.a;
     if (k === 'autostart') { api.autostart(x.checked); if (DIAG) DIAG.autostart = x.checked; }
     else if (k === 'match') { SET.match = x.checked; api.setSettings({ match: x.checked }); }
-    else if (k === 'macset' || k === 'dots' || k === 'winAnim') { SET[k] = x.checked; api.setSettings({ [k]: x.checked }); }
+    else if (k === 'macset' || k === 'dots' || k === 'winAnim' || k === 'genie') { SET[k] = x.checked; api.setSettings({ [k]: x.checked }); }
     else if (k) api.setSettings({ [k]: x.value });
   };
 };

@@ -139,3 +139,9 @@ MIT. See [LICENSE](LICENSE).
 - macOS-style window animations for Widgdows' own windows (editor and Settings): grow in when opening, shrink away when closing, and a "genie" into the dock when minimizing. Can be turned off under Settings → macOS look.
 - New widgets: CPU & RAM graph, New Year countdown, Stocks (macOS), lock-screen clock, gradient clock.
 - New layouts: Lock screen and System monitor.
+
+### 0.15.1
+
+- Genie effect for every window: when any app is minimized it is squeezed into the dock like on macOS (DWM thumbnail). Windows' own minimize/maximize animation is switched off only while Widgdows runs. Toggle: Settings → macOS look.
+- Night light on/off in Quick Settings and in the Settings window (Displays).
+- New widgets: day/week/month/year rings, sun arc, world clock list. New layout: Daylight.

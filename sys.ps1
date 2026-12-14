@@ -1,7 +1,7 @@
 # Small system settings for the Widgdows Settings window (no admin rights needed).
 #   sys.ps1 get                      -> one JSON line with radios, mouse, keyboard and animation settings
 #   sys.ps1 set <key> <value>        -> changes one setting, then prints the same JSON
-# keys: wifi|bluetooth On/Off, mspeed 1-20, mswap 0/1, wheel 1-20, kdelay 0-3, krate 0-31, anim 0/1
+# keys: wifi|bluetooth|night On/Off, mspeed 1-20, mswap 0/1, wheel 1-20, kdelay 0-3, krate 0-31, anim 0/1
 param([string]$cmd = 'get', [string]$key = '', [string]$val = '')
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Add-Type -TypeDefinition @"
@@ -16,6 +16,18 @@ public static class SP {
   public static int Swapped() { return GetSystemMetrics(23); }
 }
 "@
+
+# Night light: Windows keeps its state in a small binary value; byte 18 is 0x15 when it is on and 0x13 when it is off
+$nlPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\CloudStore\Store\DefaultAccount\Current\default$windows.data.bluelightreduction.bluelightreductionstate\windows.data.bluelightreduction.bluelightreductionstate'
+function NightGet { try { $d = (Get-ItemProperty -Path $nlPath -Name Data -ErrorAction Stop).Data; if ($d.Length -gt 18) { if ($d[18] -eq 0x15) { 'On' } else { 'Off' } } else { '' } } catch { '' } }
+function NightSet($on) {
+  $d = (Get-ItemProperty -Path $nlPath -Name Data -ErrorAction Stop).Data; $isOn = $d[18] -eq 0x15
+  if ($on -eq $isOn) { return }
+  if ($on) { $n = New-Object byte[] ($d.Length + 2); [Array]::Copy($d, 0, $n, 0, 22); $n[18] = 0x15; $n[22] = $d[22]; $n[23] = 0x10; $n[24] = 0x00; [Array]::Copy($d, 23, $n, 25, $d.Length - 23) }
+  else { $n = New-Object byte[] ($d.Length - 2); [Array]::Copy($d, 0, $n, 0, 22); $n[18] = 0x13; $n[22] = $d[22]; [Array]::Copy($d, 25, $n, 23, $d.Length - 25) }
+  for ($i = 10; $i -lt 15; $i++) { if ($n[$i] -ne 0xff) { $n[$i]++; break } }   # newer timestamp, so Windows notices the change
+  Set-ItemProperty -Path $nlPath -Name Data -Value ([byte[]]$n)
+}
 $radios = $null
 try {
   Add-Type -AssemblyName System.Runtime.WindowsRuntime
@@ -38,6 +50,7 @@ if ($cmd -eq 'set') {
       'kdelay' { [SP]::SetU(0x17, [math]::Max(0, [math]::Min(3, [int]$val))) }
       'krate' { [SP]::SetU(0x0B, [math]::Max(0, [math]::Min(31, [int]$val))) }
       'anim' { [SP]::SetP(0x1043, [int]$val) }
+      'night' { NightSet ($val -eq 'On') }
     }
   } catch {}
 }
@@ -46,5 +59,6 @@ $wifi = Radio 'WiFi'; $bt = Radio 'Bluetooth'
   wifi = if ($wifi) { [string]$wifi.State } else { '' }
   bluetooth = if ($bt) { [string]$bt.State } else { '' }
   mspeed = [SP]::Get(0x70); mswap = [SP]::Swapped(); wheel = [SP]::Get(0x68)
+  night = NightGet
   kdelay = [SP]::Get(0x16); krate = [SP]::Get(0x0A); anim = [SP]::Get(0x1042)
 } | ConvertTo-Json -Compress

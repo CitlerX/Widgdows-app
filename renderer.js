@@ -559,7 +559,7 @@ function pStyle(b) {
   };
 }
 
-const LAYOUT_NAMES = { crimson: 'wel.crimson', focus: 'wel.focus', dash: 'wel.dash', music: 'wel.music', mine: 'wel.mine', neon: 'wel.neon', live: 'wel.live', studio: 'wel.studio', retro: 'wel.retro', gamer: 'wel.gamer', cozy: 'wel.cozy', school: 'wel.school', macos: 'wel.macos', lock: 'wel.lock', monitor: 'wel.monitor', bento: 'wel.bento', island: 'wel.island', min: 'wel.min', full: 'wel.full' };
+const LAYOUT_NAMES = { crimson: 'wel.crimson', focus: 'wel.focus', dash: 'wel.dash', music: 'wel.music', mine: 'wel.mine', neon: 'wel.neon', live: 'wel.live', studio: 'wel.studio', retro: 'wel.retro', gamer: 'wel.gamer', cozy: 'wel.cozy', school: 'wel.school', macos: 'wel.macos', lock: 'wel.lock', monitor: 'wel.monitor', daylight: 'wel.daylight', bento: 'wel.bento', island: 'wel.island', min: 'wel.min', full: 'wel.full' };
 const UPL = () => UP.map((u, i) => ({ ...u, i })).filter(u => u.layout);
 function pPresets(b) {
   const one = sel.length === 1, cur = () => L.find(x => x.id === sel[0]);
@@ -597,7 +597,7 @@ function pPresets(b) {
   b.onclick = async e => {
     const ud = e.target.closest('[data-ud]'); if (ud) { UP.splice(+ud.dataset.ud, 1); api.setPresets(UP); return pPresets(b); }
     const lud = e.target.closest('[data-lud]'); if (lud) { UP.splice(+lud.dataset.lud, 1); api.setPresets(UP); return pPresets(b); }
-    const ls = e.target.closest('[data-ls]'); if (ls) { if (['bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'mine', 'neon', 'live', 'studio', 'retro', 'gamer', 'cozy', 'school', 'macos', 'lock', 'monitor'].includes(ls.dataset.ls)) replaceTaskbar(); L = STARTERS[ls.dataset.ls](); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); return; }
+    const ls = e.target.closest('[data-ls]'); if (ls) { if (['bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'mine', 'neon', 'live', 'studio', 'retro', 'gamer', 'cozy', 'school', 'macos', 'lock', 'monitor', 'daylight'].includes(ls.dataset.ls)) replaceTaskbar(); L = STARTERS[ls.dataset.ls](); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); return; }
     const lu = e.target.closest('[data-lu]'); if (lu) { const u = UP[+lu.dataset.lu]; if (u) { L = reID(structuredClone(u.layout)); render(); save(); } return; }
     if (e.target.closest('#pslay')) { const nm = $('#plname').value.trim() || t('p.layout'); UP.push({ name: nm, layout: structuredClone(L) }); api.setPresets(UP); return pPresets(b); }
     const c = e.target.closest('.pvc');
@@ -732,6 +732,7 @@ STARTERS.macos = () => pack([['macclock', -540, -270, 180, 180], ['macweather', 
   ['macremind', -540, -75, 375, 230], ['macnotes', -150, -75, 180, 230], ['player', 45, -75, 330, 140], ['macclock', 390, -75, 175, 175, { label: 'Tokyo' }], ['image', 45, 80, 330, 150, { src: 'sample:landscape' }], ['yeardots', -540, 170, 375, 95], ['quote', -150, 170, 180, 95]], { bg: '#ffffff', a: 0.14, blur: 18, r: 26, c: '#ffffff', shape: 'rect', fin: 'liquid' });
 STARTERS.lock = () => pack([['lockclock', -280, -290, 560, 230], ['macweather', -540, -40, 180, 180], ['maccal', -345, -40, 360, 180], ['macbatt', 30, -40, 340, 180], ['macremind', -540, 155, 375, 170], ['macstocks', -150, 155, 340, 170], ['macnotes', 205, 155, 165, 170], ['newyear', 390, -40, 175, 180]], { bg: '#ffffff', a: 0.12, blur: 18, r: 26, c: '#ffffff', shape: 'rect', fin: 'liquid' });
 STARTERS.monitor = () => pack([['cpugraph', -540, -270, 420, 190], ['rings', -100, -270, 250, 250], ['gpu', 170, -270, 190, 120], ['ping', 170, -130, 190, 110], ['procs', 380, -270, 190, 250], ['macbatt', -540, -60, 420, 160], ['disk', -100, 0, 250, 120], ['ram', 170, 0, 190, 120], ['macstocks', 380, 0, 190, 200], ['clock', -540, 120, 420, 150], ['uptime', -100, 140, 460, 120]], { bg: '#121316', a: 0.9, blur: 0, r: 14, c: '#e9eef5', fin: 'carbon' });
+STARTERS.daylight = () => pack([['lockclock', -540, -280, 520, 200], ['worldlist', 0, -280, 300, 200], ['macweather', 320, -280, 200, 200], ['dayring', -540, -60, 420, 170], ['sunarc', -100, -60, 300, 170], ['maccal', 220, -60, 300, 170], ['macnotes', -540, 130, 200, 170], ['quote', -320, 130, 420, 170], ['newyear', 120, 130, 400, 170]], { bg: '#ffffff', a: 0.12, blur: 18, r: 26, c: '#ffffff', shape: 'rect', fin: 'liquid' });
 function toast(msg) { const e = $('#toast'); e.textContent = msg; e.style.display = 'block'; setTimeout(() => { e.style.display = 'none'; }, 9000); }
 async function dcWizard(w) { // Discord setup in the widget panel: steps, invite button and a channel picker
   const box = $('#dcw'); if (!box) return; const set = h => { const b2 = $('#dcw'); if (b2) b2.innerHTML = h; };
@@ -770,7 +771,7 @@ function showWelcome() {
     <div class="pg">${[['crimson', 'wel.crimson'], ['bento', 'wel.bento'], ['island', 'wel.island'], ['min', 'wel.min'], ['full', 'wel.full'], ['skip', 'wel.skip']].map(([k, l]) => `<button class="${k === 'skip' ? 'g' : ''}" data-w="${k}">${t(l)}</button>`).join('')}</div></div>`;
   el.onclick = e => {
     const x = e.target.closest('button'); if (!x) return;
-    L = x.dataset.w === 'skip' ? [] : STARTERS[x.dataset.w](); if (['bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'mine', 'neon', 'live', 'studio', 'retro', 'gamer', 'cozy', 'school', 'macos', 'lock', 'monitor'].includes(x.dataset.w)) replaceTaskbar(); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); el.style.display = 'none'; toast(t('wel.tip')); setTimeout(() => showTour(), 400);
+    L = x.dataset.w === 'skip' ? [] : STARTERS[x.dataset.w](); if (['bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'mine', 'neon', 'live', 'studio', 'retro', 'gamer', 'cozy', 'school', 'macos', 'lock', 'monitor', 'daylight'].includes(x.dataset.w)) replaceTaskbar(); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); el.style.display = 'none'; toast(t('wel.tip')); setTimeout(() => showTour(), 400);
   };
 }
 
@@ -876,7 +877,7 @@ function qsToggle(anchor) {
     else if (a === 'mute-in') { v.im = !v.im; api.audio('mute in ' + (v.im ? 1 : 0)); }
     else if (a === 'dev') { api.audio('def ' + b.dataset.id); }
     else if (a === 'devs-out' || a === 'devs-in') { QS.list = QS.list === a ? '' : a; }
-    else if (a.startsWith('tg:')) { const k = a.slice(3), cur = (QS.sys || {})[k]; if (!cur) { api.msOpen(k === 'wifi' ? 'wifi' : 'bt'); qsClose(); return; } QS.sys = { ...QS.sys, [k]: cur === 'On' ? 'Off' : 'On' }; api.sysSet(k, QS.sys[k]).then(d => { if (d) { QS.sys = d; qsDraw(); } }); }
+    else if (a.startsWith('tg:')) { const k = a.slice(3), cur = (QS.sys || {})[k]; if (!cur) { api.msOpen(k === 'wifi' ? 'wifi' : k === 'night' ? 'night' : 'bt'); qsClose(); return; } QS.sys = { ...QS.sys, [k]: cur === 'On' ? 'Off' : 'On' }; api.sysSet(k, QS.sys[k]).then(d => { if (d) { QS.sys = d; qsDraw(); } }); }
     else if (a.startsWith('ms:')) { api.msOpen(a.slice(3)); qsClose(); return; }
     else if (a.startsWith('set:')) { api.settingsOpen(a.slice(4)); qsClose(); return; }
     qsDraw(); });
@@ -889,7 +890,7 @@ function qsDraw() {
     <div class="qs">${k === 'br' ? `<span class="qi">${qsIco('br')}</span>` : `<span class="qi qb${on ? '' : ' off'}" data-qa="mute-${k}">${qsIco(k, on)}</span>`}<input type="range" min="0" max="100" value="${Math.max(0, val)}" data-qr="${k}"${val < 0 ? ' disabled' : ''}></div>
     ${devKey ? `<div class="qdev" data-qa="devs-${k}"><span>${esc(sub || t('qs.nodev'))}</span>${GI(QS.list === 'devs-' + k ? 'up' : 'down')}</div>${QS.list === 'devs-' + k ? list(devKey) : ''}` : sub ? `<p class="qn">${sub}</p>` : ''}</div>`;
   const sy = QS.sys || {}, tile = (k, ic, lab, on) => `<div class="qt2${on === false ? ' off' : ''}" data-qa="${k}">${GI(ic, '100%')}<span>${lab}</span></div>`;
-  p.innerHTML = `<div class="qtl">${tile('tg:wifi', 'wifi', t('qs.wifi'), sy.wifi ? sy.wifi === 'On' : undefined)}${tile('tg:bluetooth', 'bt', 'Bluetooth', sy.bluetooth ? sy.bluetooth === 'On' : undefined)}${tile('ms:night', 'moon', t('qs.night'))}${tile('ms:focus', 'bell', t('qs.focus'))}</div>
+  p.innerHTML = `<div class="qtl">${tile('tg:wifi', 'wifi', t('qs.wifi'), sy.wifi ? sy.wifi === 'On' : undefined)}${tile('tg:bluetooth', 'bt', 'Bluetooth', sy.bluetooth ? sy.bluetooth === 'On' : undefined)}${tile('tg:night', 'moon', t('qs.night'), sy.night ? sy.night === 'On' : undefined)}${tile('ms:focus', 'bell', t('qs.focus'))}</div>
     ${slider('out', v.v, !v.m, t('qs.out'), (cur('out') || {}).name, 'out')}
     ${slider('in', v.iv == null ? -1 : v.iv, !v.im, t('qs.in'), (cur('in') || {}).name, 'in')}
     ${slider('br', br && br.n ? br.v : -1, true, t('qs.bright'), br && !br.n ? t('qs.nobright') : '', '')}
@@ -918,7 +919,7 @@ function galleryItems() {
     T_('battery', 'system'), T_('cpu', 'system'), T_('ram', 'system'), T_('volume', 'system'), T_('disk', 'system'), T_('uptime', 'system'),
     T_('media', 'media'), T_('vinyl', 'media'), T_('player', 'media'), T_('lyrics', 'media'),
     ...SAMPLES.map(n => ({ label: t('pw.photo') + ' · ' + t('sp.' + n), cat: 'photos', make: () => { const w = mk('image', 0, 0); w.o.src = 'sample:' + n; return w; } })), T_('image', 'photos'),
-    ...['discord', 'crypto', 'hn', 'reddit', 'rss', 'github', 'fx', 'sun', 'aqi', 'ping', 'quake', 'iss', 'clip', 'wiki', 'stock', 'uv', 'wind'].map(k => T_(k, 'live')), ...['calc', 'pomo', 'stopwatch', 'todo', 'notes', 'counter', 'dice', 'quote', 'breathe'].map(k => T_(k, 'tools')), ...['gpu', 'procs', 'rings'].map(k => T_(k, 'system')), ...['flip', 'wordclock', 'ledclock', 'tearcal'].map(k => T_(k, 'clocks')), ...['macclock', 'maccal', 'macweather', 'macbatt', 'macremind', 'macnotes', 'macstocks', 'lockclock'].map(k => T_(k, 'mac')), ...['cpugraph'].map(k => T_(k, 'system')), ...['newyear', 'gradclock'].map(k => T_(k, 'clocks')), ...['timetable', 'habit', 'goal', 'age', 'ball', 'wotd', 'sticky'].map(k => T_(k, 'tools')),
+    ...['discord', 'crypto', 'hn', 'reddit', 'rss', 'github', 'fx', 'sun', 'aqi', 'ping', 'quake', 'iss', 'clip', 'wiki', 'stock', 'uv', 'wind'].map(k => T_(k, 'live')), ...['calc', 'pomo', 'stopwatch', 'todo', 'notes', 'counter', 'dice', 'quote', 'breathe'].map(k => T_(k, 'tools')), ...['gpu', 'procs', 'rings'].map(k => T_(k, 'system')), ...['flip', 'wordclock', 'ledclock', 'tearcal'].map(k => T_(k, 'clocks')), ...['macclock', 'maccal', 'macweather', 'macbatt', 'macremind', 'macnotes', 'macstocks', 'lockclock'].map(k => T_(k, 'mac')), ...['cpugraph'].map(k => T_(k, 'system')), ...['newyear', 'gradclock', 'worldlist', 'dayring', 'sunarc'].map(k => T_(k, 'clocks')), ...['timetable', 'habit', 'goal', 'age', 'ball', 'wotd', 'sticky'].map(k => T_(k, 'tools')),
     T_('weather', 'other'), T_('greeting', 'other'), T_('text', 'other'), T_('custom', 'other'), T_('apps', 'other'), T_('island', 'other'), T_('dock', 'other'),
     ...UP.filter(u => u.widget).map(u => ({ label: u.name, cat: 'mine', make: () => reID(structuredClone(u.widget)) }))];
 }
