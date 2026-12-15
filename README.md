@@ -195,3 +195,9 @@ MIT. See [LICENSE](LICENSE).
 ### 0.16.1
 
 - The Pulse island now really grows when the mouse is over it. The hover effect sat on the pill inside, which is redrawn every second (the time left counts down) and lost the hover; it is now on the island's own box.
+
+### 0.16.2
+
+- New widget: macOS-style menu bar (logo opens Start, the active app's name, File/Edit/View/Window/Help, battery, Wi-Fi, sound, date and clock). The macOS layout now has it across the top with the Pulse island in the middle, like the notch in the Mac menu bar.
+- New widget: Pulse bar – the Pulse island as a normal widget you can place and size anywhere.
+- The island of the built-in layouts is centered again.

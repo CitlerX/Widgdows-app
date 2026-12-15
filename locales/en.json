@@ -685,5 +685,13 @@
  "w.bdin": "days until turning {n}",
  "i.look": "Look",
  "opt.pulse": "Pulse (slim pill)",
- "opt.classic": "Classic"
+ "opt.classic": "Classic",
+ "t.menubar": "Menu bar (macOS)",
+ "t.pulsebar": "Pulse bar (now playing + clock)",
+ "f.mbapp": "App name (empty = the active app)",
+ "mb.file": "File",
+ "mb.edit": "Edit",
+ "mb.view": "View",
+ "mb.window": "Window",
+ "mb.help": "Help"
 }

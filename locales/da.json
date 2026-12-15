@@ -679,5 +679,13 @@
  "w.bdin": "dage til du fylder {n}",
  "i.look": "Udseende",
  "opt.pulse": "Pulse (smal pille)",
- "opt.classic": "Klassisk"
+ "opt.classic": "Klassisk",
+ "t.menubar": "Menulinje (macOS)",
+ "t.pulsebar": "Pulse-bar (afspiller + ur)",
+ "f.mbapp": "Appnavn (tomt = den aktive app)",
+ "mb.file": "Arkiv",
+ "mb.edit": "Rediger",
+ "mb.view": "Vis",
+ "mb.window": "Vindue",
+ "mb.help": "Hjælp"
 }

@@ -196,6 +196,18 @@ Object.assign(EXTRA_TYPES, {
     return `<div class="in"><small>${esc(o.name || '')}</small>${big(d === 0 ? '🎂' : d, 40)}<small>${d === 0 ? t('w.bdtoday', { n: age }) : t('w.bdin', { n: age })}</small></div>`; } }
 });
 
+/* ===== 0.16.2: the Pulse bar as a free widget, and a macOS-style menu bar ===== */
+const MB_MENUS = ['mb.file', 'mb.edit', 'mb.view', 'mb.window', 'mb.help'];
+Object.assign(EXTRA_TYPES, {
+  pulsebar: { w: 440, h: 40, o: { items: [{ k: 'media' }, { k: 'clock' }], look: 'pulse', hideIdle: false }, html: (o, w) => TYPES.island.html({ ...o, look: 'pulse' }, w) },
+  menubar: { w: 1200, h: 30, o: { app: '' }, f: [['app', 'text', 'f.mbapp']], html: o => { const d = new Date(), fg = (S.wins || []).find(x => x.vis !== false), app = o.app || (fg ? fg.name : 'Widgdows'), v = S.vol || {};
+    return `<div class="mbar"><span class="ml2"><i class="mlogo" data-act="start"><img src="assets/icon.png" alt=""></i><b>${esc(app)}</b>${MB_MENUS.map(k => `<span>${t(k)}</span>`).join('')}</span>
+      <span class="mr2">${S.bat ? `<span>${GI('battery', '100%')}<small>${Math.round(S.bat.level * 100)}%</small></span>` : ''}<span>${GI('wifi', '100%')}</span><span>${GI(v.m ? 'mute' : 'vol', '100%')}</span>
+      <span class="md">${esc(d.toLocaleDateString(loc(), { weekday: 'short', day: 'numeric', month: 'short' }))}</span><b>${hm(d).join(':')}</b></span></div>`; } }
+});
+EXTRA_TYPES.menubar.s = { bg: '#1c1c1e', a: 0.35, blur: 24, r: 0, c: '#ffffff', shape: 'rect' };
+EXTRA_TYPES.pulsebar.s = { bg: '#000000', a: 1, blur: 0, r: 999, c: '#ffffff', shape: 'pill' };
+
 function x3Click(k, id, n, w, touch, act) {
   if (k === 'ball') { BALLS[id] = { t: Date.now(), a: Math.floor(Math.random() * BALL.length) }; touch(); setTimeout(touch, 950); return true; }
   if (k === 'qtg') { if (n === 'mute') { const m = !(S.vol && S.vol.m); if (S.vol) S.vol.m = m; api.audio('mute out ' + (m ? 1 : 0)); touch(); return true; }
