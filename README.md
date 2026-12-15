@@ -181,3 +181,8 @@ MIT. See [LICENSE](LICENSE).
 ### 0.15.8
 
 - The dock now registers as a real Windows app bar (like the taskbar itself), so Windows keeps its space free. Maximized apps stop above the dock without jumping up and down. A replaced Windows taskbar is set to auto-hide so its space is not reserved twice.
+
+### 0.15.9
+
+- Date fields (years old, days since, goal, countdown, birthday) are now day / month / year pickers. The calendar popup of a normal date field did not open in the editor's glass window, so the date could not be changed.
+- New widget: next birthday.

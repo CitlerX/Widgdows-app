@@ -679,5 +679,8 @@
  "f.countitems": "One per line: 2027-02-15 Winter break",
  "f.focus": "What are you focusing on?",
  "w.today2": "Today",
- "w.focusnow": "Focus"
+ "w.focusnow": "Focus",
+ "t.birthday": "Next birthday",
+ "w.bdtoday": "Happy birthday – {n} today!",
+ "w.bdin": "days until turning {n}"
 }

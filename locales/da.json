@@ -673,5 +673,8 @@
  "f.countitems": "Én pr. linje: 2027-02-15 Vinterferie",
  "f.focus": "Hvad fokuserer du på?",
  "w.today2": "I dag",
- "w.focusnow": "Fokus"
+ "w.focusnow": "Fokus",
+ "t.birthday": "Næste fødselsdag",
+ "w.bdtoday": "Tillykke – {n} år i dag!",
+ "w.bdin": "dage til du fylder {n}"
 }

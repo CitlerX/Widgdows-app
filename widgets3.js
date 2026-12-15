@@ -189,6 +189,13 @@ Object.assign(EXTRA_TYPES, {
   focus: { w: 420, h: 130, o: { text: 'Finish the essay' }, f: [['text', 'text', 'f.focus']], html: o => `<div class="in"><small>${t('w.focusnow')}</small><b style="font-size:calc(12cqmin*var(--fs));text-align:center;line-height:1.15">${esc(o.text || '')}</b></div>` }
 });
 
+/* ===== 0.15.9: next birthday ===== */
+Object.assign(EXTRA_TYPES, {
+  birthday: { w: 260, h: 140, o: { name: 'My birthday', birth: '2010-06-01' }, f: [['name', 'text', 'f.label'], ['birth', 'date', 'f.birth']], html: o => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(o.birth || ''); if (!m) return `<div class="in"><small>${t('w.goalset')}</small></div>`;
+    const now = new Date(); now.setHours(0, 0, 0, 0); let nx = new Date(now.getFullYear(), +m[2] - 1, +m[3]); if (nx < now) nx = new Date(now.getFullYear() + 1, +m[2] - 1, +m[3]); const d = Math.round((nx - now) / 864e5), age = nx.getFullYear() - +m[1];
+    return `<div class="in"><small>${esc(o.name || '')}</small>${big(d === 0 ? '🎂' : d, 40)}<small>${d === 0 ? t('w.bdtoday', { n: age }) : t('w.bdin', { n: age })}</small></div>`; } }
+});
+
 function x3Click(k, id, n, w, touch, act) {
   if (k === 'ball') { BALLS[id] = { t: Date.now(), a: Math.floor(Math.random() * BALL.length) }; touch(); setTimeout(touch, 950); return true; }
   if (k === 'qtg') { if (n === 'mute') { const m = !(S.vol && S.vol.m); if (S.vol) S.vol.m = m; api.audio('mute out ' + (m ? 1 : 0)); touch(); return true; }

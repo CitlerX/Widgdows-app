@@ -456,6 +456,14 @@ function delSel() { drop(L.filter(w => sel.includes(w.id))); L = L.filter(w => !
 function dup(w) { const c = reID(structuredClone(w)); c.x += 20; c.y += 20; L.push(c); render(); setSel([c.id]); save(); }
 
 /* ===== Side panel ===== */
+// date fields as day / month / year pickers: the built-in calendar popup does not open in the editor's glass window
+function dateField(k, lab, v) {
+  const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(v || '')), y = m ? +m[1] : new Date().getFullYear(), mo = m ? +m[2] : new Date().getMonth() + 1, d = m ? +m[3] : new Date().getDate();
+  const months = [...Array(12)].map((_, i) => new Date(2024, i, 1).toLocaleDateString(loc(), { month: 'long' }));
+  return `<label>${t(lab)}</label><div class="dtf"><select data-dt="${k}" data-p="d">${[...Array(31)].map((_, i) => `<option${i + 1 === d ? ' selected' : ''}>${i + 1}</option>`).join('')}</select>`
+    + `<select data-dt="${k}" data-p="m">${months.map((n, i) => `<option value="${i + 1}"${i + 1 === mo ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`
+    + `<input type="number" data-dt="${k}" data-p="y" min="1900" max="2200" value="${y}"></div>`;
+}
 function panel() {
   if (!APP) return;
   if (tab !== 'presets') PV = [];
@@ -520,6 +528,7 @@ function pStyle(b) {
       : kind === 'secret' ? `<label>${t(lab)}</label><div class="row"><input type="password" id="dctok" placeholder="${t('f.dcph')}" autocomplete="off"><button class="g" id="dcsave">${t('f.dcsave')}</button></div><p class="mut" id="dcmsg"></p><div id="dcw"></div>`
       : kind === 'area' ? `<label>${t(lab)}</label><textarea data-o="${k}" rows="3">${esc(w.o[k])}</textarea>`
       : kind === 'code' ? `<label>${t(lab)}</label><textarea class="code" data-o="${k}" rows="10" spellcheck="false">${esc(w.o[k])}</textarea><p class="mut">${t('c.help')}<br><code>{{time}} {{hour}} {{min}} {{sec}} {{date}} {{weekday}} {{cpu}} {{ram}} {{bat}} {{charging}} {{title}} {{artist}} {{days}} {{label}} {{ring:cpu}} {{bar:ram}}</code></p>`
+      : kind === 'date' ? dateField(k, lab, w.o[k])
       : `<label>${t(lab)}</label><input type="${kind}" data-o="${k}" value="${esc(w.o[k])}">`;
   }
   if (w.type === 'group') h += `<button id="ungrp" style="margin-top:12px">${t('ungroup')}</button>`;
@@ -533,6 +542,8 @@ function pStyle(b) {
     if (x.dataset.w) { w[x.dataset.w] = x.checked; save(); return; }
     if (x.dataset.s) { const k = x.dataset.s; s[k] = x.type === 'checkbox' ? x.checked : x.type === 'range' ? +x.value : x.value; if (k === 'font') s.fontFile = ''; restyle(w); if (k === 'grad' || k === 'theme') pStyle(b); }
     if (x.dataset.ix !== undefined) { w.o.items[+x.dataset.ix][x.dataset.f] = x.type === 'number' ? +x.value : x.value; if (x.dataset.f === 'min') delete TIMERS[w.id + ':' + x.dataset.ix]; cache[w.id] = null; fill(); }
+    else if (x.dataset.dt) { const k = x.dataset.dt, g = p => (b.querySelector(`[data-dt="${k}"][data-p="${p}"]`) || {}).value; const y = +g('y'), mo = +g('m'), dd = Math.min(+g('d'), new Date(y, mo, 0).getDate());
+      if (y >= 1900 && y <= 2200) { w.o[k] = `${y}-${String(mo).padStart(2, '0')}-${String(dd).padStart(2, '0')}`; cache[w.id] = null; fill(); save(); } }
     else if (x.dataset.o) { w.o[x.dataset.o] = x.type === 'checkbox' ? x.checked : x.type === 'range' ? +x.value : x.value; cache[w.id] = null; fill(); if (w.type === 'island' || w.type === 'dock') style(els[w.id], w); }
     save();
   };
@@ -944,7 +955,7 @@ function galleryItems() {
     T_('battery', 'system'), T_('cpu', 'system'), T_('ram', 'system'), T_('volume', 'system'), T_('disk', 'system'), T_('uptime', 'system'),
     T_('media', 'media'), T_('vinyl', 'media'), T_('player', 'media'), T_('lyrics', 'media'),
     ...SAMPLES.map(n => ({ label: t('pw.photo') + ' · ' + t('sp.' + n), cat: 'photos', make: () => { const w = mk('image', 0, 0); w.o.src = 'sample:' + n; return w; } })), T_('image', 'photos'),
-    ...['discord', 'crypto', 'hn', 'reddit', 'rss', 'github', 'fx', 'sun', 'aqi', 'ping', 'quake', 'iss', 'clip', 'wiki', 'stock', 'uv', 'wind'].map(k => T_(k, 'live')), ...['calc', 'pomo', 'stopwatch', 'todo', 'notes', 'counter', 'dice', 'quote', 'breathe'].map(k => T_(k, 'tools')), ...['gpu', 'procs', 'rings'].map(k => T_(k, 'system')), ...['flip', 'wordclock', 'ledclock', 'tearcal'].map(k => T_(k, 'clocks')), ...['macclock', 'maccal', 'macweather', 'macbatt', 'macremind', 'macnotes', 'macstocks', 'lockclock'].map(k => T_(k, 'mac')), ...['cpugraph', 'qtoggles'].map(k => T_(k, 'system')), ...['typodate'].map(k => T_(k, 'clocks')), ...['newyear', 'gradclock', 'worldlist', 'dayring', 'sunarc'].map(k => T_(k, 'clocks')), ...['countlist', 'focus', 'since', 'weekend', 'workday', 'timetable', 'habit', 'goal', 'age', 'ball', 'wotd', 'sticky'].map(k => T_(k, 'tools')),
+    ...['discord', 'crypto', 'hn', 'reddit', 'rss', 'github', 'fx', 'sun', 'aqi', 'ping', 'quake', 'iss', 'clip', 'wiki', 'stock', 'uv', 'wind'].map(k => T_(k, 'live')), ...['calc', 'pomo', 'stopwatch', 'todo', 'notes', 'counter', 'dice', 'quote', 'breathe'].map(k => T_(k, 'tools')), ...['gpu', 'procs', 'rings'].map(k => T_(k, 'system')), ...['flip', 'wordclock', 'ledclock', 'tearcal'].map(k => T_(k, 'clocks')), ...['macclock', 'maccal', 'macweather', 'macbatt', 'macremind', 'macnotes', 'macstocks', 'lockclock'].map(k => T_(k, 'mac')), ...['cpugraph', 'qtoggles'].map(k => T_(k, 'system')), ...['typodate'].map(k => T_(k, 'clocks')), ...['newyear', 'gradclock', 'worldlist', 'dayring', 'sunarc'].map(k => T_(k, 'clocks')), ...['birthday', 'countlist', 'focus', 'since', 'weekend', 'workday', 'timetable', 'habit', 'goal', 'age', 'ball', 'wotd', 'sticky'].map(k => T_(k, 'tools')),
     T_('weather', 'other'), T_('greeting', 'other'), T_('text', 'other'), T_('custom', 'other'), T_('apps', 'other'), T_('island', 'other'), T_('dock', 'other'),
     ...UP.filter(u => u.widget).map(u => ({ label: u.name, cat: 'mine', make: () => reID(structuredClone(u.widget)) }))];
 }
