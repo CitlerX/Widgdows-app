@@ -694,5 +694,6 @@
  "mb.view": "View",
  "mb.window": "Window",
  "mb.help": "Help",
- "wel.macsimple": "macOS simple (calendar, weather, picture)"
+ "wel.macsimple": "macOS simple (calendar, weather, picture)",
+ "i.autohide": "Hide when nothing is playing (point at the top edge to show it)"
 }

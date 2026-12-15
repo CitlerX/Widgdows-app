@@ -695,7 +695,7 @@ ipcMain.on('power', (_, a) => {
   if (run && process.platform === 'win32') execFile(run[0], run[1], { windowsHide: true }, () => {});
 });
 ipcMain.on('open-app', () => openApp());
-ipcMain.on('media-key', (_, k) => { const vk = { playpause: 179, next: 176, prev: 177 }[k]; if (vk) cmd({ key: vk }); });
+ipcMain.on('media-key', (_, k) => { const vk = { playpause: 179, next: 176, prev: 177 }[k]; if (vk) cmd({ key: vk }); else if ((k === 'shuffle' || k === 'repeat') && process.platform === 'win32') spawn('powershell', psArgs('mediactl.ps1', k), { windowsHide: true, stdio: 'ignore' }); });
 /* ===== Photos, frosted glass and shortcuts ===== */
 const IMG_RE = /\.(jpe?g|png|gif|webp|bmp)$/i;
 ipcMain.handle('pick-folder', async e => { const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { properties: ['openDirectory'] }); return r.canceled ? null : r.filePaths[0]; });

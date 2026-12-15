@@ -688,5 +688,6 @@
  "mb.view": "Vis",
  "mb.window": "Vindue",
  "mb.help": "Hjælp",
- "wel.macsimple": "macOS simpel (kalender, vejr, billede)"
+ "wel.macsimple": "macOS simpel (kalender, vejr, billede)",
+ "i.autohide": "Skjul når der ikke spiller noget (peg på toppen for at vise den)"
 }

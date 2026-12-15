@@ -11,10 +11,10 @@ while ($true) {
     $s = $mgr.GetCurrentSession()
     if ($s) {
       $p = Await ($s.TryGetMediaPropertiesAsync()) $propType
-      $playing = ($s.GetPlaybackInfo().PlaybackStatus -eq 'Playing')
+      $pi = $s.GetPlaybackInfo(); $playing = ($pi.PlaybackStatus -eq 'Playing'); $shuf = $false; $rep = $false; try { $shuf = [bool]$pi.IsShuffleActive; $rep = [int]$pi.AutoRepeatMode -ne 0 } catch {}
       $pos = 0; $dur = 0
       try { $tl = $s.GetTimelineProperties(); $pos = [int]$tl.Position.TotalSeconds; $dur = [int]$tl.EndTime.TotalSeconds } catch {}
-      [Console]::Out.WriteLine((@{ title = $p.Title; artist = $p.Artist; playing = $playing; pos = $pos; dur = $dur } | ConvertTo-Json -Compress)) # direct: PowerShell would wrap long song titles
+      [Console]::Out.WriteLine((@{ title = $p.Title; artist = $p.Artist; playing = $playing; pos = $pos; dur = $dur; shuffle = $shuf; repeat = $rep } | ConvertTo-Json -Compress)) # direct: PowerShell would wrap long song titles
     } else { [Console]::Out.WriteLine('{}') }
   } catch { [Console]::Out.WriteLine('{}') }
   [Console]::Out.Flush()

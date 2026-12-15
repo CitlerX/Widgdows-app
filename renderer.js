@@ -235,14 +235,17 @@ const TYPES = {
       };
       return `<div class="in" style="flex-direction:row;gap:4.5cqh;padding:6cqh 3cqh">${o.items.map((i, n) => one(i, n)).join('') || `<small>${t('w.adddock')}</small>`}</div>`;
     } },
-  island: { w: 440, h: 40, o: { items: [{ k: 'media' }, { k: 'clock' }], grow: 30, hideIdle: true, look: 'pulse' }, f: [['look', 'sel:pulse,classic', 'i.look'], ['items', 'island', 'i.items']],
+  island: { w: 440, h: 40, o: { items: [{ k: 'media' }, { k: 'clock' }], grow: 30, hideIdle: true, look: 'pulse' }, f: [['look', 'sel:pulse,classic', 'i.look'], ['autohide', 'bool', 'i.autohide'], ['items', 'island', 'i.items']],
     html: (o, w) => {
       const m = S.media || {}, playing = !!(m.title && m.playing), d = new Date();
-      if (o.look === 'pulse') { // one slim pill: equalizer, song and artist on the left; time left (orange) and the clock on the right
-        const left = m.dur ? Math.max(0, m.dur - (m.pos || 0) - (playing && m.at ? (Date.now() - m.at) / 1000 : 0)) : null;
-        const extra = o.items.filter(i => i.k !== 'media' && i.k !== 'clock').map((i, n) => i.k === 'battery' && S.bat ? `<span class="zx">${Math.round(S.bat.level * 100)}%</span>` : i.k === 'cpu' ? `<span class="zx">CPU ${S.cpu}%</span>` : i.k === 'ram' ? `<span class="zx">RAM ${S.ram}%</span>` : i.k === 'text' ? `<span class="zx">${esc(i.text)}</span>` : '').join('');
-        return `<div class="isl pulse${playing ? ' on' : ''}${m.title ? '' : ' idle'}">${m.title ? `<i class="eq4"><u></u><u></u><u></u><u></u></i><b class="zt">${esc(m.title)}</b>${m.artist ? `<small class="za">${esc(m.artist)}</small>` : ''}` : ''}
-          <span class="zs"></span>${extra}${m.title && left != null ? `<em class="zr">${mmss2(left)}</em><i class="zd"></i>` : ''}<b class="zc">${hm(d).join(':')}</b></div>`;
+      if (o.look === 'pulse') { // a slim notch: equalizer, song and artist; time left (orange) and the clock. With the mouse over it the player opens below
+        const pos = Math.min(m.dur || 0, (m.pos || 0) + (playing && m.at ? (Date.now() - m.at) / 1000 : 0)), left = m.dur ? Math.max(0, m.dur - pos) : null;
+        const extra = o.items.filter(i => i.k !== 'media' && i.k !== 'clock').map(i => i.k === 'battery' && S.bat ? `<span class="zx">${Math.round(S.bat.level * 100)}%</span>` : i.k === 'cpu' ? `<span class="zx">CPU ${S.cpu}%</span>` : i.k === 'ram' ? `<span class="zx">RAM ${S.ram}%</span>` : i.k === 'text' ? `<span class="zx">${esc(i.text)}</span>` : '').join('');
+        return `<div class="isl pulse${playing ? ' on' : ''}${m.title ? '' : ' idle'}" data-ah="${o.autohide ? 1 : 0}" style="--h0:${w.h}px"><div class="zrow">${m.title ? `<i class="eq4"><u></u><u></u><u></u><u></u></i><b class="zt">${esc(m.title)}</b>${m.artist ? `<small class="za">${esc(m.artist)}</small>` : ''}` : ''}
+          <span class="zs"></span>${extra}${m.title && left != null ? `<em class="zr">${mmss2(left)}</em><i class="zd"></i>` : ''}<b class="zc">${hm(d).join(':')}</b></div>
+          <div class="ixp"><div class="xa" style="${S.art ? `background-image:url(${S.art})` : ''}">${S.art ? '' : GI('note')}</div><div class="xi"><b>${esc(m.title || t('w.stopped'))}</b><small>${esc(m.artist || '')}</small></div>
+            <div class="xb"><div class="xt"><span>${mmss2(pos)}</span><i><u style="width:${m.dur ? pos / m.dur * 100 : 0}%"></u></i><span>-${mmss2(left || 0)}</span></div>
+            <div class="xc"><span data-act="media:shuffle" class="${m.shuffle ? 'on' : 'off'}" title="Shuffle">${GI('shuffle')}</span><span data-act="media:prev">${GI('prev')}</span><span class="pp" data-act="media:playpause">${playing ? GI('pause') : GI('play')}</span><span data-act="media:next">${GI('next')}</span><span data-act="media:repeat" class="${m.repeat ? 'on' : 'off'}" title="Repeat">${GI('refresh')}</span></div></div></div></div>`;
       }
       const cell = (i, n) => {
         switch (i.k) {
@@ -1024,8 +1027,12 @@ let moreOpen = false, dragI = null, dragX = 0, dragMoved = false; // the chevron
 let over = false;
 // the Pulse island grows while the mouse is over it. Done on the widget box itself: the pill inside is redrawn every second
 let islOn = null;
-function islHover(tg) { const w = tg && tg.closest ? tg.closest('.w') : null, on = w && w.querySelector('.isl.pulse') ? w : null;
-  if (on === islOn) return; if (islOn) islOn.classList.remove('ihov'); if (on) on.classList.add('ihov'); islOn = on; }
+function islHover(tg) { const w = tg && tg.closest ? tg.closest('.w') : null, on = w && w.querySelector('.isl.pulse') && !APP ? w : null;
+  if (on === islOn) return; clearTimeout(islHover.t);
+  if (islOn) { const o = islOn, d = islOn._b; islHover.t = setTimeout(() => { o.classList.remove('iexp'); if (d) { o.style.left = d.l; o.style.width = d.w; o.style.height = d.h; } }, 250); }
+  if (on) { if (!on._b) on._b = { l: on.style.left, w: on.style.width, h: on.style.height }; const W = Math.max(parseFloat(on._b.w), 420), H = Math.max(parseFloat(on._b.h) * 4.2, 170);
+    on.style.left = (parseFloat(on._b.l) - (W - parseFloat(on._b.w)) / 2) + 'px'; on.style.width = W + 'px'; on.style.height = H + 'px'; on.classList.add('iexp'); }
+  islOn = on; }
 document.addEventListener('mouseleave', () => islHover(null));
 // Pulse island as a notch: hidden above the screen edge while nothing plays; pointing at the top edge brings it down with the clock
 let islPeek = false;
@@ -1033,9 +1040,11 @@ function islSync(px, py) {
   if (APP) return;
   document.querySelectorAll('.isl.pulse').forEach(p => { const w = p.closest('.w'); if (!w || w.closest('.pvb')) return; const r = w.getBoundingClientRect(), playing = p.classList.contains('on');
     if (px != null) { const inX = px >= r.left - 30 && px <= r.right + 30; islPeek = inX && py <= (islPeek ? r.top + r.height + 24 : 6); }
-    w.classList.toggle('icol', !playing && !islPeek); });
+    w.classList.toggle('icol', p.dataset.ah === '1' && !playing && !islPeek && !w.classList.contains('iexp')); });
 }
 addEventListener('mousemove', e => islSync(e.clientX, e.clientY), true);
+addEventListener('mousedown', e => { const a = e.target.closest && e.target.closest('.ixp [data-act]'); if (!a || APP) return; e.preventDefault(); e.stopPropagation(); islAct = Date.now(); api.mediaKey(a.dataset.act.slice(6)); }, true);
+let islAct = 0;
 setInterval(() => islSync(), 300);
 addEventListener('mousedown', e => { // hold an app in the dock and drag it to another place
   if (edit || e.button !== 0) return;
@@ -1066,6 +1075,6 @@ addEventListener('click', e => {
   const d = el.dataset;
   if (d.focus) api.focus(d.focus); else if (d.launch) api.launch(d.launch); else if (d.uwp) api.startLaunch({ uwp: d.uwp });
   else if (d.act && /^(pomo|sw|swr|todo|clip|calc|dice|quote|cnt|hab|ball|wotd|qtg):/.test(d.act)) x2Click(d.act);
-  else if (d.act && d.act.startsWith('timer:')) timerToggle(d.act.slice(6)); else if (d.act && d.act.startsWith('media:')) api.mediaKey(d.act.slice(6));
+  else if (d.act && d.act.startsWith('timer:')) timerToggle(d.act.slice(6)); else if (d.act && d.act.startsWith('media:')) { if (!(el.closest('.ixp') && Date.now() - islAct < 1500)) api.mediaKey(d.act.slice(6)); }
   else if (d.act === 'start') api.startToggle(); else if (d.act === 'qs') qsToggle(el); else if (d.act === 'more') { moreOpen = !moreOpen; moreSync(); L.forEach(x => { if (x.type === 'dock') cache[x.id] = null; }); fill(); } else if (d.act) api.act(d.act);
 });

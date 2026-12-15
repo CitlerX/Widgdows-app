@@ -210,3 +210,8 @@ MIT. See [LICENSE](LICENSE).
 
 - The Pulse island is now a notch: it hangs from the top edge of the screen. While nothing is playing it hides above the screen; move the mouse to the top edge above it and it slides down with the clock.
 - Apps also make room for the macOS menu bar widget: it is registered as a Windows app bar at the top (like the dock at the bottom), when the menu bar sits at the top of the main screen.
+
+### 0.16.5
+
+- The Pulse island opens into a bigger island when the mouse is over it: album art, title and artist, a progress bar with time played and time left, and buttons for shuffle, previous, play/pause, next and repeat (shuffle and repeat through Windows' media controls, for players that support them).
+- Hiding the island while nothing plays is now a setting (Notch tab → "Hide when nothing is playing"), off by default.
