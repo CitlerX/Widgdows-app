@@ -215,3 +215,7 @@ MIT. See [LICENSE](LICENSE).
 
 - The Pulse island opens into a bigger island when the mouse is over it: album art, title and artist, a progress bar with time played and time left, and buttons for shuffle, previous, play/pause, next and repeat (shuffle and repeat through Windows' media controls, for players that support them).
 - Hiding the island while nothing plays is now a setting (Notch tab → "Hide when nothing is playing"), off by default.
+
+### 0.16.6
+
+- With a menu bar widget, Quick Settings (Wi-Fi/sound icons) and the notification bell sit in the menu bar and open from there; without one they stay in the dock. The menu bar now lies on top of apps so it can be clicked.

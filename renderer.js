@@ -93,6 +93,7 @@ function binSvg() {
 }
 const big = (v, sz = 40) => `<b style="font-size:calc(${sz}cqmin*var(--fs))">${v}</b>`;
 const meter = (label, v) => `<div class="in"><small>${label}</small>${big(v + '%', 30)}<i class="bar"><u style="width:${v}%"></u></i></div>`;
+const hasMenubar = () => L.some(x => x.type === 'menubar'); // with a menu bar, Quick Settings and notifications live up there
 const MINI = ['start', 'running', 'sep', 'clock', 'art', 'battery', 'cpu', 'ram', 'qs', 'recycle'];
 const GRID_SVG = '<svg viewBox="0 0 24 24" width="58%" height="58%"><g fill="currentColor">' + [0, 1, 2].flatMap(i => [0, 1, 2].map(j => `<rect x="${2 + i * 7.5}" y="${2 + j * 7.5}" width="5" height="5" rx="1.4"/>`)).join('') + '</g></svg>';
 const SAMPLES = ['landscape', 'vinyl', 'red', 'night', 'poster', 'poster2', 'marble']; // original pictures that ship with Widgdows
@@ -224,8 +225,8 @@ const TYPES = {
           case 'sep': return '<i class="sp"></i>';
           case 'lang': { const [a, b] = hm(new Date()), lg = (loc() || 'en').slice(0, 2).toUpperCase(); return `<div class="it lng"><span class="lc"><b>${lg}</b><small>${esc(({ EN: 'English', DA: 'Dansk', DE: 'Deutsch', SV: 'Svenska', ES: 'Español' })[lg] || lg)}</small></span><span class="lt"><b>${a}</b><b>${b}</b></span></div>`; }
           case 'clock': { const [a, b] = hm(new Date()); return `<div class="it clk"><b>${a}</b><b>${b}</b></div>`; }
-          case 'qs': return `<div class="it" data-act="qs" title="${t('qs.title')}"><div class="ph sg">${QS_ICON}</div></div>`;
-          case 'bell': return `<div class="it bel" data-act="notif" title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17h12l-1.6-2.4V10a4.4 4.4 0 0 0-8.8 0v4.6zM10 20a2 2 0 0 0 4 0"/></svg><i class="bd">1</i></div>`;
+          case 'qs': if (hasMenubar()) return ''; return `<div class="it" data-act="qs" title="${t('qs.title')}"><div class="ph sg">${QS_ICON}</div></div>`;
+          case 'bell': if (hasMenubar()) return ''; return `<div class="it bel" data-act="notif" title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17h12l-1.6-2.4V10a4.4 4.4 0 0 0-8.8 0v4.6zM10 20a2 2 0 0 0 4 0"/></svg><i class="bd">1</i></div>`;
           case 'battery': return S.bat ? ring(S.bat.level * 100, Math.round(S.bat.level * 100), 'var(--ac,#35e07a)') : '';
           case 'cpu': return ring(S.cpu, S.cpu, 'var(--ac,#7fb2ff)');
           case 'ram': return ring(S.ram, S.ram, 'var(--ac,#c79bff)');
@@ -279,12 +280,12 @@ Object.assign(TYPES, EXTRA_TYPES); // live-data widgets and small tools, see wid
 const uid = () => 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const reID = w => { w.id = uid(); if (w.type === 'group') w.o.children.forEach(reID); return w; };
 const walk = (list, fn) => list.forEach(w => { fn(w); if (w.type === 'group') walk(w.o.children, fn); });
-const norm = list => { list.forEach(w => { w.s = { ...STYLE, ...w.s }; if (w.type === 'group') norm(w.o.children); if (w.type === 'island' && w.o.look === 'pulse' && !w.o.notch0) { w.o.notch0 = true; w.y = 0; } if (w.type === 'island' && !w.o.look) { w.o.look = 'pulse'; w.o.notch0 = true; w.y = 0; const nw = Math.max(w.w, 440), nh = 40; w.x = Math.round(w.x - (nw - w.w) / 2); w.w = nw; w.h = nh; } if (w.type === 'dock') { w.o.items = w.o.items || []; if (!w.o.qs0) { w.o.qs0 = true; if (!w.o.items.some(i => i.k === 'qs')) { const at = w.o.items.findIndex(i => i.k === 'bell' || i.k === 'more'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'qs' }); } } if (!w.o.items.some(i => i.k === 'more')) { const at = w.o.items.findIndex(i => i.k === 'recycle'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'more' }); } if (!w.o.items.some(i => i.k === 'wd')) { const at = w.o.items.findIndex(i => i.k === 'start'); w.o.items.splice(at + 1, 0, { k: 'wd' }); } if (!w.o.items.some(i => i.k === 'vol')) { const at = w.o.items.findIndex(i => i.k === 'bell'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'vol' }); } } }); return list; }; // older docks get the background-apps chevron
+const norm = list => { list.forEach(w => { w.s = { ...STYLE, ...w.s }; if (w.type === 'group') norm(w.o.children); if (w.type === 'menubar' && !w.o.top0) { w.o.top0 = true; w.top = true; } if (w.type === 'island' && w.o.look === 'pulse' && !w.o.notch0) { w.o.notch0 = true; w.y = 0; } if (w.type === 'island' && !w.o.look) { w.o.look = 'pulse'; w.o.notch0 = true; w.y = 0; const nw = Math.max(w.w, 440), nh = 40; w.x = Math.round(w.x - (nw - w.w) / 2); w.w = nw; w.h = nh; } if (w.type === 'dock') { w.o.items = w.o.items || []; if (!w.o.qs0) { w.o.qs0 = true; if (!w.o.items.some(i => i.k === 'qs')) { const at = w.o.items.findIndex(i => i.k === 'bell' || i.k === 'more'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'qs' }); } } if (!w.o.items.some(i => i.k === 'more')) { const at = w.o.items.findIndex(i => i.k === 'recycle'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'more' }); } if (!w.o.items.some(i => i.k === 'wd')) { const at = w.o.items.findIndex(i => i.k === 'start'); w.o.items.splice(at + 1, 0, { k: 'wd' }); } if (!w.o.items.some(i => i.k === 'vol')) { const at = w.o.items.findIndex(i => i.k === 'bell'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'vol' }); } } }); return list; }; // older docks get the background-apps chevron
 const mk = (type, x, y) => {
   const o = structuredClone(TYPES[type].o);
   if (type === 'count') { o.label = t('def.count'); o.date = (new Date().getFullYear() + 1) + '-01-01'; }
   if (type === 'text') o.text = t('def.text');
-  return { id: uid(), type, x, y, w: TYPES[type].w, h: TYPES[type].h, o, top: type === 'dock',
+  return { id: uid(), type, x, y, w: TYPES[type].w, h: TYPES[type].h, o, top: type === 'dock' || type === 'menubar',
     s: type === 'island' ? { ...STYLE, bg: '#000000', a: 1, shape: 'pill', blur: 0, c: '#ffffff' } : { ...STYLE, ...(TYPES[type].s || {}) } };
 };
 const DEFAULT = () => [mk('clock', 100, 100), mk('analog', 420, 100), mk('battery', 100, 270), mk('cpu', 340, 270), mk('media', 100, 410), mk('count', 420, 330)];
