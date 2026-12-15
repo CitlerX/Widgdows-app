@@ -200,7 +200,7 @@ Object.assign(EXTRA_TYPES, {
 const MB_MENUS = ['mb.file', 'mb.edit', 'mb.view', 'mb.window', 'mb.help'];
 Object.assign(EXTRA_TYPES, {
   pulsebar: { w: 440, h: 40, o: { items: [{ k: 'media' }, { k: 'clock' }], look: 'pulse', hideIdle: false }, html: (o, w) => TYPES.island.html({ ...o, look: 'pulse' }, w) },
-  menubar: { w: 1200, h: 30, o: { app: '' }, f: [['app', 'text', 'f.mbapp']], html: o => { const d = new Date(), fg = (S.wins || []).find(x => x.vis !== false), app = o.app || (fg ? fg.name : 'Widgdows'), v = S.vol || {};
+  menubar: { w: 1200, h: 30, o: { app: '' }, f: [['app', 'text', 'f.mbapp']], html: o => { const d = new Date(), app = o.app || S.fgApp || 'Widgdows', v = S.vol || {};
     return `<div class="mbar"><span class="ml2"><i class="mlogo" data-act="start"><img src="assets/icon.png" alt=""></i><b>${esc(app)}</b>${MB_MENUS.map(k => `<span>${t(k)}</span>`).join('')}</span>
       <span class="mr2">${S.bat ? `<span>${GI('battery', '100%')}<small>${Math.round(S.bat.level * 100)}%</small></span>` : ''}<span class="mbq" data-act="qs" title="${t('qs.title')}">${GI('wifi', '100%')}${GI(v.m ? 'mute' : 'vol', '100%')}${GI('battery', '100%').replace('<svg', '<svg style="display:none"')}</span><span class="mbq" data-act="notif" title="Notifications">${GI('bell', '100%')}</span>
       <span class="md">${esc(d.toLocaleDateString(loc(), { weekday: 'short', day: 'numeric', month: 'short' }))}</span><b>${hm(d).join(':')}</b></span></div>`; } }

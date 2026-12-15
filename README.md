@@ -219,3 +219,8 @@ MIT. See [LICENSE](LICENSE).
 ### 0.16.6
 
 - With a menu bar widget, Quick Settings (Wi-Fi/sound icons) and the notification bell sit in the menu bar and open from there; without one they stay in the dock. The menu bar now lies on top of apps so it can be clicked.
+
+### 0.16.7
+
+- Bigger icons and text in the menu bar.
+- The menu bar shows the app that really is in front (Windows Store apps by their title instead of "ApplicationFrameHost").

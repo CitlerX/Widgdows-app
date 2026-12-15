@@ -61,6 +61,7 @@ namespace W2 {
     [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, uint flags);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool GetMonitorInfo(IntPtr m, ref MI mi);
     // "fs ..." when the foreground window covers its whole monitor; the rest is detail for the log
+    public static long Fg() { return GetForegroundWindow().ToInt64(); }
     public static string Check() {
       IntPtr h = GetForegroundWindow(); if (h == IntPtr.Zero) return "none";
       var sb = new StringBuilder(64); GetClassName(h, sb, 64); string c = sb.ToString();
@@ -93,7 +94,8 @@ while ($true) {
     $desk = ($info.StartsWith('shell ') -or $info -eq 'none' -or ($SelfPid -gt 0 -and $info -match ('pid=' + $SelfPid + '$')))
     $z = @(); try { foreach ($ln in ([W2.FS]::Zlist($SelfPid) -split "`n")) { $p = $ln.Trim().Split(','); if ($p.Count -ge 6) { $z += [pscustomobject]@{ h = [int64]$p[0]; l = [int]$p[1]; t = [int]$p[2]; r = [int]$p[3]; b = [int]$p[4]; m = ($p[5] -eq '1'); o = ($p.Count -ge 7 -and $p[6] -eq '1') } } } } catch { Log ('zlist failed: ' + $_) }
     $list += [pscustomobject]@{ hwnd = 0; name = '__z__'; title = ''; path = ''; vis = $false; z = $z }
-    $list += [pscustomobject]@{ hwnd = 0; name = '__fs__'; title = ''; path = ''; vis = $false; fs = $fs; desk = $desk }
+    $fgw = 0; try { $fgw = [W2.FS]::Fg() } catch {}
+    $list += [pscustomobject]@{ hwnd = 0; name = '__fs__'; title = ''; path = ''; vis = $false; fs = $fs; desk = $desk; fg = $fgw }
     # background apps with no window on screen (Wallpaper Engine, tray programs): listed in the ▲ list
     $seen = @{}; foreach ($x in $list) { if (-not $x.vis) { $seen[$x.name] = 1 } }
     $skipBg = @('Widgdows', 'powershell', 'pwsh', 'conhost', 'WmiPrvSE', 'RuntimeBroker', 'dllhost', 'svchost')
