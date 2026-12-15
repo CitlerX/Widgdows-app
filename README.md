@@ -201,3 +201,7 @@ MIT. See [LICENSE](LICENSE).
 - New widget: macOS-style menu bar (logo opens Start, the active app's name, File/Edit/View/Window/Help, battery, Wi-Fi, sound, date and clock). The macOS layout now has it across the top with the Pulse island in the middle, like the notch in the Mac menu bar.
 - New widget: Pulse bar – the Pulse island as a normal widget you can place and size anywhere.
 - The island of the built-in layouts is centered again.
+
+### 0.16.3
+
+- New layout: macOS simple – menu bar, Pulse island, calendar, weather, a picture, clock, reminders and notes in Liquid glass.
