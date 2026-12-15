@@ -676,5 +676,8 @@
  "w.focusnow": "Fokus",
  "t.birthday": "Næste fødselsdag",
  "w.bdtoday": "Tillykke – {n} år i dag!",
- "w.bdin": "dage til du fylder {n}"
+ "w.bdin": "dage til du fylder {n}",
+ "i.look": "Udseende",
+ "opt.pulse": "Pulse (smal pille)",
+ "opt.classic": "Klassisk"
 }

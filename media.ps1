@@ -14,9 +14,9 @@ while ($true) {
       $playing = ($s.GetPlaybackInfo().PlaybackStatus -eq 'Playing')
       $pos = 0; $dur = 0
       try { $tl = $s.GetTimelineProperties(); $pos = [int]$tl.Position.TotalSeconds; $dur = [int]$tl.EndTime.TotalSeconds } catch {}
-      @{ title = $p.Title; artist = $p.Artist; playing = $playing; pos = $pos; dur = $dur } | ConvertTo-Json -Compress
-    } else { '{}' }
-  } catch { '{}' }
+      [Console]::Out.WriteLine((@{ title = $p.Title; artist = $p.Artist; playing = $playing; pos = $pos; dur = $dur } | ConvertTo-Json -Compress)) # direct: PowerShell would wrap long song titles
+    } else { [Console]::Out.WriteLine('{}') }
+  } catch { [Console]::Out.WriteLine('{}') }
   [Console]::Out.Flush()
   Start-Sleep -Seconds 2
 }

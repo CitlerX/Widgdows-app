@@ -186,3 +186,8 @@ MIT. See [LICENSE](LICENSE).
 
 - Date fields (years old, days since, goal, countdown, birthday) are now day / month / year pickers. The calendar popup of a normal date field did not open in the editor's glass window, so the date could not be changed.
 - New widget: next birthday.
+
+## New in 0.16
+
+- New island look **Pulse**: one slim black pill with an animated equalizer, song title and artist on the left, the time left of the song in orange, a divider and the clock on the right. It grows a little with a springy motion when the mouse is over it. Existing islands switch to it once; Notch tab → Look → Classic brings the old one back.
+- Fixed: long song titles could be cut into two lines by PowerShell, so the song info did not arrive.

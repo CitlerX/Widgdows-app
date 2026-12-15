@@ -235,9 +235,15 @@ const TYPES = {
       };
       return `<div class="in" style="flex-direction:row;gap:4.5cqh;padding:6cqh 3cqh">${o.items.map((i, n) => one(i, n)).join('') || `<small>${t('w.adddock')}</small>`}</div>`;
     } },
-  island: { w: 380, h: 56, o: { items: [{ k: 'media' }, { k: 'clock' }], grow: 30, hideIdle: true }, f: [['items', 'island', 'i.items']],
+  island: { w: 440, h: 40, o: { items: [{ k: 'media' }, { k: 'clock' }], grow: 30, hideIdle: true, look: 'pulse' }, f: [['look', 'sel:pulse,classic', 'i.look'], ['items', 'island', 'i.items']],
     html: (o, w) => {
       const m = S.media || {}, playing = !!(m.title && m.playing), d = new Date();
+      if (o.look === 'pulse') { // one slim pill: equalizer, song and artist on the left; time left (orange) and the clock on the right
+        const left = m.dur ? Math.max(0, m.dur - (m.pos || 0) - (playing && m.at ? (Date.now() - m.at) / 1000 : 0)) : null;
+        const extra = o.items.filter(i => i.k !== 'media' && i.k !== 'clock').map((i, n) => i.k === 'battery' && S.bat ? `<span class="zx">${Math.round(S.bat.level * 100)}%</span>` : i.k === 'cpu' ? `<span class="zx">CPU ${S.cpu}%</span>` : i.k === 'ram' ? `<span class="zx">RAM ${S.ram}%</span>` : i.k === 'text' ? `<span class="zx">${esc(i.text)}</span>` : '').join('');
+        return `<div class="isl pulse${playing ? ' on' : ''}${m.title ? '' : ' idle'}">${m.title ? `<i class="eq4"><u></u><u></u><u></u><u></u></i><b class="zt">${esc(m.title)}</b>${m.artist ? `<small class="za">${esc(m.artist)}</small>` : ''}` : ''}
+          <span class="zs"></span>${extra}${m.title && left != null ? `<em class="zr">${mmss2(left)}</em><i class="zd"></i>` : ''}<b class="zc">${hm(d).join(':')}</b></div>`;
+      }
       const cell = (i, n) => {
         switch (i.k) {
           case 'media': return playing || !o.hideIdle ? `<span class="ic"><i class="eq${playing ? ' on' : ''}"><u></u><u></u><u></u></i><span class="tx"><b>${esc(m.title || t('w.stopped'))}</b>${m.artist ? `<small>${esc(m.artist)}</small>` : ''}</span></span>` : '';
@@ -270,7 +276,7 @@ Object.assign(TYPES, EXTRA_TYPES); // live-data widgets and small tools, see wid
 const uid = () => 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const reID = w => { w.id = uid(); if (w.type === 'group') w.o.children.forEach(reID); return w; };
 const walk = (list, fn) => list.forEach(w => { fn(w); if (w.type === 'group') walk(w.o.children, fn); });
-const norm = list => { list.forEach(w => { w.s = { ...STYLE, ...w.s }; if (w.type === 'group') norm(w.o.children); if (w.type === 'dock') { w.o.items = w.o.items || []; if (!w.o.qs0) { w.o.qs0 = true; if (!w.o.items.some(i => i.k === 'qs')) { const at = w.o.items.findIndex(i => i.k === 'bell' || i.k === 'more'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'qs' }); } } if (!w.o.items.some(i => i.k === 'more')) { const at = w.o.items.findIndex(i => i.k === 'recycle'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'more' }); } if (!w.o.items.some(i => i.k === 'wd')) { const at = w.o.items.findIndex(i => i.k === 'start'); w.o.items.splice(at + 1, 0, { k: 'wd' }); } if (!w.o.items.some(i => i.k === 'vol')) { const at = w.o.items.findIndex(i => i.k === 'bell'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'vol' }); } } }); return list; }; // older docks get the background-apps chevron
+const norm = list => { list.forEach(w => { w.s = { ...STYLE, ...w.s }; if (w.type === 'group') norm(w.o.children); if (w.type === 'island' && !w.o.look) { w.o.look = 'pulse'; const nw = Math.max(w.w, 440), nh = 40; w.x = Math.round(w.x - (nw - w.w) / 2); w.w = nw; w.h = nh; } if (w.type === 'dock') { w.o.items = w.o.items || []; if (!w.o.qs0) { w.o.qs0 = true; if (!w.o.items.some(i => i.k === 'qs')) { const at = w.o.items.findIndex(i => i.k === 'bell' || i.k === 'more'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'qs' }); } } if (!w.o.items.some(i => i.k === 'more')) { const at = w.o.items.findIndex(i => i.k === 'recycle'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'more' }); } if (!w.o.items.some(i => i.k === 'wd')) { const at = w.o.items.findIndex(i => i.k === 'start'); w.o.items.splice(at + 1, 0, { k: 'wd' }); } if (!w.o.items.some(i => i.k === 'vol')) { const at = w.o.items.findIndex(i => i.k === 'bell'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'vol' }); } } }); return list; }; // older docks get the background-apps chevron
 const mk = (type, x, y) => {
   const o = structuredClone(TYPES[type].o);
   if (type === 'count') { o.label = t('def.count'); o.date = (new Date().getFullYear() + 1) + '-01-01'; }
