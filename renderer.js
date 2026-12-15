@@ -276,7 +276,7 @@ Object.assign(TYPES, EXTRA_TYPES); // live-data widgets and small tools, see wid
 const uid = () => 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const reID = w => { w.id = uid(); if (w.type === 'group') w.o.children.forEach(reID); return w; };
 const walk = (list, fn) => list.forEach(w => { fn(w); if (w.type === 'group') walk(w.o.children, fn); });
-const norm = list => { list.forEach(w => { w.s = { ...STYLE, ...w.s }; if (w.type === 'group') norm(w.o.children); if (w.type === 'island' && !w.o.look) { w.o.look = 'pulse'; const nw = Math.max(w.w, 440), nh = 40; w.x = Math.round(w.x - (nw - w.w) / 2); w.w = nw; w.h = nh; } if (w.type === 'dock') { w.o.items = w.o.items || []; if (!w.o.qs0) { w.o.qs0 = true; if (!w.o.items.some(i => i.k === 'qs')) { const at = w.o.items.findIndex(i => i.k === 'bell' || i.k === 'more'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'qs' }); } } if (!w.o.items.some(i => i.k === 'more')) { const at = w.o.items.findIndex(i => i.k === 'recycle'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'more' }); } if (!w.o.items.some(i => i.k === 'wd')) { const at = w.o.items.findIndex(i => i.k === 'start'); w.o.items.splice(at + 1, 0, { k: 'wd' }); } if (!w.o.items.some(i => i.k === 'vol')) { const at = w.o.items.findIndex(i => i.k === 'bell'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'vol' }); } } }); return list; }; // older docks get the background-apps chevron
+const norm = list => { list.forEach(w => { w.s = { ...STYLE, ...w.s }; if (w.type === 'group') norm(w.o.children); if (w.type === 'island' && w.o.look === 'pulse' && !w.o.notch0) { w.o.notch0 = true; w.y = 0; } if (w.type === 'island' && !w.o.look) { w.o.look = 'pulse'; w.o.notch0 = true; w.y = 0; const nw = Math.max(w.w, 440), nh = 40; w.x = Math.round(w.x - (nw - w.w) / 2); w.w = nw; w.h = nh; } if (w.type === 'dock') { w.o.items = w.o.items || []; if (!w.o.qs0) { w.o.qs0 = true; if (!w.o.items.some(i => i.k === 'qs')) { const at = w.o.items.findIndex(i => i.k === 'bell' || i.k === 'more'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'qs' }); } } if (!w.o.items.some(i => i.k === 'more')) { const at = w.o.items.findIndex(i => i.k === 'recycle'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'more' }); } if (!w.o.items.some(i => i.k === 'wd')) { const at = w.o.items.findIndex(i => i.k === 'start'); w.o.items.splice(at + 1, 0, { k: 'wd' }); } if (!w.o.items.some(i => i.k === 'vol')) { const at = w.o.items.findIndex(i => i.k === 'bell'); w.o.items.splice(at < 0 ? w.o.items.length : at, 0, { k: 'vol' }); } } }); return list; }; // older docks get the background-apps chevron
 const mk = (type, x, y) => {
   const o = structuredClone(TYPES[type].o);
   if (type === 'count') { o.label = t('def.count'); o.date = (new Date().getFullYear() + 1) + '-01-01'; }
@@ -633,7 +633,7 @@ function tbPayload() {
   const state = { default: 0, clear: 2, blur: 3, acrylic: 4, solid: 1 }[T.mode];
   const a = T.mode === 'clear' ? 0 : Math.round(T.alpha * 2.55);
   const [r, g, b] = [1, 3, 5].map(i => parseInt(T.color.slice(i, i + 2), 16));
-  const dk = L.find(w => w.type === 'dock'); return { reserve: dockHidden ? 0 : dk && T.snap !== false ? dk.h + 16 : 96, autohide: !!T.hide, gone: !!T.gone, align: T.align, state, color: ((a << 24) | (b << 16) | (g << 8) | r) | 0 };
+  const dk = L.find(w => w.type === 'dock'), mb = L.find(w => w.type === 'menubar' && w.y <= 6); return { top: mb ? mb.y + mb.h : 0, reserve: dockHidden ? 0 : dk && T.snap !== false ? dk.h + 16 : 96, autohide: !!T.hide, gone: !!T.gone, align: T.align, state, color: ((a << 24) | (b << 16) | (g << 8) | r) | 0 };
 }
 function replaceTaskbar() { // the Widgdows dock replaces the Windows taskbar: hide it and keep it hidden
   T = { ...T, on: true, hide: true, gone: true, front: true }; api.taskbar(T, tbPayload());
@@ -686,7 +686,7 @@ function applyLang() {
 
 /* ===== Welcome screen on first start ===== */
 const at = (w, x, y) => { w.x = x; w.y = y; return w; };
-const isl0 = () => at(mk('island', 0, 0), snap((SW - TYPES.island.w) / 2), 8);
+const isl0 = () => at(mk('island', 0, 0), snap((SW - TYPES.island.w) / 2), 0);
 function bento() { // the mosaic layout: glass tiles on a grid, scaled to your screen
   const k = Math.min(SW / 1402, SH / 886), ox = (SW - 1402 * k) / 2, oy = (SH - 886 * k) / 2;
   const glass = { glass: true, bg: '#c9ced6', a: 0.22, blur: 0, c: '#ffffff', r: Math.round(24 * k) };
@@ -1027,6 +1027,16 @@ let islOn = null;
 function islHover(tg) { const w = tg && tg.closest ? tg.closest('.w') : null, on = w && w.querySelector('.isl.pulse') ? w : null;
   if (on === islOn) return; if (islOn) islOn.classList.remove('ihov'); if (on) on.classList.add('ihov'); islOn = on; }
 document.addEventListener('mouseleave', () => islHover(null));
+// Pulse island as a notch: hidden above the screen edge while nothing plays; pointing at the top edge brings it down with the clock
+let islPeek = false;
+function islSync(px, py) {
+  if (APP) return;
+  document.querySelectorAll('.isl.pulse').forEach(p => { const w = p.closest('.w'); if (!w || w.closest('.pvb')) return; const r = w.getBoundingClientRect(), playing = p.classList.contains('on');
+    if (px != null) { const inX = px >= r.left - 30 && px <= r.right + 30; islPeek = inX && py <= (islPeek ? r.top + r.height + 24 : 6); }
+    w.classList.toggle('icol', !playing && !islPeek); });
+}
+addEventListener('mousemove', e => islSync(e.clientX, e.clientY), true);
+setInterval(() => islSync(), 300);
 addEventListener('mousedown', e => { // hold an app in the dock and drag it to another place
   if (edit || e.button !== 0) return;
   const el = e.target.closest('[data-di]'); if (!el) return;
@@ -1040,7 +1050,7 @@ addEventListener('mousemove', e => {
     const to = +el.dataset.di; if (to === dragI) return;
     const [it] = dk.o.items.splice(dragI, 1); dk.o.items.splice(to, 0, it); dragI = to; cache[dk.id] = null; fill(); return;
   }
-  const h = !!e.target.closest('[data-launch],[data-focus],[data-act],[data-uwp],[data-wc],#qsp,#mpopx,#ctxm');
+  const h = !!(e.target.closest && e.target.closest('[data-launch],[data-focus],[data-act],[data-uwp],[data-wc],#qsp,#mpopx,#ctxm'));
   if (h !== over) { over = h; api.hit(h); }
   islHover(e.target);
 });

@@ -41,15 +41,19 @@ public class TB {
   [StructLayout(LayoutKind.Sequential)] public struct ABD { public int cbSize; public IntPtr hWnd; public uint cb; public uint edge; public RECT rc; public IntPtr lParam; }
   [DllImport("shell32.dll", EntryPoint = "SHAppBarMessage")] static extern UIntPtr ABM(uint msg, ref ABD d);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr CreateWindowEx(int ex, string cls, string name, int style, int x, int y, int w, int h, IntPtr p, IntPtr m, IntPtr inst, IntPtr par);
-  static IntPtr bar = IntPtr.Zero; static bool barOn;
-  public static void Reserve(int px) {
-    if (px <= 0) { if (barOn) { var r0 = new ABD(); r0.cbSize = Marshal.SizeOf(r0); r0.hWnd = bar; ABM(1, ref r0); barOn = false; } return; }
-    if (bar == IntPtr.Zero) bar = CreateWindowEx(0x80, "STATIC", "Widgdows dock", 0, 0, 0, 0, 0, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
-    var d = new ABD(); d.cbSize = Marshal.SizeOf(d); d.hWnd = bar;
-    if (!barOn) { ABM(0, ref d); barOn = true; }
+  static IntPtr[] bars = new IntPtr[4]; static bool[] barOn = new bool[4];
+  public static void Reserve(int px) { ReserveEdge(3, px); }      // bottom: the dock
+  public static void ReserveTop(int px) { ReserveEdge(1, px); }   // top: the menu bar widget
+  static void ReserveEdge(int edge, int px) {
+    if (px <= 0) { if (barOn[edge]) { var r0 = new ABD(); r0.cbSize = Marshal.SizeOf(r0); r0.hWnd = bars[edge]; ABM(1, ref r0); barOn[edge] = false; } return; }
+    if (bars[edge] == IntPtr.Zero) bars[edge] = CreateWindowEx(0x80, "STATIC", "Widgdows bar " + edge, 0, 0, 0, 0, 0, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+    var d = new ABD(); d.cbSize = Marshal.SizeOf(d); d.hWnd = bars[edge];
+    if (!barOn[edge]) { ABM(0, ref d); barOn[edge] = true; }
     int sw = GetSystemMetrics(0), sh = GetSystemMetrics(1);
-    d.edge = 3; d.rc.l = 0; d.rc.r = sw; d.rc.t = sh - px; d.rc.b = sh;
-    ABM(2, ref d); d.rc.t = d.rc.b - px; ABM(3, ref d);
+    d.edge = (uint)edge; d.rc.l = 0; d.rc.r = sw;
+    if (edge == 1) { d.rc.t = 0; d.rc.b = px; ABM(2, ref d); d.rc.b = d.rc.t + px; }
+    else { d.rc.t = sh - px; d.rc.b = sh; ABM(2, ref d); d.rc.t = d.rc.b - px; }
+    ABM(3, ref d);
   }
   public static WR Work() { WR r = new WR(); SystemParametersInfo(0x30, 0, ref r, 0); return r; }
   public static void SetWork(WR r) { SystemParametersInfo(0x2F, 0, ref r, 2); }
@@ -74,8 +78,8 @@ $orig = [TB]::GetState()
 $origAl = 1; try { $origAl = (Get-ItemProperty $reg -Name TaskbarAl -ErrorAction Stop).TaskbarAl } catch {}
 $lastHide = $null; $lastAl = $null; $lastGone = $false
 [TB]::Aware()
-$origWork = [TB]::Work(); $lastRes = 0
-function Restore { [TB]::Reserve(0); $script:lastRes = 0; [TB]::Visible($true); [TB]::SetState($orig); [TB]::Accent(0, 0); try { Set-ItemProperty $reg -Name TaskbarAl -Value $origAl -Type DWord } catch {} }
+$origWork = [TB]::Work(); $lastRes = 0; $lastTop = 0
+function Restore { [TB]::Reserve(0); [TB]::ReserveTop(0); $script:lastRes = 0; $script:lastTop = 0; [TB]::Visible($true); [TB]::SetState($orig); [TB]::Accent(0, 0); try { Set-ItemProperty $reg -Name TaskbarAl -Value $origAl -Type DWord } catch {} }
 [Console]::Out.WriteLine('ready'); [Console]::Out.Flush()
 while (($line = [Console]::In.ReadLine()) -ne $null) {
   try {
@@ -96,6 +100,7 @@ while (($line = [Console]::In.ReadLine()) -ne $null) {
     $lastGone = $g
     $rs = 0; if (($g -or $h) -and $c.reserve) { $rs = [int]$c.reserve }
     if ($rs -ne $lastRes) { [TB]::Reserve($rs); $lastRes = $rs }  # the dock is an app bar of this height
+    $tp = 0; if ($c.top) { $tp = [int]$c.top }; if ($tp -ne $lastTop) { [TB]::ReserveTop($tp); $lastTop = $tp }  # the menu bar widget
   } catch {}
 }
 Restore

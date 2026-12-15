@@ -205,3 +205,8 @@ MIT. See [LICENSE](LICENSE).
 ### 0.16.3
 
 - New layout: macOS simple – menu bar, Pulse island, calendar, weather, a picture, clock, reminders and notes in Liquid glass.
+
+### 0.16.4
+
+- The Pulse island is now a notch: it hangs from the top edge of the screen. While nothing is playing it hides above the screen; move the mouse to the top edge above it and it slides down with the clock.
+- Apps also make room for the macOS menu bar widget: it is registered as a Windows app bar at the top (like the dock at the bottom), when the menu bar sits at the top of the main screen.
