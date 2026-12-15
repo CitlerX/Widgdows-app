@@ -1020,6 +1020,11 @@ async function switchScreen(id) {
 let moreOpen = false, dragI = null, dragX = 0, dragMoved = false; // the chevron in the dock lists the apps that run in the background
 /* clicks on dock shortcuts also work outside editing */
 let over = false;
+// the Pulse island grows while the mouse is over it. Done on the widget box itself: the pill inside is redrawn every second
+let islOn = null;
+function islHover(tg) { const w = tg && tg.closest ? tg.closest('.w') : null, on = w && w.querySelector('.isl.pulse') ? w : null;
+  if (on === islOn) return; if (islOn) islOn.classList.remove('ihov'); if (on) on.classList.add('ihov'); islOn = on; }
+document.addEventListener('mouseleave', () => islHover(null));
 addEventListener('mousedown', e => { // hold an app in the dock and drag it to another place
   if (edit || e.button !== 0) return;
   const el = e.target.closest('[data-di]'); if (!el) return;
@@ -1035,6 +1040,7 @@ addEventListener('mousemove', e => {
   }
   const h = !!e.target.closest('[data-launch],[data-focus],[data-act],[data-uwp],[data-wc],#qsp,#mpopx,#ctxm');
   if (h !== over) { over = h; api.hit(h); }
+  islHover(e.target);
 });
 addEventListener('mouseup', () => { // end the drag and save the new order
   if (dragI === null) return; const moved = dragMoved; dragI = null; over = false; api.hit(false);

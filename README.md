@@ -191,3 +191,7 @@ MIT. See [LICENSE](LICENSE).
 
 - New island look **Pulse**: one slim black pill with an animated equalizer, song title and artist on the left, the time left of the song in orange, a divider and the clock on the right. It grows a little with a springy motion when the mouse is over it. Existing islands switch to it once; Notch tab → Look → Classic brings the old one back.
 - Fixed: long song titles could be cut into two lines by PowerShell, so the song info did not arrive.
+
+### 0.16.1
+
+- The Pulse island now really grows when the mouse is over it. The hover effect sat on the pill inside, which is redrawn every second (the time left counts down) and lost the hover; it is now on the island's own box.

@@ -378,8 +378,8 @@ body.app ::-webkit-scrollbar{width:10px}body.app ::-webkit-scrollbar-thumb{backg
 .dtf{display:grid;grid-template-columns:62px 1fr 84px;gap:6px}
 
 /* ===== Island look "Pulse": one slim black pill ===== */
-.isl.pulse{justify-content:flex-start;gap:0;padding:0 22cqh;background:#000;border-radius:999px;color:#fff;font:600 calc(36cqh*var(--fs,1)) "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;transition:transform .45s cubic-bezier(.34,1.56,.64,1),box-shadow .3s}
-.w:hover>.isl.pulse,.isl.pulse:hover{transform:scale(1.045,1.12)}
+.isl.pulse{justify-content:flex-start;gap:0;padding:0 22cqh;background:#000;border-radius:999px;color:#fff;font:600 calc(36cqh*var(--fs,1)) "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+.w:has(.isl.pulse){transition:scale .5s cubic-bezier(.34,1.56,.64,1)}.w.ihov:has(.isl.pulse){scale:1.06 1.18}
 .isl.pulse .eq4{display:flex;align-items:flex-end;gap:2.4px;height:36cqh;margin-right:16cqh;flex:none}
 .isl.pulse .eq4 u{display:block;width:3px;border-radius:1.5px;background:#fff;height:30%;text-decoration:none}
 .isl.pulse.on .eq4 u{animation:pq .9s ease-in-out infinite alternate}.isl.pulse.on .eq4 u:nth-child(2){animation-duration:.7s;animation-delay:-.3s}.isl.pulse.on .eq4 u:nth-child(3){animation-duration:1.1s;animation-delay:-.6s}.isl.pulse.on .eq4 u:nth-child(4){animation-duration:.8s;animation-delay:-.15s}

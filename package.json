@@ -1,7 +1,7 @@
 {
   "name": "widgdows",
   "productName": "Widgdows",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "description": "Widgdows: a notch, a dock, a start menu and glass widgets for Windows. Open source.",
   "main": "main.js",
   "license": "MIT",
