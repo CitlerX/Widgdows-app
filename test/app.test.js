@@ -45,7 +45,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     assert.strictEqual(await ov.evaluate(() => document.body.dataset.m), 'switch'); assert.ok(await ov.locator('.sa').count() >= 1);
     await ov.screenshot({ path: path.join(out, 'win-switch.png') });
     await ov.locator('.sa').first().click(); await wait(500);
-    const log = fs.readFileSync(path.join(cfg, 'Widgdows', 'debug.log'), 'utf8'); assert.ok(!/winkey exited/.test(log), 'Win-key helper still running');
+    const log = fs.readFileSync(path.join(await app.evaluate(({ app }) => app.getPath('userData')), 'debug.log'), 'utf8'); assert.ok(!/winkey exited/.test(log), 'Win-key helper still running');
     try { np.kill(); } catch {}
   }
   // dock magnification: the icon under the pointer is the biggest
