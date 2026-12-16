@@ -748,5 +748,14 @@
  "opt.orange": "Orange",
  "opt.mint": "Mint",
  "opt.blue": "Blue",
- "opt.white": "White"
+ "opt.white": "White",
+ "f.mblook": "Look",
+ "f.mbmat": "Material",
+ "opt.floating": "Floating",
+ "opt.islands": "Islands",
+ "opt.pills": "Pills",
+ "opt.glass": "Glass",
+ "opt.frosted": "Frosted",
+ "opt.solid": "Solid",
+ "wel.nocturne": "Nocturne (dot-matrix clock, watch, face, player)"
 }

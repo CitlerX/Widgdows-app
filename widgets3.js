@@ -200,8 +200,8 @@ Object.assign(EXTRA_TYPES, {
 
 Object.assign(EXTRA_TYPES, {
   pulsebar: { w: 440, h: 40, o: { items: [{ k: 'media' }, { k: 'clock' }], look: 'pulse', hideIdle: false }, html: (o, w) => TYPES.island.html({ ...o, look: 'pulse' }, w) },
-  menubar: { w: 1200, h: 30, o: { app: '' }, f: [['app', 'text', 'f.mbapp']], html: o => { const d = new Date(), app = o.app || S.fgApp || 'Widgdows', v = S.vol || {};
-    return `<div class="mbar"><span class="ml2"><i class="mlogo mh" data-act="mbm:system"><img src="assets/icon.png" alt=""></i><b class="mh" data-act="mbm:app">${esc(app)}</b><span class="mh" data-act="mbm:window">${t('mb.window')}</span><span class="mh" data-act="ov:apps">${t('mb.apps')}</span><span class="mh" data-act="files">${t('mb.files')}</span></span>
+  menubar: { w: 1200, h: 30, o: { app: '', look: 'classic', mat: 'glass' }, f: [['app', 'text', 'f.mbapp'], ['look', 'sel:classic,floating,islands,pills', 'f.mblook'], ['mat', 'sel:glass,frosted,solid', 'f.mbmat']], html: o => { const d = new Date(), app = o.app || S.fgApp || 'Widgdows', v = S.vol || {};
+    return `<div class="mbar lk-${esc(o.look || 'classic')} mt-${esc(o.mat || 'glass')}"><span class="ml2"><i class="mlogo mh" data-act="mbm:system"><img src="assets/icon.png" alt=""></i><b class="mh" data-act="mbm:app">${esc(app)}</b><span class="mh" data-act="mbm:window">${t('mb.window')}</span><span class="mh" data-act="ov:apps">${t('mb.apps')}</span><span class="mh" data-act="files">${t('mb.files')}</span></span>
       <span class="mr2">${S.bat ? `<span>${GI('battery', '100%')}<small>${Math.round(S.bat.level * 100)}%</small></span>` : ''}<span class="mbq" data-act="ov:search" title="${t('mb.search')}">${GI('search', '100%')}</span><span class="mbq" data-act="notif" title="Notifications">${GI('bell', '100%')}</span>
       <span class="mbq" data-act="qs" title="${t('qs.title')}">${GI('wifi', '100%')}${GI(v.m ? 'mute' : 'vol', '100%')}<span class="md">${esc(d.toLocaleDateString(loc(), { weekday: 'short', day: 'numeric', month: 'short' }))}</span><b>${hm(d).join(':')}</b></span></span></div>`; } }
 });
