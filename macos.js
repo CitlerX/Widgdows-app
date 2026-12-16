@@ -82,5 +82,5 @@ addEventListener('message', e => {
 
 /* Colour themes for Widgdows' own parts (menu bar, dock, menus, Quick Settings): Grey, Burgundy, True Black, Light */
 let thNow = null;
-setInterval(() => { const th = (typeof SET !== 'undefined' && SET.uitheme) || ''; if (th === thNow) return; thNow = th;
+setInterval(() => { const th = (typeof SET !== 'undefined' && SET.uitheme != null) ? SET.uitheme : 'burgundy'; document.body.classList.toggle('dot', typeof SET === 'undefined' || SET.mac_dot !== false); if (th === thNow) return; thNow = th;
   document.body.classList.remove('th-grey', 'th-burgundy', 'th-black', 'th-light'); if (th) document.body.classList.add('th-' + th); }, 500);
