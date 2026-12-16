@@ -352,7 +352,6 @@ function migrateOld() { // moves layout and presets from the old folder (before 
 }
 app.whenReady().then(() => {
   // the island's live waveform listens to what Windows plays (loopback); no screen video is kept
-  session.defaultSession.setDisplayMediaRequestHandler((req, cb) => { desktopCapturer.getSources({ types: ['screen'] }).then(s => cb(process.platform === 'win32' && s[0] ? { video: s[0], audio: 'loopback' } : {})).catch(() => cb({})); });
   iconGuardInit();
   if (!gotLock) return;
   logLine(`startup: Windows has been on for ${Math.round(os.uptime())} s, Widgdows needed ${process.uptime().toFixed(1)} s to get ready${process.argv.includes('--hidden') ? ' (started with Windows)' : ''}`);
