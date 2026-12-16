@@ -846,7 +846,7 @@ api.on('vol', d => {
 api.on('art', u => { S.art = u || ''; });
 api.on('glass', u => setWP(u));
 api.on('wallpaper-changed', () => Promise.resolve(api.glass && api.glass()).then(setWP).catch(() => {}));
-api.on('wins', d => { const all = d || []; const ff = all.find(x => x.name === '__fs__'); if (ff && ff.fg) { const fw = all.find(x => String(x.hwnd) === String(ff.fg) && x.name !== '__fs__'); if (fw) S.fgApp = /^ApplicationFrameHost$/i.test(fw.name) ? (fw.title || fw.name) : fw.name; } S.fs = all.some(x => x.fs); S.wins = all.filter(x => !x.fs && x.name !== '__z__' && x.name !== '__fs__'); const zz = all.find(x => x.name === '__z__'); S.z = zz ? [].concat(zz.z || []) : []; drawDots(); document.body.classList.toggle('fsmode', !!S.fs && LAYER === 'top'); }); // a fullscreen app hides the dock layer
+api.on('wins', d => { const all = d || []; const ff = all.find(x => x.name === '__fs__'); if (ff && ff.fg) { const fw = all.find(x => String(x.hwnd) === String(ff.fg) && x.name !== '__fs__'); if (fw) { S.fgApp = /^ApplicationFrameHost$/i.test(fw.name) ? (fw.title || fw.name) : fw.name; S.fgHwnd = fw.hwnd; } } S.fs = all.some(x => x.fs); S.wins = all.filter(x => !x.fs && x.name !== '__z__' && x.name !== '__fs__'); const zz = all.find(x => x.name === '__z__'); S.z = zz ? [].concat(zz.z || []) : []; drawDots(); document.body.classList.toggle('fsmode', !!S.fs && LAYER === 'top'); }); // a fullscreen app hides the dock layer
 api.on('pin-app', it => { const dk = L.find(w => w.type === 'dock'); if (!dk) return toast('Add a dock first'); if (dk.o.items.some(i => (i.path || '') === (it.path || '') && (i.uwp || '') === (it.uwp || ''))) return; dk.o.items.splice(Math.max(0, dk.o.items.findIndex(i => i.k === 'more')), 0, { k: 'app', name: it.name, path: it.path || '', uwp: it.uwp || '' }); cache[dk.id] = null; render(); save(); });
 api.on('taskbar-cfg', c => { T = c; if (edit && tab === 'taskbar') panel(); });
 api.on('settings', s => { SET = { ...SET, ...s }; THEME = { ...THEME, ...(SET.theme || {}) }; const old = LANG; LANG = resolveLang(SET.lang); if (LANG !== old) applyLang(); render(); });
@@ -1060,7 +1060,7 @@ addEventListener('mousemove', e => {
     const to = +el.dataset.di; if (to === dragI) return;
     const [it] = dk.o.items.splice(dragI, 1); dk.o.items.splice(to, 0, it); dragI = to; cache[dk.id] = null; fill(); return;
   }
-  const h = !!(e.target.closest && e.target.closest('[data-launch],[data-focus],[data-act],[data-uwp],[data-wc],#qsp,#mpopx,#ctxm'));
+  const h = !!(e.target.closest && e.target.closest('[data-launch],[data-focus],[data-act],[data-uwp],[data-wc],#qsp,#mpopx,#ctxm,#mbm'));
   if (h !== over) { over = h; api.hit(h); }
   islHover(e.target);
 });

@@ -74,5 +74,8 @@ contextBridge.exposeInMainWorld('api', {
   macTheme: m => ipcRenderer.send('mac-theme', m),
   macTransp: v => ipcRenderer.send('mac-transp', v),
   macWallpaper: () => ipcRenderer.invoke('mac-wallpaper'),
+  ovOpen: m => ipcRenderer.send('ov-open', m),
+  ovAct: a => ipcRenderer.send('ov-act', a),
+  ovFiles: q => ipcRenderer.invoke('ov-files', q),
   on: (ch, fn) => ipcRenderer.on(ch, (_, d) => fn(d))
 });

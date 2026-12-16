@@ -17,6 +17,19 @@
 - **Languages**: English (default), Danish, German, Swedish and Spanish. Add your own in `locales/`.
 - **Multi-monitor** support.
 
+## Widgdows OS features (0.17)
+
+The same desktop as Widgdows OS, on Windows. Each one can be turned off in **Settings → Desktop & Dock**.
+
+- **Menu bar menus that work**: the logo opens the system menu (About, System Settings, Software Update, Sleep, Restart, Shut Down, Lock Screen, Log Out; the last three ask once more). The app name and **Window** menu hide, quit, minimize or zoom the app in front, and open Overview, all apps, Search or the widget editor. **Apps** and **Files** sit next to them, and a search icon on the right.
+- **Overview** (Win+↑, the top-left hot corner, or Window → Overview): every open window side by side as a live picture. Click one to go to it, × closes it, Esc goes back.
+- **Apps**: all your apps as big icons on full-screen pages. Type to filter, scroll or use the arrow keys for the next page. With a menu bar in your layout, the Windows key and the dock's start button open it.
+- **Search** (Win+Space): apps, files in your user folders, sums (12*4 → Enter copies 48) and the web.
+- **App switcher** (hold Win, press Tab; Shift+Tab goes back): let go of Win to switch.
+- **Dock magnification**: icons grow smoothly under the pointer.
+
+Not possible on Windows: replacing Windows' own notifications (they stay at the bottom right), Windows' virtual desktops in Overview, and the real Windows taskbar's system tray.
+
 ## Live widgets (0.10)
 
 Widgets that show live data (they refresh on their own): **Discord messages**, crypto prices, Hacker News, Reddit, news feed (any RSS/Atom address), GitHub stars, exchange rate, sunrise and sunset, air quality, internet latency, latest earthquake, the space station and clipboard history. Plus small tools: focus timer, stopwatch, to-do list and sticky note. Open them from **+ Add widget** (the *Live* and *Tools* tabs), or start from the new **Live dashboard** layout.

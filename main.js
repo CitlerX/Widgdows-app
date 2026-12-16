@@ -160,7 +160,7 @@ function startWindows() { // open program windows for the dock's running apps
   winProc.stdout.on('data', d => {
     buf += d.toString('utf8');
     const lines = buf.split(/\r?\n/); buf = lines.pop();
-    for (const l of lines) { try { const a = JSON.parse(l); const z = a.find && a.find(x => x.name === '__z__'); if (z && z.z) z.z = [].concat(z.z).map(r => { const d = screen.screenToDipRect(null, { x: r.l, y: r.t, width: r.r - r.l, height: r.b - r.t }); return { h: r.h, l: d.x, t: d.y, r: d.x + d.width, b: d.y + d.height, m: r.m, o: r.o }; }); all('wins', a); winsAt = Date.now(); } catch {} }
+    for (const l of lines) { try { const a = JSON.parse(l); const z = a.find && a.find(x => x.name === '__z__'); if (z && z.z) z.z = [].concat(z.z).map(r => { const d = screen.screenToDipRect(null, { x: r.l, y: r.t, width: r.r - r.l, height: r.b - r.t }); return { h: r.h, l: d.x, t: d.y, r: d.x + d.width, b: d.y + d.height, m: r.m, o: r.o }; }); lastWins = Array.isArray(a) ? a : []; all('wins', a); winsAt = Date.now(); } catch {} }
   });
   winProc.on('error', () => {});
 }
@@ -269,7 +269,7 @@ function createStart() {
   startWin.webContents.on('did-fail-load', (_, c, d) => logLine('start load failed ' + c + ' ' + d));
 }
 function hideStart() { if (startWin && !startWin.isDestroyed() && startWin.isVisible()) { startWin.hide(); lastStartHide = Date.now(); } }
-function toggleStart() { try { toggleStart2(); } catch (e) { logLine('start FAILED ' + (e && e.stack || e)); } }
+function toggleStart() { if (hasMenubar() && macOn('apps')) return ovOpen('apps'); try { toggleStart2(); } catch (e) { logLine('start FAILED ' + (e && e.stack || e)); } }
 function toggleStart2() {
   logLine('start toggle (visible=' + !!(startWin && !startWin.isDestroyed() && startWin.isVisible()) + ')');
   if (startWin && !startWin.isDestroyed() && startWin.isVisible()) return hideStart();
@@ -281,13 +281,15 @@ function toggleStart2() {
   logLine('start: show'); startWin.webContents.send('start-open'); startWin.show(); startWin.focus(); logLine('start: shown');
 }
 function syncWinKey() { // helper script that listens for the Windows key on its own
-  const st = startCfg().winKey !== false, wi = !!settingsOf().macset, on = process.platform === 'win32' && (st || wi);
-  const kf = path.join(app.getPath('userData'), 'winkey.cfg'), want = [st ? 'start' : '', wi ? 'wini' : ''].join(',');
+  const st = startCfg().winKey !== false, wi = !!settingsOf().macset, mk = ['space', 'tab', 'up'].filter(macOn), on = process.platform === 'win32' && (st || wi || mk.length > 0);
+  const kf = path.join(app.getPath('userData'), 'winkey.cfg'), want = [st ? 'start' : '', wi ? 'wini' : '', ...mk].join(',');
   try { if (!fs.existsSync(kf) || fs.readFileSync(kf, 'utf8') !== want) fs.writeFileSync(kf, want); } catch {}
   if (on && !winkeyProc) {
     winkeyProc = spawn('powershell', psArgs('winkey.ps1', kf), { stdio: ['pipe', 'pipe', 'ignore'] });
     let buf = '';
-    winkeyProc.stdout.on('data', d => { buf += d.toString(); const ls = buf.split(/\r?\n/); buf = ls.pop(); ls.forEach(l => { if (l.trim() === 'ready') winkeyOn = true; else if (l.trim() === 'win') { logLine('windows key'); toggleStart(); } else if (l.trim() === 'wini') { logLine('win+i'); openSettings('home'); } }); });
+    winkeyProc.stdout.on('data', d => { buf += d.toString(); const ls = buf.split(/\r?\n/); buf = ls.pop(); ls.forEach(l => { if (l.trim() === 'ready') winkeyOn = true; else if (l.trim() === 'win') { logLine('windows key'); toggleStart(); } else if (l.trim() === 'wini') { logLine('win+i'); openSettings('home'); }
+      else if (l.trim() === 'search') ovOpen('search'); else if (l.trim() === 'overview') ovOpen('overview');
+      else if (l.trim() === 'tab') swStep(1); else if (l.trim() === 'stab') swStep(-1); else if (l.trim() === 'tabup') swCommit(); }); });
     winkeyProc.on('error', e => logLine('winkey error ' + e)); winkeyProc.on('exit', c => { logLine('winkey exited ' + c); winkeyProc = null; winkeyOn = false; });
   } else if (!on && winkeyProc) { winkeyProc.kill(); winkeyProc = null; winkeyOn = false; }
 }
@@ -539,6 +541,8 @@ ipcMain.handle('lyrics', async (_, artist, title, dur) => {
 ipcMain.on('wctl', (_, h, a) => { if (Number(h) && ['close', 'min', 'max'].includes(a)) cmd({ wctl: Number(h), act: a }); });
 ipcMain.on('focus', (_, h) => { if (Number(h)) cmd({ focus: Number(h) }); });
 ipcMain.on('act', (_, a) => {
+  if (/^ov:(overview|apps|search)$/.test(a)) ovOpen(a.slice(3));
+  if (a === 'files') spawn('explorer.exe', [], { detached: true, stdio: 'ignore' }).unref();
   if (a === 'recycle') spawn('explorer.exe', ['shell:RecycleBinFolder'], { detached: true, stdio: 'ignore' }).unref();
   if (a === 'editor') openApp();
   if (a === 'notif') shell.openExternal('ms-actioncenter:'); // the Windows notification centre
@@ -691,7 +695,7 @@ ipcMain.on('start-hide', () => hideStart());
 ipcMain.on('start-toggle', () => toggleStart());
 ipcMain.on('power', (_, a) => {
   hideStart();
-  const run = { lock: ['rundll32.exe', ['user32.dll,LockWorkStation']], sleep: ['rundll32.exe', ['powrprof.dll,SetSuspendState', '0,1,0']], restart: ['shutdown', ['/r', '/t', '0']], shutdown: ['shutdown', ['/s', '/t', '0']] }[a];
+  const run = { lock: ['rundll32.exe', ['user32.dll,LockWorkStation']], sleep: ['rundll32.exe', ['powrprof.dll,SetSuspendState', '0,1,0']], restart: ['shutdown', ['/r', '/t', '0']], logout: ['shutdown', ['/l']], shutdown: ['shutdown', ['/s', '/t', '0']] }[a];
   if (run && process.platform === 'win32') execFile(run[0], run[1], { windowsHide: true }, () => {});
 });
 ipcMain.on('open-app', () => openApp());
@@ -763,6 +767,117 @@ ipcMain.on('open-special', (_, what) => {
 });
 ipcMain.on('set-edit', (_, v) => setEdit(v));
 ipcMain.on('quit', () => app.quit());
+/* ===== 0.17: the Widgdows OS look on Windows: Overview, Apps (full-screen app pages), Search, app switcher and hot corner =====
+   One transparent full-screen window (overlay.html) shows whichever is open. Each feature can be turned off under Settings → Desktop & Dock. */
+let ovWin = null, ovMode = '', lastWins = [], swList = [], swIdx = 0, fileIdx = null, fileIdxAt = 0;
+const macOn = k => settingsOf()['mac_' + k] !== false;
+const hwndOf = w => { const b = w.getNativeWindowHandle(); return String(b.length >= 8 ? b.readBigUInt64LE(0) : b.readUInt32LE(0)); };
+const hasMenubar = () => Object.values(readCfg().screens || {}).some(s => (s.widgets || []).some(w => w && w.type === 'menubar'));
+function ovEnsure() {
+  if (ovWin && !ovWin.isDestroyed()) return ovWin;
+  ovWin = new BrowserWindow({ show: false, frame: false, transparent: true, resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false, title: 'Widgdows Overlay', icon: ICON,
+    webPreferences: { preload: path.join(__dirname, 'preload.js') } });
+  ovWin.setAlwaysOnTop(true, 'screen-saver');
+  ovWin.loadFile('overlay.html');
+  ovWin.on('blur', () => { if (ovMode !== 'switch') ovHide(); });
+  ovWin.on('closed', () => { ovWin = null; ovMode = ''; });
+  ovWin.webContents.on('console-message', (_, lv, m) => { if (lv >= 2) logLine('overlay.html: ' + m); });
+  return ovWin;
+}
+function ovHide() {
+  ovMode = ''; try { globalShortcut.unregister('Escape'); } catch {}
+  if (ovWin && !ovWin.isDestroyed() && ovWin.isVisible()) { ovWin.webContents.send('ov-close'); ovWin.hide(); }
+}
+// the open windows, the one used last first: [{ hwnd, name, title, path, min }]
+function winList() {
+  const z = [].concat((lastWins.find(x => x.name === '__z__') || {}).z || []), order = new Map(z.map((r, i) => [String(r.h), i]));
+  const fg = String((lastWins.find(x => x.name === '__fs__') || {}).fg || '');
+  return lastWins.filter(x => x && x.hwnd && !x.bg && x.vis !== false && !String(x.name).startsWith('__'))
+    .map(x => ({ hwnd: String(x.hwnd), name: String(x.name || ''), title: String(x.title || x.name || ''), path: String(x.path || ''), min: !order.has(String(x.hwnd)) }))
+    .sort((a, b) => (a.hwnd === fg ? -1 : b.hwnd === fg ? 1 : 0) || (order.get(a.hwnd) ?? 1e6) - (order.get(b.hwnd) ?? 1e6));
+}
+async function ovWindows(d) {
+  let srcs = [];
+  try { srcs = await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: Math.round(d.size.width / 3), height: Math.round(d.size.height / 3) }, fetchWindowIcons: true }); } catch (e) { logLine('overview: capture failed ' + e); }
+  const pic = new Map(srcs.map(s => [String(s.id).split(':')[1], s]));
+  const own = new Set(BrowserWindow.getAllWindows().map(hwndOf));
+  let list = winList();
+  if (!list.length) list = srcs.map(s => ({ hwnd: String(s.id).split(':')[1], name: s.name, title: s.name, path: '', min: false })).filter(x => !own.has(x.hwnd) && x.title); // not on Windows, or windows.ps1 not ready yet
+  return list.map(x => { const s = pic.get(x.hwnd), t = s && s.thumbnail && !s.thumbnail.isEmpty() ? s.thumbnail : null, sz = t ? t.getSize() : null;
+    return { ...x, thumb: t && sz.width > 8 ? 'data:image/jpeg;base64,' + t.toJPEG(80).toString('base64') : '', ar: sz && sz.height ? sz.width / sz.height : 16 / 10, appIcon: s && s.appIcon && !s.appIcon.isEmpty() ? s.appIcon.toDataURL() : '' }; });
+}
+async function swApps() { // one entry per app (its last used window), for the app switcher
+  const seen = new Set(), out = [];
+  let list = winList();
+  if (!list.length) { const own = new Set(BrowserWindow.getAllWindows().map(hwndOf)); // the window list helper hasn't answered yet
+    list = (await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 0, height: 0 } }).catch(() => [])).map(s => ({ hwnd: String(s.id).split(':')[1], name: '', title: s.name, path: '' })).filter(x => !own.has(x.hwnd) && x.title); }
+  for (const w of list) { const k = (w.path || w.name).toLowerCase(); if (w.name === 'explorer' || !seen.has(k)) { seen.add(k); out.push(w); } }
+  return out;
+}
+async function ovOpen(mode, extra) {
+  try {
+    if (ovWin && !ovWin.isDestroyed() && ovWin.isVisible() && ovMode === mode) return ovHide();
+    const d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+    const data = { mode, w: d.size.width, h: d.size.height, ...extra };
+    if (mode === 'overview') data.wins = await ovWindows(d);
+    if (mode === 'apps' || mode === 'search') data.apps = await scanApps();
+    if (mode === 'switch') { data.wins = swList; data.sel = swIdx; }
+    const w = ovEnsure(); ovMode = mode;
+    if (w.webContents.isLoading()) await new Promise(r => w.webContents.once('did-finish-load', r));
+    if (ovMode !== mode) return;
+    data.wall = await wallpaperThumb(); data.lang = settingsOf().lang;
+    w.setBounds(d.bounds); w.webContents.send('ov-open', data);
+    if (mode === 'switch') w.showInactive(); else { w.show(); w.focus(); if (process.platform === 'win32') cmd({ focus: hwndOf(w) }); globalShortcut.register('Escape', ovHide); }
+    setTimeout(() => { if (!w.isDestroyed() && ovMode === mode) w.setBounds(d.bounds); }, 60); // a screen with another scale needs a second try
+    logLine('overlay: ' + mode);
+  } catch (e) { logLine('overlay FAILED ' + (e && e.stack || e)); }
+}
+let wpThumb = { at: 0, u: '' };
+async function wallpaperThumb() { if (Date.now() - wpThumb.at > 60e3) { try { wpThumb = { at: Date.now(), u: thumb(fs.readFileSync(await wallpaperPath()), 640) || '' }; } catch { wpThumb = { at: Date.now(), u: '' }; } } return wpThumb.u; }
+let swOpening = false;
+async function swStep(dir) { // Win+Tab: open on the app used before this one, then move on
+  if (swOpening) return;
+  if (ovMode !== 'switch' || !ovWin || ovWin.isDestroyed() || !ovWin.isVisible()) {
+    swOpening = true; try { swList = await swApps(); } finally { swOpening = false; } if (!swList.length) return; swIdx = swList.length > 1 ? (dir > 0 ? 1 : swList.length - 1) : 0; return ovOpen('switch');
+  }
+  swIdx = (swIdx + dir + swList.length) % swList.length; ovWin.webContents.send('ov-sel', swIdx);
+}
+function swCommit() { if (ovMode !== 'switch') return; const w = swList[swIdx]; ovHide(); if (w) cmd({ focus: w.hwnd }); }
+// files for Search: names under the usual user folders, read again at most once a minute
+function filesIndex() {
+  if (fileIdx && Date.now() - fileIdxAt < 60e3) return fileIdx;
+  const out = [], home = os.homedir(), skip = /^(\.|node_modules$|AppData$|\$)/i;
+  const walk = (dir, depth) => { if (out.length > 20000) return; let es; try { es = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of es) { if (skip.test(e.name)) continue; const p = path.join(dir, e.name); out.push({ n: e.name, p, d: e.isDirectory() }); if (e.isDirectory() && depth < 4) walk(p, depth + 1); } };
+  for (const f of ['Desktop', 'Documents', 'Downloads', 'Pictures', 'Music', 'Videos', 'OneDrive']) walk(path.join(home, f), 0);
+  fileIdx = out; fileIdxAt = Date.now(); return out;
+}
+ipcMain.handle('ov-files', (_, q) => { q = String(q || '').toLowerCase().trim(); if (q.length < 2) return [];
+  const hits = filesIndex().filter(f => f.n.toLowerCase().includes(q)); hits.sort((a, b) => (b.n.toLowerCase().startsWith(q) - a.n.toLowerCase().startsWith(q)) || a.n.length - b.n.length);
+  return hits.slice(0, 8); });
+ipcMain.on('ov-open', (_, mode) => { if (mode === 'switch') swStep(1); else if (['overview', 'apps', 'search'].includes(mode)) ovOpen(mode); });
+ipcMain.on('ov-act', (_, a) => {
+  a = a || {}; const k = String(a.k || '');
+  if (k === 'hide') return ovHide();
+  if (k === 'sel' && ovMode === 'switch') { swIdx = Math.max(0, Math.min(swList.length - 1, a.i | 0)); return swCommit(); }
+  if (k === 'close' && /^\d+$/.test(String(a.hwnd))) return cmd({ wctl: Number(a.hwnd), act: 'close' });
+  ovHide();
+  if (k === 'focus' && /^\d+$/.test(String(a.hwnd))) cmd({ focus: Number(a.hwnd) });
+  else if (k === 'launch') launchItem(a.it);
+  else if (k === 'file' && typeof a.p === 'string' && fs.existsSync(a.p)) shell.openPath(a.p);
+  else if (k === 'web' && a.q) shell.openExternal('https://www.google.com/search?q=' + encodeURIComponent(String(a.q).slice(0, 500)));
+  else if (k === 'copy') require('electron').clipboard.writeText(String(a.t || '').slice(0, 200));
+});
+// hot corner: the pointer pushed into the top-left corner of a screen opens (or closes) Overview
+let hotAt = 0, hotIn = false;
+setInterval(() => {
+  if (!app.isReady() || !macOn('hot') || editing) return;
+  const p = screen.getCursorScreenPoint(), d = screen.getDisplayNearestPoint(p), inC = p.x <= d.bounds.x + 1 && p.y <= d.bounds.y + 1;
+  if (!inC) { hotIn = false; hotAt = 0; return; }
+  if (hotIn) return; if (!hotAt) { hotAt = Date.now(); return; }
+  if (Date.now() - hotAt < 150) return; // a short stop, so a pointer flying past doesn't open it
+  hotIn = true; if (!(lastWins.find(x => x.name === '__fs__') || {}).fs) ovOpen('overview');
+}, 60);
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
   if (glassProc) glassProc.kill(); if (deskProc) deskProc.kill(); if (dmProc) dmProc.kill(); if (genieProc) try { genieProc.stdin.end(); } catch {} if (volProc) volProc.kill(); if (binProc) binProc.kill();

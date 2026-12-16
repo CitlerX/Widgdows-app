@@ -1,0 +1,49 @@
+/* 0.17: Widgdows OS features in the desktop layer: working menu bar menus (system menu, the app in front, Window) and dock magnification.
+   Loaded after renderer.js and uses its S, t, esc, api, edit and qsClose. */
+const MBM = { open: '', sure: '' };
+function mbmItems(k) {
+  const app = S.fgApp || t('mb.desktop'), h = S.fgHwnd, win = a => () => { if (h) api.wctl(h, a); };
+  if (k === 'system') return [['mb.about', () => api.settingsOpen('about')], ['-'], ['mb.settings', () => api.settingsOpen('home')], ['mb.update', () => api.msOpen('update')], ['-'],
+    ['mb.sleep', () => api.power('sleep')], ['mb.restart', () => api.power('restart'), 1], ['mb.shutdown', () => api.power('shutdown'), 1], ['-'], ['mb.lock', () => api.power('lock')], ['mb.logout', () => api.power('logout'), 1]];
+  if (k === 'app') return [[t('mb.hide').replace('{a}', app), win('min'), 0, !h], ['-'], [t('mb.quit').replace('{a}', app), win('close'), 0, !h]];
+  return [['mb.minimize', win('min'), 0, !h], ['mb.zoom', win('max'), 0, !h], ['-'], ['mb.overview', () => api.ovOpen('overview')], ['mb.allapps', () => api.ovOpen('apps')], ['mb.search', () => api.ovOpen('search')], ['mb.widgets', () => api.openApp()]];
+}
+function mbmClose() { MBM.open = ''; MBM.sure = ''; const e = document.getElementById('mbm'); if (e) e.remove(); document.querySelectorAll('.mbar .mh.on').forEach(x => x.classList.remove('on')); api.hit(false); }
+function mbmOpen(k, anchor) {
+  mbmClose(); if (typeof qsClose === 'function' && QS.open) qsClose();
+  MBM.open = k; anchor.classList.add('on');
+  const m = document.createElement('div'); m.id = 'mbm'; document.body.appendChild(m);
+  const r = anchor.getBoundingClientRect(); m.style.left = Math.max(6, Math.min(innerWidth - 270, r.left)) + 'px'; m.style.top = (r.bottom + 4) + 'px';
+  const draw = () => { m.innerHTML = mbmItems(k).map((x, i) => x[0] === '-' ? '<hr>' : `<div class="mi${x[3] ? ' off' : ''}" data-mi="${i}">${esc(MBM.sure === String(i) ? t('mb.sure') : t(x[0]))}</div>`).join(''); };
+  draw();
+  m.addEventListener('click', e => { e.stopPropagation(); const el = e.target.closest('[data-mi]'); if (!el || el.classList.contains('off')) return; const it = mbmItems(k)[+el.dataset.mi];
+    if (it[2] && MBM.sure !== el.dataset.mi) { MBM.sure = el.dataset.mi; draw(); return; } // restart, shut down and log out ask once more
+    mbmClose(); it[1](); });
+  m.addEventListener('mouseleave', () => { clearTimeout(MBM.lt); MBM.lt = setTimeout(mbmClose, 1800); }); // clicks in other apps never reach this window, so it closes itself
+  m.addEventListener('mouseenter', () => clearTimeout(MBM.lt));
+  api.hit(true);
+}
+addEventListener('click', e => {
+  if (typeof edit !== 'undefined' && edit) return;
+  const a = e.target.closest && e.target.closest('.mbar [data-act^="mbm:"]');
+  if (a) { e.stopPropagation(); const k = a.dataset.act.slice(4); if (MBM.open === k) mbmClose(); else mbmOpen(k, a); return; }
+  if (MBM.open && !e.target.closest('#mbm')) mbmClose();
+}, true);
+addEventListener('mouseover', e => { // with a menu open, pointing at another title opens that one
+  if (!MBM.open) return; const a = e.target.closest && e.target.closest('.mbar [data-act^="mbm:"]');
+  if (a && a.dataset.act.slice(4) !== MBM.open) mbmOpen(a.dataset.act.slice(4), a);
+});
+
+/* Dock magnification: icons grow smoothly with the pointer's distance, like the Widgdows OS dock (off: the old hover zoom) */
+let magOn = false;
+addEventListener('mousemove', e => {
+  if ((typeof edit !== 'undefined' && edit) || typeof SET === 'undefined' || SET.mac_mag === false) return;
+  const dock = e.target.closest && e.target.closest('.w.dk');
+  if (!dock) { if (magOn) { magOn = false; document.querySelectorAll('.w.dk .it').forEach(i => { i.style.transform = ''; }); } return; }
+  magOn = true;
+  dock.querySelectorAll('.it').forEach(i => {
+    if (i.dataset.act === 'more') return;
+    const r = i.getBoundingClientRect(), d = Math.abs(e.clientX - (r.left + r.width / 2)) / (i.offsetWidth * 2.4);
+    i.style.transform = `scale(${(1 + 0.5 * Math.max(0, 1 - d * d)).toFixed(3)})`;
+  });
+}, true);
