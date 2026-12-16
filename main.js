@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, globalShortcut, Tray, Menu, dialog, screen, nativeImage, shell, net, desktopCapturer, safeStorage, nativeTheme, systemPreferences } = require('electron');
+const { app, BrowserWindow, ipcMain, globalShortcut, Tray, Menu, dialog, screen, nativeImage, shell, net, desktopCapturer, safeStorage, nativeTheme, systemPreferences, session } = require('electron');
 const path = require('path'), fs = require('fs'), os = require('os');
 const { spawn, execFile } = require('child_process');
 
@@ -351,6 +351,8 @@ function migrateOld() { // moves layout and presets from the old folder (before 
   } catch {}
 }
 app.whenReady().then(() => {
+  // the island's live waveform listens to what Windows plays (loopback); no screen video is kept
+  session.defaultSession.setDisplayMediaRequestHandler((req, cb) => { desktopCapturer.getSources({ types: ['screen'] }).then(s => cb(process.platform === 'win32' && s[0] ? { video: s[0], audio: 'loopback' } : {})).catch(() => cb({})); });
   iconGuardInit();
   if (!gotLock) return;
   logLine(`startup: Windows has been on for ${Math.round(os.uptime())} s, Widgdows needed ${process.uptime().toFixed(1)} s to get ready${process.argv.includes('--hidden') ? ' (started with Windows)' : ''}`);
@@ -836,7 +838,7 @@ async function ovOpen(mode, extra) {
     const w = ovEnsure(); ovMode = mode; clearTimeout(ovHideT); ovHideT = null;
     if (w.webContents.isLoading()) await new Promise(r => w.webContents.once('did-finish-load', r));
     if (ovMode !== mode) return;
-    data.wall = await wallpaperThumb(); data.lang = settingsOf().lang; data.theme = settingsOf().uitheme || '';
+    data.wall = await wallpaperThumb(); data.lang = settingsOf().lang; data.theme = settingsOf().uitheme ?? 'burgundy';
     w.setBounds(d.bounds); w.webContents.send('ov-open', data);
     if (mode === 'switch') w.showInactive(); else { w.show(); w.focus(); if (process.platform === 'win32') cmd({ focus: hwndOf(w) }); globalShortcut.register('Escape', ovHide); }
     setTimeout(() => { if (!w.isDestroyed() && ovMode === mode) w.setBounds(d.bounds); }, 60); // a screen with another scale needs a second try

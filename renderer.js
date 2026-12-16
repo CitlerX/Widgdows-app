@@ -246,7 +246,7 @@ const TYPES = {
         const extra = o.items.filter(i => i.k !== 'media' && i.k !== 'clock').map(i => i.k === 'battery' && S.bat ? `<span class="zx">${Math.round(S.bat.level * 100)}%</span>` : i.k === 'cpu' ? `<span class="zx">CPU ${S.cpu}%</span>` : i.k === 'ram' ? `<span class="zx">RAM ${S.ram}%</span>` : i.k === 'text' ? `<span class="zx">${esc(i.text)}</span>` : '').join('');
         return `<div class="isl pulse${playing ? ' on' : ''}${m.title ? '' : ' idle'}" data-ah="${o.autohide ? 1 : 0}" style="--h0:${w.h}px"><div class="zrow">${m.title ? `<i class="eq4"><u></u><u></u><u></u><u></u></i><b class="zt">${esc(m.title)}</b>${m.artist ? `<small class="za">${esc(m.artist)}</small>` : ''}` : ''}
           <span class="zs"></span>${extra}${m.title && left != null ? `<em class="zr">${mmss2(left)}</em><i class="zd"></i>` : ''}<b class="zc">${hm(d).join(':')}</b></div>
-          <div class="ixp"><div class="xa" style="${S.art ? `background-image:url(${S.art})` : ''}">${S.art ? '' : GI('note')}</div><div class="xi"><b>${esc(m.title || t('w.stopped'))}</b><small>${esc(m.artist || '')}</small></div>
+          <div class="ixp"><canvas class="wv" width="600" height="60"></canvas><div class="xa" style="${S.art ? `background-image:url(${S.art})` : ''}">${S.art ? '' : GI('note')}</div><div class="xi"><b>${esc(m.title || t('w.stopped'))}</b><small>${esc(m.artist || '')}</small></div>
             <div class="xb"><div class="xt"><span>${mmss2(pos)}</span><i><u style="width:${m.dur ? pos / m.dur * 100 : 0}%"></u></i><span>-${mmss2(left || 0)}</span></div>
             <div class="xc"><span data-act="media:shuffle" class="${m.shuffle ? 'on' : 'off'}" title="Shuffle">${GI('shuffle')}</span><span data-act="media:prev">${GI('prev')}</span><span class="pp" data-act="media:playpause">${playing ? GI('pause') : GI('play')}</span><span data-act="media:next">${GI('next')}</span><span data-act="media:repeat" class="${m.repeat ? 'on' : 'off'}" title="Repeat">${GI('refresh')}</span></div></div></div></div>`;
       }
@@ -970,7 +970,7 @@ Promise.resolve(api.glass && api.glass()).then(setWP).catch(() => {});
 let wgCat = 'all', wgQ = '';
 function galleryItems() {
   const P = (k, cat) => ({ label: t('pw.' + k), cat, make: WIDGET_PRESETS[k] }), T_ = (k, cat) => ({ label: t('t.' + k), cat, make: () => mk(k, 0, 0) });
-  return [P('sys', 'featured'), P('clock', 'featured'), P('battcard', 'featured'), P('vinyl', 'featured'), P('player', 'featured'), P('photo', 'featured'), P('bigclock', 'featured'), P('ring', 'featured'), P('apps', 'featured'), T_('face', 'featured'), T_('canvas', 'featured'),
+  return [P('sys', 'featured'), P('clock', 'featured'), P('battcard', 'featured'), P('vinyl', 'featured'), P('player', 'featured'), P('photo', 'featured'), P('bigclock', 'featured'), P('ring', 'featured'), P('apps', 'featured'), T_('face', 'featured'), T_('watch', 'featured'), T_('canvas', 'featured'),
     T_('clock', 'clocks'), T_('analog', 'clocks'), T_('count', 'clocks'), ...['date', 'worldclock', 'weeknum', 'weekbar', 'binary', 'decimal', 'calendar', 'dayprogress', 'yearprogress', 'yeardots', 'moon'].map(k => T_(k, 'clocks')),
     T_('battery', 'system'), T_('cpu', 'system'), T_('ram', 'system'), T_('volume', 'system'), T_('disk', 'system'), T_('uptime', 'system'),
     T_('media', 'media'), T_('vinyl', 'media'), T_('player', 'media'), T_('lyrics', 'media'),

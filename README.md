@@ -246,3 +246,8 @@ MIT. See [LICENSE](LICENSE).
 
 - Bigger icons and text in the menu bar.
 - The menu bar shows the app that really is in front (Windows Store apps by their title instead of "ApplicationFrameHost").
+
+## New look (0.19)
+- Dot-matrix numbers on the island and big clocks (Doto font, SIL OFL; switch off in Settings > Desktop & Dock). Burgundy is the default colour theme for new installs.
+- The island's player shows a live waveform of what Windows is playing (sound-only loopback capture; no screen video is kept). Its bars follow the music.
+- Watch face widget you can take apart: pick the dial, hands, colour, seconds and date; hover it to see the parts come apart in 3D.
