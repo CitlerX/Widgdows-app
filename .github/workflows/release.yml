@@ -1,0 +1,48 @@
+name: Release
+# Every new version in package.json that reaches main becomes a GitHub release with the same two zips as before:
+# Widgdows-Windows-x.y.z.zip (the whole app + Install.cmd) and Widgdows-Update-x.y.z.zip (only resources/, unzip over an installed copy).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Is this version released yet?
+        id: v
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(node -p "require('./package.json').version")
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if gh release view "v$v" >/dev/null 2>&1; then echo "new=false" >> "$GITHUB_OUTPUT"; else echo "new=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.v.outputs.new == 'true'
+        run: npm ci --no-audit --no-fund
+      - if: steps.v.outputs.new == 'true'
+        run: npx electron-builder --win dir --publish never
+      - name: Zip it
+        if: steps.v.outputs.new == 'true'
+        shell: pwsh
+        run: |
+          $v = '${{ steps.v.outputs.version }}'
+          Copy-Item installer\* dist\win-unpacked\ -Force
+          Rename-Item dist\win-unpacked Widgdows
+          Compress-Archive -Path dist\Widgdows -DestinationPath "Widgdows-Windows-$v.zip"
+          Compress-Archive -Path dist\Widgdows\resources -DestinationPath "Widgdows-Update-$v.zip"
+      - name: Publish the release
+        if: steps.v.outputs.new == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=${{ steps.v.outputs.version }}
+          gh release create "v$v" "Widgdows-Windows-$v.zip" "Widgdows-Update-$v.zip" --target "$GITHUB_SHA" --title "Widgdows v$v" --generate-notes

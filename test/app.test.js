@@ -19,6 +19,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await top.screenshot({ path: path.join(out, 'app-menu.png') });
   await top.locator('#mbm .mi', { hasText: 'Shut Down…' }).click(); assert.ok(await top.locator('#mbm .mi', { hasText: 'Click again to confirm' }).count() === 1);
   await top.locator('.mbar [data-act="mbm:system"]').click(); assert.strictEqual(await top.locator('#mbm').count(), 0);
+  // Quick Settings: one button for Wi-Fi, Bluetooth, Dark Mode, Night light, Focus, sound and brightness
+  await top.locator('.mbar [data-act="qs"]').click(); await top.waitForSelector('#qsp'); assert.strictEqual(await top.locator('#qsp .qt2').count(), 5);
+  assert.ok((await top.locator('#qsp .qt2').allTextContents()).includes('Dark Mode')); await top.screenshot({ path: path.join(out, 'app-controls.png') });
+  await top.locator('.mbar [data-act="qs"]').click(); assert.strictEqual(await top.locator('#qsp').count(), 0);
   // Window menu → Overview opens the overlay window
   await top.locator('.mbar [data-act="mbm:window"]').click(); await top.locator('#mbm .mi', { hasText: 'Overview' }).click(); await wait(1500);
   const ov = page('overlay.html'); assert.ok(ov, 'overlay window');
@@ -35,7 +39,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await ov.keyboard.press('Escape'); await wait(400);
   // dock magnification: the icon under the pointer is the biggest
   const its = top.locator('.w.dk .it:visible'); const n = await its.count(); assert.ok(n >= 3, 'dock icons ' + n);
-  const b = await its.nth(1).boundingBox(); await top.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await top.mouse.move(b.x + b.width / 2 + 1, b.y + b.height / 2); await wait(300);
+  const b = await its.nth(1).boundingBox(); await top.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await top.mouse.move(b.x + b.width / 2 + 1, b.y + b.height / 2); await wait(500);
   const sc = await its.evaluateAll(es => es.map(e => e.style.transform)); assert.ok(/scale\(1\.5/.test(sc[1]) && sc.some((s, i) => i !== 1 && /scale\(1\.[0-4]/.test(s)), sc.join(' '));
   await top.screenshot({ path: path.join(out, 'app-dock.png') });
   await top.mouse.move(5, 300);
