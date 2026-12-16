@@ -11,6 +11,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const ed = page('mode=app'); if (await ed.locator('#welcome [data-w="skip"]').count()) await ed.locator('#welcome [data-w="skip"]').click();
   await ed.evaluate('L = STARTERS.macsimple(); replaceTaskbar(); render(); save();'); await wait(2500); // the "macOS simple" layout from Presets
   const top = page('layer=top'); assert.ok(top, 'top layer');
+  assert.strictEqual(await top.evaluate(() => getComputedStyle(document.body).position), 'static', 'the desktop layer body keeps its size (no stray class styles)');
   await top.waitForSelector('.mbar', { timeout: 10000 }); await top.screenshot({ path: path.join(out, 'app-top.png') });
   const titles = await top.locator('.mbar .mh').allTextContents(); assert.deepStrictEqual(titles.slice(2), ['Window', 'Apps', 'Files']);
   // system menu: opens, asks again before shutting down, closes
