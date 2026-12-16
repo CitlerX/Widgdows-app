@@ -84,3 +84,19 @@ addEventListener('message', e => {
 let thNow = null;
 setInterval(() => { const th = (typeof SET !== 'undefined' && SET.uitheme != null) ? SET.uitheme : 'burgundy'; document.body.classList.toggle('dot', typeof SET === 'undefined' || SET.mac_dot !== false); if (th === thNow) return; thNow = th;
   document.body.classList.remove('th-grey', 'th-burgundy', 'th-black', 'th-light'); if (th) document.body.classList.add('th-' + th); }, 500);
+
+/* Live waveform: what Windows plays (loopback capture, sound only) moves the island's bars and the wave in its player.
+   Without a capture (other OS, or refused) the wave is drawn from a gentle made-up signal while music plays. */
+let wvA = null; const wvF = new Uint8Array(128), wvT = new Uint8Array(256);
+async function wvStart() { try { const st = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true }); st.getVideoTracks().forEach(t => t.stop());
+  if (!st.getAudioTracks().length) throw 0; const ac = new AudioContext(), an = ac.createAnalyser(); an.fftSize = 256; ac.createMediaStreamSource(st).connect(an); wvA = an; } catch { wvA = false; } }
+(function wvLoop() { requestAnimationFrame(wvLoop);
+  const on = document.querySelector('.isl.pulse.on'); if (!on) return;
+  if (wvA === null) { wvA = 0; wvStart(); }
+  const now = performance.now() / 1000;
+  if (wvA) { wvA.getByteFrequencyData(wvF); wvA.getByteTimeDomainData(wvT); on.classList.add('live');
+    on.querySelectorAll('.eq4 u').forEach((u, i) => { u.style.height = Math.max(15, wvF[2 + i * 7] / 2.55) + '%'; }); }
+  else for (let i = 0; i < 256; i++) wvT[i] = 128 + 60 * Math.sin(i / 9 + now * 5) * Math.sin(i / 37 + now * 1.3);
+  const c = on.querySelector('canvas.wv'); if (!c || !c.offsetWidth) return; const g = c.getContext('2d'); g.clearRect(0, 0, 600, 60);
+  g.strokeStyle = getComputedStyle(document.body).getPropertyValue('--tha').trim() || '#ff453a'; g.lineWidth = 2.5; g.beginPath();
+  for (let i = 0; i < 256; i++) { const x = i / 255 * 600, y = wvT[i] / 255 * 60; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); })();
