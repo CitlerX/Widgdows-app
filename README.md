@@ -32,6 +32,13 @@ The same desktop as Widgdows OS, on Windows. Each one can be turned off in **Set
 
 Not possible on Windows: replacing Windows' own notifications (they stay at the bottom right), Windows' virtual desktops in Overview, and the real Windows taskbar's system tray.
 
+## Make it yours (0.18)
+
+- **Face**: a widget with dot-matrix eyes that blink and look at your pointer.
+- **Code your own (canvas)**: write `function render(ctx, frame)` and it draws about 60 times a second. It runs in a sandbox with no access to your files, Widgdows or the internet, so you can paste code an AI wrote for you.
+- **Colours**: Grey, Burgundy, True Black or Light for the menu bar, dock, menus, Quick Settings, Search and the app switcher (Settings → Desktop & Dock).
+- **Alt+Space** opens Search too.
+
 ## Live widgets (0.10)
 
 Widgets that show live data (they refresh on their own): **Discord messages**, crypto prices, Hacker News, Reddit, news feed (any RSS/Atom address), GitHub stars, exchange rate, sunrise and sunset, air quality, internet latency, latest earthquake, the space station and clipboard history. Plus small tools: focus timer, stopwatch, to-do list and sticky note. Open them from **+ Add widget** (the *Live* and *Tools* tabs), or start from the new **Live dashboard** layout.

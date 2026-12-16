@@ -18,6 +18,7 @@ const TX = {
     banners: 'Show notifications', plan: 'Power mode', screenOff: 'Turn off the screen after', sleepAfter: 'Put the PC to sleep after', never: 'Never', min: 'min', hr: 'hour',
     speed: 'Pointer speed', swap: 'Swap left and right buttons', wheel: 'Lines per scroll', kdelay: 'Delay until repeat', krate: 'Key repeat rate', anim: 'Animation effects',
     cam: 'Camera access for apps', micp: 'Microphone access for apps', locp: 'Location for apps', ext: 'Show file extensions', hidden: 'Show hidden files', accentbar: 'Accent color on Start and taskbar',
+    mac_altspace: 'Alt+Space opens Search', uitheme: 'Colours of the menu bar, dock and menus', th_def: 'From the layout', th_grey: 'Grey', th_burgundy: 'Burgundy', th_black: 'True Black', th_light: 'Light',
     mac_hot: 'Hot corner: top-left corner opens Overview', mac_up: 'Win+Up opens Overview', mac_space: 'Win+Space opens Search', mac_tab: 'Win+Tab switches apps (hold Win)', mac_apps: 'With a menu bar, the Windows key opens all apps', mac_mag: 'Magnify dock icons under the pointer',
     winAnim: 'macOS animations on Widgdows windows', genie: 'Genie effect when any window is minimized', free: 'free of', autostart: 'Start Widgdows with Windows', glass: 'Glass on other windows', glassA: 'Acrylic', glassM: 'Mica', glassO: 'Off', language: 'Language', loading: 'Loading…', more: 'More in Windows Settings', needsWin: 'Some changes need you to sign out or restart Explorer before they show everywhere.' },
   da: { search: 'Søg', acct: 'Windows-konto', wifi: 'Wi-Fi', bt: 'Bluetooth', net: 'Netværk', notif: 'Notifikationer', sound: 'Lyd', focus: 'Fokus', general: 'Generelt', appearance: 'Udseende', access: 'Tilgængelighed',
@@ -35,6 +36,7 @@ const TX = {
     banners: 'Vis notifikationer', plan: 'Strømtilstand', screenOff: 'Sluk skærmen efter', sleepAfter: 'Sæt pc’en i dvale efter', never: 'Aldrig', min: 'min', hr: 'time',
     speed: 'Markørhastighed', swap: 'Byt om på venstre og højre knap', wheel: 'Linjer pr. rul', kdelay: 'Forsinkelse før gentagelse', krate: 'Gentagelseshastighed', anim: 'Animationseffekter',
     cam: 'Kameraadgang for apps', micp: 'Mikrofonadgang for apps', locp: 'Placering for apps', ext: 'Vis filtypenavne', hidden: 'Vis skjulte filer', accentbar: 'Accentfarve på Start og proceslinje',
+    mac_altspace: 'Alt+Mellemrum åbner Søg', uitheme: 'Farver på menulinje, dock og menuer', th_def: 'Fra layoutet', th_grey: 'Grå', th_burgundy: 'Bordeaux', th_black: 'Helt sort', th_light: 'Lys',
     mac_hot: 'Hjørne: øverste venstre hjørne åbner Oversigt', mac_up: 'Win+Pil op åbner Oversigt', mac_space: 'Win+Mellemrum åbner Søg', mac_tab: 'Win+Tab skifter app (hold Win nede)', mac_apps: 'Med menulinje åbner Windows-tasten alle apps', mac_mag: 'Forstør dock-ikoner under markøren',
     winAnim: 'macOS-animationer på Widgdows-vinduer', genie: 'Genie-effekt når et vindue minimeres', free: 'ledig af', autostart: 'Start Widgdows med Windows', glass: 'Glas på andre vinduer', glassA: 'Akryl', glassM: 'Mica', glassO: 'Fra', language: 'Sprog', loading: 'Indlæser…', more: 'Mere i Windows Indstillinger', needsWin: 'Nogle ændringer kræver, at du logger ud eller genstarter Stifinder, før de ses alle steder.' }
 };
@@ -89,7 +91,8 @@ const PANES = {
   wallpaper: () => `<div class="card"><div class="wp">${WP ? `<img src="${WP}" alt="">` : '<div class="ph"></div>'}<div><button class="b p" id="pickwp">${t('choose')}</button></div></div>${row(t('bgPage'), chev, '', 'data-ms="bg"')}</div>`,
   dock: () => { const s = INFO.settings || {};
     return hero('dock', t('taskbar')) + `<div class="card">${row(t('dots'), sw('dots', s.dots === true))}${row(t('desk'), sw('desk', s.desk !== false))}${row(t('macset'), sw('macset', !!s.macset))}${row(t('winAnim'), sw('winAnim', s.winAnim !== false))}${row(t('genie'), sw('genie', s.genie !== false))}${row(t('editor'), chev, '', 'data-go="editor"')}</div>
-      <div class="card">${['hot', 'up', 'space', 'tab', 'apps', 'mag'].map(k => row(t('mac_' + k), sw('mac_' + k, s['mac_' + k] !== false))).join('')}</div>`; },
+      <div class="card">${['hot', 'up', 'space', 'altspace', 'tab', 'apps', 'mag'].map(k => row(t('mac_' + k), sw('mac_' + k, s['mac_' + k] !== false))).join('')}
+      ${row(t('uitheme'), sel('uitheme', [['', t('th_def')], ['grey', t('th_grey')], ['burgundy', t('th_burgundy')], ['black', t('th_black')], ['light', t('th_light')]], s.uitheme || ''))}</div>`; },
   battery: () => `<div class="card">${BAT ? row(t('level'), `<span class="v">${Math.round(BAT.level * 100)}% · ${t(BAT.charging ? 'charging' : 'onbat')}</span>`) : ''}${row(t('power'), chev, '', 'data-ms="power"')}${row(t('battery'), chev, '', 'data-ms="battery"')}</div>`,
   general: () => `<div class="card"><div class="hero">${ic('general', 'big')}<h2>${esc(INFO.host || '')}</h2><p>${esc(INFO.os || '')}</p></div></div>
     <div class="ttl">${t('about')}</div><div class="card">${row(t('name'), `<span class="v">${esc(INFO.host || '')}</span>`)}${row(t('chip'), `<span class="v">${esc(INFO.cpu || '')} (${INFO.cores || '?'})</span>`)}${row(t('mem'), `<span class="v">${INFO.ram || '?'} GB</span>`)}${row(t('wd'), `<span class="v">${esc(INFO.version || '')}</span>`)}${row(t('about'), chev, '', 'data-ms="about"')}</div>
@@ -162,6 +165,7 @@ document.addEventListener('change', e => { drag = ''; const x = e.target;
   if (x.dataset.sys) { const k = x.dataset.sys, v = k === 'kdelay' ? 3 - +x.value : +x.value; api.sysSet(k, v).then(d => { if (d) SYS = d; }); }
   if (x.dataset.sel) { const k = x.dataset.sel, v = x.value;
     if (k === 'plan' || k === 'screen' || k === 'sleep') api.sysSet(k, v).then(d => { if (d) PWR = d; draw(); });
+    else if (k === 'uitheme') { INFO.settings = { ...(INFO.settings || {}), uitheme: v }; api.setSettings({ uitheme: v }); }
     else if (k === 'glassm') { INFO.settings = { ...(INFO.settings || {}), glass: v }; api.setSettings({ glass: v }); }
     else if (k === 'lang') { INFO.settings = { ...(INFO.settings || {}), lang: v }; api.setSettings({ lang: v }); } } });
 $('#q').addEventListener('input', e => { q = e.target.value.trim(); drawNav(); });

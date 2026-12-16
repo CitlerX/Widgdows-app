@@ -138,7 +138,7 @@ addEventListener('keydown', e => {
 api.on('ov-open', d => {
   anims.splice(0).forEach(a => a.cancel()); clearTimeout(closeT);
   D = d || {}; LANG = D.lang && LOC[D.lang] ? D.lang : 'en';
-  document.body.dataset.m = D.mode;
+  document.body.dataset.m = D.mode; document.body.dataset.th = D.theme || '';
   document.body.style.setProperty('--wall', D.wall ? `url("${D.wall}")` : 'none');
   if (D.ac) document.body.style.setProperty('--ac', D.ac);
   ['#lpq', '#srq'].forEach(s => { $(s).placeholder = t('ov.search'); });

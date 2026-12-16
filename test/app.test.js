@@ -37,6 +37,19 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await ov.keyboard.type('7*6'); await wait(300); assert.ok((await ov.locator('.row.sel').textContent()).includes('42'));
   await ov.screenshot({ path: path.join(out, 'app-search.png') });
   await ov.keyboard.press('Escape'); await wait(400);
+  // face and canvas widgets on the desktop; the canvas code runs in its sandbox
+  await ed.evaluate("L.push(at(mk('face', 0, 0), 120, 140), at(mk('canvas', 0, 0), 400, 140)); render(); save();"); await wait(2500);
+  const desk = app.windows().find(p => /index\.html\?d=/.test(p.url()) && !p.url().includes('layer=top') && !p.url().includes('mode=app'));
+  await desk.waitForSelector('.w .face', { timeout: 8000 }); assert.strictEqual(await desk.locator('.w .face .feye circle').count(), 64);
+  const cf = desk.frames().find(f => f.url().endsWith('canvas.html')); assert.ok(cf, 'canvas frame'); await wait(800);
+  assert.deepStrictEqual(await cf.evaluate('[typeof render, err]'), ['function', ''], 'canvas code runs');
+  assert.strictEqual(await cf.evaluate('typeof api'), 'undefined', 'no Widgdows api in the sandbox');
+  await desk.screenshot({ path: path.join(out, 'app-face-canvas.png') });
+  // colour theme: the menu bar takes the Burgundy colours
+  await top.evaluate(() => api.setSettings({ uitheme: 'burgundy' })); await wait(1200);
+  assert.ok(await top.evaluate(() => document.body.classList.contains('th-burgundy')));
+  await top.screenshot({ path: path.join(out, 'app-burgundy.png') });
+  await top.evaluate(() => api.setSettings({ uitheme: '' })); await wait(700);
   // the dock is exactly the size of the Windows taskbar: full width, 48 px, on the bottom edge
   const db = await top.locator('.w.dk').boundingBox(); const vw = await top.evaluate(() => [innerWidth, innerHeight]);
   assert.ok(db.height === 48 && Math.abs(db.width - vw[0]) <= 1 && Math.abs(db.y + 48 - vw[1]) <= 1, JSON.stringify(db));

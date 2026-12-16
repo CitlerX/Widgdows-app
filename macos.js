@@ -66,3 +66,21 @@ addEventListener('resize', () => {
   if (APP || (SW === innerWidth && SH === innerHeight)) return;
   SW = innerWidth; SH = innerHeight; L.forEach(w => { if (els[w.id]) style(els[w.id], w); }); fill();
 });
+
+/* The face widget looks at the pointer; the canvas widget gets its code once its sandboxed page is ready */
+addEventListener('mousemove', e => {
+  document.querySelectorAll('.w .face').forEach(f => { const r = f.getBoundingClientRect(); if (!r.width) return;
+    const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 400) * 5;
+    f.style.setProperty('--lx', (dx / d * k).toFixed(2) + 'px'); f.style.setProperty('--ly', (dy / d * k * 0.7).toFixed(2) + 'px'); });
+}, true);
+addEventListener('message', e => {
+  if (e.data !== 'cv-ready') return;
+  const f = [...document.querySelectorAll('iframe.cvf')].find(x => x.contentWindow === e.source); if (!f) return;
+  const cs = getComputedStyle(f.closest('.w') || document.body);
+  e.source.postMessage({ code: f.dataset.code || '', color: cs.color, bg: cs.backgroundColor }, '*');
+});
+
+/* Colour themes for Widgdows' own parts (menu bar, dock, menus, Quick Settings): Grey, Burgundy, True Black, Light */
+let thNow = null;
+setInterval(() => { const th = (typeof SET !== 'undefined' && SET.uitheme) || ''; if (th === thNow) return; thNow = th;
+  document.body.classList.remove('th-grey', 'th-burgundy', 'th-black', 'th-light'); if (th) document.body.classList.add('th-' + th); }, 500);

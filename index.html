@@ -15,6 +15,19 @@ body.edit{background:rgba(8,10,14,.45);
 .rz{position:absolute;right:-10px;bottom:-10px;width:18px;height:18px;border-radius:5px;background:#e5383b;cursor:nwse-resize;pointer-events:auto}
 .w{position:absolute;container-type:size;overflow:hidden}
 .w.dockw{overflow:visible}
+.face{width:100%;height:100%;display:block;fill:currentColor}.face .fr{fill:none;stroke:currentColor;stroke-opacity:.35;stroke-width:.6;stroke-dasharray:.6 1.4}.face .fbg{opacity:.12}
+.face .flook{transform:translate(var(--lx,0px),var(--ly,0px));transition:transform .25s ease-out}
+.face .feye{transform-box:fill-box;transform-origin:center;animation:fblink 5.2s infinite}.face .feye+.feye{animation-delay:.03s}
+@keyframes fblink{0%,93%,100%{transform:scaleY(1)}95.5%{transform:scaleY(.12)}}.face .fch{fill:#ff3b30;opacity:.9}.face .fm{opacity:.8}
+.cvf{width:100%;height:100%;border:0;display:block;background:transparent;pointer-events:none}
+body.th-grey{--thb:rgba(42,42,46,.78);--thm:rgba(46,46,50,.94);--tha:#8e8e93;--thf:#f2f2f7}
+body.th-burgundy{--thb:rgba(60,13,22,.8);--thm:rgba(62,16,25,.95);--tha:#e0353f;--thf:#f6ecee}
+body.th-black{--thb:rgba(0,0,0,.9);--thm:rgba(8,8,9,.97);--tha:#ff3b30;--thf:#f5f5f7}
+body.th-light{--thb:rgba(246,246,248,.8);--thm:rgba(250,250,252,.96);--tha:#0a84ff;--thf:#1c1c1e}
+body[class*=th-] .w.dk,body[class*=th-] .w:has(>.mbar),body[class*=th-] .w:has(.mbar){background:var(--thb)!important;--gt:var(--thb)!important;color:var(--thf)!important}
+body[class*=th-] #mbm,body[class*=th-] #qsp{background:var(--thm)!important;color:var(--thf)!important}
+body[class*=th-] #mbm .mi:hover{background:var(--tha)!important}body[class*=th-] #qsp{--wr:var(--tha)}
+body.th-light #qsp .qc,body.th-light #qsp .qt2{background:rgba(0,0,0,.06)}body.th-light #mbm .mi:hover{color:#fff}
 .w.dk.wsz{border-radius:0!important}.w.dk.wsz>*{border-radius:0!important}.w.dk.wsz .it{height:56cqh}
 @keyframes bnc{0%,100%{translate:0 0}40%{translate:0 -45%}}.it.bnc{animation:bnc .55s cubic-bezier(.3,.7,.4,1) 3}
 body.fsmode .w{opacity:0;pointer-events:none;transition:opacity .2s}
@@ -423,7 +436,7 @@ body.app ::-webkit-scrollbar{width:10px}body.app ::-webkit-scrollbar-thumb{backg
 <div id="canvas"><div id="screen"><div id="stage"></div><div id="sels"></div></div></div>
 <div id="wg"></div><div id="tour"></div><div id="welcome"></div><div id="toast"></div>
 <script src="icons.js"></script>
-<script src="widgets2.js"></script><script src="widgets3.js"></script>
+<script src="widgets2.js"></script><script src="widgets3.js"></script><script src="widgets4.js"></script>
 <script src="renderer.js"></script>
 <script src="extras.js"></script>
 <script src="calc.js"></script><script src="macos.js"></script>

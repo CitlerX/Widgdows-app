@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<!-- Runs your own canvas code in a sandbox: no access to Widgdows, your files or the internet -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}canvas{display:block;width:100%;height:100%}</style>
+</head><body><canvas id="c"></canvas>
+<script>
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+let render = null, err = '', theme = { color: '#fff', background: 'transparent' }, n = 0;
+const t0 = performance.now();
+addEventListener('message', e => {
+  const d = e.data || {}; if (typeof d.code !== 'string') return;
+  theme = { color: String(d.color || '#fff'), background: String(d.bg || 'transparent') };
+  try { render = new Function(d.code + '\n;return typeof render === "function" ? render : null;')(); err = render ? '' : 'Write a function render(ctx, frame).'; } catch (x) { render = null; err = String(x && x.message || x); }
+});
+function loop() {
+  const dpr = devicePixelRatio || 1, w = innerWidth, h = innerHeight;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (render && !err) { try { ctx.save(); render(ctx, { width: w, height: h, time: (performance.now() - t0) / 1000, frame: n++, theme }); ctx.restore(); } catch (x) { err = String(x && x.message || x); } }
+  if (err) { ctx.clearRect(0, 0, w, h); ctx.fillStyle = '#ff6961'; ctx.font = '12px Consolas, monospace'; ctx.fillText(err.slice(0, 80), 8, 20); }
+  requestAnimationFrame(loop);
+}
+loop(); parent.postMessage('cv-ready', '*');
+</script></body></html>

@@ -376,6 +376,7 @@ app.whenReady().then(() => {
   for (const k of ['Control+Alt+T', 'Control+Alt+D']) logLine('shortcut ' + k + ' ' + (globalShortcut.register(k, toggleDock) ? 'registered' : 'FAILED (taken by another app)')); // show/hide the dock layer
   globalShortcut.register('Control+Alt+I', () => openSettings('home')); // Widgdows' Settings (macOS style when that is turned on)
   globalShortcut.register('Control+Alt+Space', toggleStart); // fallback if the Windows key can't be caught
+  syncAltSpace();
 });
 
 /* ===== Sound + brightness (Quick Settings and the macOS-style Settings window) ===== */
@@ -578,7 +579,7 @@ function readLocales() { // locales/ in the app + the user's own in %APPDATA%/Wi
 }
 const presetsFile = () => path.join(app.getPath('userData'), 'presets.json');
 ipcMain.handle('locales', () => readLocales());
-ipcMain.on('settings-set', (_, s) => { setTimeout(deskSync, 100); const c = readCfg(); c.settings = { ...(c.settings || {}), ...s }; writeCfg(c); all('settings', { ...DEF_SET, ...c.settings }); syncNotch(); syncWinKey(); });
+ipcMain.on('settings-set', (_, s) => { setTimeout(deskSync, 100); const c = readCfg(); c.settings = { ...(c.settings || {}), ...s }; writeCfg(c); all('settings', { ...DEF_SET, ...c.settings }); syncNotch(); syncWinKey(); syncAltSpace(); });
 ipcMain.handle('presets-get', () => { try { return JSON.parse(fs.readFileSync(presetsFile(), 'utf8')); } catch { return []; } });
 ipcMain.handle('presets-set', (_, p) => { fs.writeFileSync(presetsFile(), JSON.stringify(p, null, 2)); });
 ipcMain.handle('pick-font', async e => {
@@ -769,6 +770,12 @@ ipcMain.on('set-edit', (_, v) => setEdit(v));
 ipcMain.on('quit', () => app.quit());
 /* ===== 0.17: the Widgdows OS look on Windows: Overview, Apps (full-screen app pages), Search, app switcher and hot corner =====
    One transparent full-screen window (overlay.html) shows whichever is open. Each feature can be turned off under Settings → Desktop & Dock. */
+let altSpace = false;
+function syncAltSpace() { // Alt+Space opens Search too (it is the key most launchers use on Windows)
+  const want = macOn('altspace'); if (want === altSpace) return;
+  if (want) altSpace = globalShortcut.register('Alt+Space', () => ovOpen('search')); else { globalShortcut.unregister('Alt+Space'); altSpace = false; }
+  logLine('Alt+Space ' + (want ? (altSpace ? 'registered' : 'FAILED (taken by another app)') : 'off'));
+}
 let ovWin = null, ovMode = '', lastWins = [], swList = [], swIdx = 0, fileIdx = null, fileIdxAt = 0;
 const macOn = k => settingsOf()['mac_' + k] !== false;
 const hwndOf = w => { const b = w.getNativeWindowHandle(); return String(b.length >= 8 ? b.readBigUInt64LE(0) : b.readUInt32LE(0)); };
@@ -829,7 +836,7 @@ async function ovOpen(mode, extra) {
     const w = ovEnsure(); ovMode = mode; clearTimeout(ovHideT); ovHideT = null;
     if (w.webContents.isLoading()) await new Promise(r => w.webContents.once('did-finish-load', r));
     if (ovMode !== mode) return;
-    data.wall = await wallpaperThumb(); data.lang = settingsOf().lang;
+    data.wall = await wallpaperThumb(); data.lang = settingsOf().lang; data.theme = settingsOf().uitheme || '';
     w.setBounds(d.bounds); w.webContents.send('ov-open', data);
     if (mode === 'switch') w.showInactive(); else { w.show(); w.focus(); if (process.platform === 'win32') cmd({ focus: hwndOf(w) }); globalShortcut.register('Escape', ovHide); }
     setTimeout(() => { if (!w.isDestroyed() && ovMode === mode) w.setBounds(d.bounds); }, 60); // a screen with another scale needs a second try
