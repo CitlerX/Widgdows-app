@@ -33,6 +33,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await ov.keyboard.type('7*6'); await wait(300); assert.ok((await ov.locator('.row.sel').textContent()).includes('42'));
   await ov.screenshot({ path: path.join(out, 'app-search.png') });
   await ov.keyboard.press('Escape'); await wait(400);
+  // dock magnification: the icon under the pointer is the biggest
+  const its = top.locator('.w.dk .it:visible'); const n = await its.count(); assert.ok(n >= 3, 'dock icons ' + n);
+  const b = await its.nth(1).boundingBox(); await top.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await top.mouse.move(b.x + b.width / 2 + 1, b.y + b.height / 2); await wait(300);
+  const sc = await its.evaluateAll(es => es.map(e => e.style.transform)); assert.ok(/scale\(1\.5/.test(sc[1]) && sc.some((s, i) => i !== 1 && /scale\(1\.[0-4]/.test(s)), sc.join(' '));
+  await top.screenshot({ path: path.join(out, 'app-dock.png') });
+  await top.mouse.move(5, 300);
   if (process.platform === 'win32') { // real windows: Overview shows Notepad as a live picture, the switcher lists it, the Win-key helper starts
     const np = require('child_process').spawn('notepad.exe', [], { detached: true }); await wait(6000);
     await top.evaluate(() => api.ovOpen('overview')); await wait(2500);
@@ -48,11 +54,6 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const log = fs.readFileSync(path.join(await app.evaluate(({ app }) => app.getPath('userData')), 'debug.log'), 'utf8'); assert.ok(!/winkey exited/.test(log), 'Win-key helper still running');
     try { np.kill(); } catch {}
   }
-  // dock magnification: the icon under the pointer is the biggest
-  const its = top.locator('.w.dk .it'); const n = await its.count(); assert.ok(n >= 3, 'dock icons ' + n);
-  const b = await its.nth(1).boundingBox(); await top.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await top.mouse.move(b.x + b.width / 2 + 1, b.y + b.height / 2); await wait(300);
-  const sc = await its.evaluateAll(es => es.map(e => e.style.transform)); assert.ok(/scale\(1\.5/.test(sc[1]) && sc.some((s, i) => i !== 1 && /scale\(1\.[0-4]/.test(s)), sc.join(' '));
-  await top.screenshot({ path: path.join(out, 'app-dock.png') });
   assert.deepStrictEqual(errors, []);
   await app.close(); console.log('app ok, screenshots in ' + out);
 })().catch(e => { console.error(e); try { console.log(fs.readFileSync(path.join(cfg, 'Widgdows', 'debug.log'), 'utf8').split('\n').slice(-60).join('\n')); } catch {} process.exit(1); });
