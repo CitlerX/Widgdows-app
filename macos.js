@@ -35,15 +35,19 @@ addEventListener('mouseover', e => { // with a menu open, pointing at another ti
 });
 
 /* Dock magnification: icons grow smoothly with the pointer's distance, like the Widgdows OS dock (off: the old hover zoom) */
-let magOn = false;
+let magOn = false, magX = null;
+function magApply(dock, x) {
+  dock.querySelectorAll('.it').forEach(i => {
+    if (i.dataset.act === 'more') return;
+    const r = i.getBoundingClientRect(), d = Math.abs(x - (r.left + r.width / 2)) / (i.offsetWidth * 2.4);
+    const v = `scale(${(1 + 0.5 * Math.max(0, 1 - d * d)).toFixed(3)})`; if (i.style.transform !== v) i.style.transform = v;
+  });
+}
 addEventListener('mousemove', e => {
   if ((typeof edit !== 'undefined' && edit) || typeof SET === 'undefined' || SET.mac_mag === false) return;
   const dock = e.target.closest && e.target.closest('.w.dk');
-  if (!dock) { if (magOn) { magOn = false; document.querySelectorAll('.w.dk .it').forEach(i => { i.style.transform = ''; }); } return; }
-  magOn = true;
-  dock.querySelectorAll('.it').forEach(i => {
-    if (i.dataset.act === 'more') return;
-    const r = i.getBoundingClientRect(), d = Math.abs(e.clientX - (r.left + r.width / 2)) / (i.offsetWidth * 2.4);
-    i.style.transform = `scale(${(1 + 0.5 * Math.max(0, 1 - d * d)).toFixed(3)})`;
-  });
+  if (!dock) { if (magOn) { magOn = false; magX = null; document.querySelectorAll('.w.dk .it').forEach(i => { i.style.transform = ''; }); } return; }
+  magOn = true; magX = e.clientX; magApply(dock, magX);
 }, true);
+// the dock redraws itself now and then (clock, running apps): keep the icons big while the pointer rests on it
+setInterval(() => { if (magOn && magX !== null) document.querySelectorAll('.w.dk').forEach(d => magApply(d, magX)); }, 200);

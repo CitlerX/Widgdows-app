@@ -39,7 +39,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await ov.keyboard.press('Escape'); await wait(400);
   // dock magnification: the icon under the pointer is the biggest
   const its = top.locator('.w.dk .it:visible'); const n = await its.count(); assert.ok(n >= 3, 'dock icons ' + n);
-  const b = await its.nth(1).boundingBox(); await top.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await top.mouse.move(b.x + b.width / 2 + 1, b.y + b.height / 2); await wait(300);
+  const b = await its.nth(1).boundingBox(); await top.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await top.mouse.move(b.x + b.width / 2 + 1, b.y + b.height / 2); await wait(500);
   const sc = await its.evaluateAll(es => es.map(e => e.style.transform)); assert.ok(/scale\(1\.5/.test(sc[1]) && sc.some((s, i) => i !== 1 && /scale\(1\.[0-4]/.test(s)), sc.join(' '));
   await top.screenshot({ path: path.join(out, 'app-dock.png') });
   await top.mouse.move(5, 300);
