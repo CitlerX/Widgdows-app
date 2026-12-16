@@ -27,3 +27,20 @@ Object.assign(EXTRA_TYPES, {
 });
 EXTRA_TYPES.face.s = { bg: '#120608', a: 0.92, r: 999, c: '#ffffff', shape: 'circle' };
 EXTRA_TYPES.canvas.s = { bg: '#0b0b0d', a: 0.9, r: 26, c: '#ffffff', shape: 'rect' };
+
+/* Watch face you can take apart: each part (case, dial, hands, glass) is its own layer; swap parts in the editor,
+   hover to see it come apart in 3D */
+const WCH_C = { red: '#ff453a', orange: '#ff9f0a', mint: '#63e6be', blue: '#0a84ff', white: '#f5f5f7' };
+function watchHtml(o) {
+  const d = new Date(), h = d.getHours() % 12, m = d.getMinutes(), sec = d.getSeconds(), ac = WCH_C[o.accent] || WCH_C.red;
+  const tick = [...Array(60)].map((_, i) => { const a = i * Math.PI / 30, big = i % 5 === 0;
+    if (o.dial === 'none' && !big) return ''; if (o.dial === 'numbers' && big) return `<text x="${50 + Math.sin(a) * 37}" y="${53.5 - Math.cos(a) * 37}">${i / 5 || 12}</text>`;
+    return `<circle cx="${50 + Math.sin(a) * 42}" cy="${50 - Math.cos(a) * 42}" r="${big ? 1.6 : .7}"/>`; }).join('');
+  const hand = (deg, len, wd, col) => `<line x1="50" y1="${o.hands === 'sport' ? 50 : 56}" x2="50" y2="${50 - len}" stroke="${col}" stroke-width="${wd}" stroke-linecap="round" transform="rotate(${deg} 50 50)"/>`;
+  const L = (k, inner) => `<svg class="ly ${k}" viewBox="0 0 100 100">${inner}</svg>`;
+  return `<div class="wch">${L('lc', '<circle cx="50" cy="50" r="49" class="cs"/>')}${L('ld', `<circle cx="50" cy="50" r="46" class="dl"/><g class="tk">${tick}</g>${o.date !== false ? `<rect x="64" y="45" width="15" height="10" rx="2" fill="${ac}"/><text class="dt" x="71.5" y="52.6">${d.getDate()}</text>` : ''}`)}${L('lh',
+    hand(h * 30 + m / 2, 24, o.hands === 'sport' ? 5 : 3.4, 'currentColor') + hand(m * 6, 36, o.hands === 'sport' ? 4 : 2.4, 'currentColor') + (o.secs !== false ? hand(sec * 6, 40, 1, ac) : '') + `<circle cx="50" cy="50" r="2.4" fill="${ac}"/>`)}${L('lg', '<circle cx="50" cy="50" r="46" class="gl"/>')}</div>`;
+}
+EXTRA_TYPES.watch = { w: 220, h: 220, o: { dial: 'dots', hands: 'classic', accent: 'red', secs: true, date: true },
+  f: [['dial', 'sel:dots,numbers,none', 'f.dial'], ['hands', 'sel:classic,sport', 'f.hands'], ['accent', 'sel:red,orange,mint,blue,white', 'f.accent'], ['secs', 'bool', 'f.secs'], ['date', 'bool', 'f.date']], html: watchHtml };
+EXTRA_TYPES.watch.s = { bg: '#0b0b0d', a: 0.92, r: 999, c: '#ffffff', shape: 'circle' };

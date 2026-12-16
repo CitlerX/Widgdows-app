@@ -970,7 +970,7 @@ Promise.resolve(api.glass && api.glass()).then(setWP).catch(() => {});
 let wgCat = 'all', wgQ = '';
 function galleryItems() {
   const P = (k, cat) => ({ label: t('pw.' + k), cat, make: WIDGET_PRESETS[k] }), T_ = (k, cat) => ({ label: t('t.' + k), cat, make: () => mk(k, 0, 0) });
-  return [P('sys', 'featured'), P('clock', 'featured'), P('battcard', 'featured'), P('vinyl', 'featured'), P('player', 'featured'), P('photo', 'featured'), P('bigclock', 'featured'), P('ring', 'featured'), P('apps', 'featured'), T_('face', 'featured'), T_('canvas', 'featured'),
+  return [P('sys', 'featured'), P('clock', 'featured'), P('battcard', 'featured'), P('vinyl', 'featured'), P('player', 'featured'), P('photo', 'featured'), P('bigclock', 'featured'), P('ring', 'featured'), P('apps', 'featured'), T_('face', 'featured'), T_('watch', 'featured'), T_('canvas', 'featured'),
     T_('clock', 'clocks'), T_('analog', 'clocks'), T_('count', 'clocks'), ...['date', 'worldclock', 'weeknum', 'weekbar', 'binary', 'decimal', 'calendar', 'dayprogress', 'yearprogress', 'yeardots', 'moon'].map(k => T_(k, 'clocks')),
     T_('battery', 'system'), T_('cpu', 'system'), T_('ram', 'system'), T_('volume', 'system'), T_('disk', 'system'), T_('uptime', 'system'),
     T_('media', 'media'), T_('vinyl', 'media'), T_('player', 'media'), T_('lyrics', 'media'),

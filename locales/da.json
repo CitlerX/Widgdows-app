@@ -729,5 +729,18 @@
  "t.canvas": "Kod din egen (canvas)",
  "f.cheeks": "Røde kinder",
  "f.code": "JavaScript",
- "c.jshelp": "Skriv function render(ctx, frame). frame har width, height, time, frame og theme.color. Koden kører i en sandkasse uden adgang til dine filer eller internettet. Bed en AI om at skrive en til dig."
+ "c.jshelp": "Skriv function render(ctx, frame). frame har width, height, time, frame og theme.color. Koden kører i en sandkasse uden adgang til dine filer eller internettet. Bed en AI om at skrive en til dig.",
+ "t.watch": "Urskive",
+ "f.dial": "Skive",
+ "f.hands": "Visere",
+ "f.accent": "Farve",
+ "f.secs": "Sekundviser",
+ "opt.dots": "Prikker",
+ "opt.numbers": "Tal",
+ "opt.sport": "Sport",
+ "opt.red": "Rød",
+ "opt.orange": "Orange",
+ "opt.mint": "Mint",
+ "opt.blue": "Blå",
+ "opt.white": "Hvid"
 }

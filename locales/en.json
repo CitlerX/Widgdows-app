@@ -735,5 +735,18 @@
  "t.canvas": "Code your own (canvas)",
  "f.cheeks": "Red cheeks",
  "f.code": "JavaScript",
- "c.jshelp": "Write function render(ctx, frame). frame has width, height, time, frame and theme.color. The code runs in a sandbox without access to your files or the internet. Ask an AI to write one for you."
+ "c.jshelp": "Write function render(ctx, frame). frame has width, height, time, frame and theme.color. The code runs in a sandbox without access to your files or the internet. Ask an AI to write one for you.",
+ "t.watch": "Watch face",
+ "f.dial": "Dial",
+ "f.hands": "Hands",
+ "f.accent": "Colour",
+ "f.secs": "Seconds hand",
+ "opt.dots": "Dots",
+ "opt.numbers": "Numbers",
+ "opt.sport": "Sport",
+ "opt.red": "Red",
+ "opt.orange": "Orange",
+ "opt.mint": "Mint",
+ "opt.blue": "Blue",
+ "opt.white": "White"
 }
