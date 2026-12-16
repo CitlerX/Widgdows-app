@@ -806,9 +806,12 @@ async function ovWindows(d) {
   return list.map(x => { const s = pic.get(x.hwnd), t = s && s.thumbnail && !s.thumbnail.isEmpty() ? s.thumbnail : null, sz = t ? t.getSize() : null;
     return { ...x, thumb: t && sz.width > 8 ? 'data:image/jpeg;base64,' + t.toJPEG(80).toString('base64') : '', ar: sz && sz.height ? sz.width / sz.height : 16 / 10, appIcon: s && s.appIcon && !s.appIcon.isEmpty() ? s.appIcon.toDataURL() : '' }; });
 }
-function swApps() { // one entry per app (its last used window), for the app switcher
+async function swApps() { // one entry per app (its last used window), for the app switcher
   const seen = new Set(), out = [];
-  for (const w of winList()) { const k = (w.path || w.name).toLowerCase(); if (w.name === 'explorer' || !seen.has(k)) { seen.add(k); out.push(w); } }
+  let list = winList();
+  if (!list.length) { const own = new Set(BrowserWindow.getAllWindows().map(hwndOf)); // the window list helper hasn't answered yet
+    list = (await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 0, height: 0 } }).catch(() => [])).map(s => ({ hwnd: String(s.id).split(':')[1], name: '', title: s.name, path: '' })).filter(x => !own.has(x.hwnd) && x.title); }
+  for (const w of list) { const k = (w.path || w.name).toLowerCase(); if (w.name === 'explorer' || !seen.has(k)) { seen.add(k); out.push(w); } }
   return out;
 }
 async function ovOpen(mode, extra) {
@@ -831,9 +834,11 @@ async function ovOpen(mode, extra) {
 }
 let wpThumb = { at: 0, u: '' };
 async function wallpaperThumb() { if (Date.now() - wpThumb.at > 60e3) { try { wpThumb = { at: Date.now(), u: thumb(fs.readFileSync(await wallpaperPath()), 640) || '' }; } catch { wpThumb = { at: Date.now(), u: '' }; } } return wpThumb.u; }
-function swStep(dir) { // Win+Tab: open on the app used before this one, then move on
+let swOpening = false;
+async function swStep(dir) { // Win+Tab: open on the app used before this one, then move on
+  if (swOpening) return;
   if (ovMode !== 'switch' || !ovWin || ovWin.isDestroyed() || !ovWin.isVisible()) {
-    swList = swApps(); if (!swList.length) return; swIdx = swList.length > 1 ? (dir > 0 ? 1 : swList.length - 1) : 0; return ovOpen('switch');
+    swOpening = true; try { swList = await swApps(); } finally { swOpening = false; } if (!swList.length) return; swIdx = swList.length > 1 ? (dir > 0 ? 1 : swList.length - 1) : 0; return ovOpen('switch');
   }
   swIdx = (swIdx + dir + swList.length) % swList.length; ovWin.webContents.send('ov-sel', swIdx);
 }

@@ -55,4 +55,4 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await top.screenshot({ path: path.join(out, 'app-dock.png') });
   assert.deepStrictEqual(errors, []);
   await app.close(); console.log('app ok, screenshots in ' + out);
-})().catch(e => { console.error(e); process.exit(1); });
+})().catch(e => { console.error(e); try { console.log(fs.readFileSync(path.join(cfg, 'Widgdows', 'debug.log'), 'utf8').split('\n').slice(-60).join('\n')); } catch {} process.exit(1); });
