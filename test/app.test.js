@@ -1,0 +1,58 @@
+// xvfb-run node test/app.test.js [shots-dir]: starts the real app with the macOS layout and clicks through the menu bar, dock and overlays
+const { _electron } = require('playwright'), assert = require('assert'), path = require('path'), fs = require('fs'), os = require('os');
+const out = process.argv[2] || path.join(__dirname, 'shots'); fs.mkdirSync(out, { recursive: true });
+const cfg = fs.mkdtempSync(path.join(os.tmpdir(), 'wd-'));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  const app = await _electron.launch({ executablePath: require(path.join(__dirname, '..', 'node_modules', 'electron')), args: ['--no-sandbox', path.join(__dirname, '..')], env: { ...process.env, XDG_CONFIG_HOME: cfg, APPDATA: cfg } });
+  const errors = []; app.on('window', p => p.on('pageerror', e => errors.push(p.url().split('/').pop() + ': ' + e.message)));
+  await wait(4000); app.windows().forEach(p => p.on('pageerror', e => errors.push(p.url().split('/').pop() + ': ' + e.message)));
+  const page = q => app.windows().find(p => p.url().includes(q));
+  const ed = page('mode=app'); if (await ed.locator('#welcome [data-w="skip"]').count()) await ed.locator('#welcome [data-w="skip"]').click();
+  await ed.evaluate('L = STARTERS.macsimple(); replaceTaskbar(); render(); save();'); await wait(2500); // the "macOS simple" layout from Presets
+  const top = page('layer=top'); assert.ok(top, 'top layer');
+  await top.waitForSelector('.mbar', { timeout: 10000 }); await top.screenshot({ path: path.join(out, 'app-top.png') });
+  const titles = await top.locator('.mbar .mh').allTextContents(); assert.deepStrictEqual(titles.slice(2), ['Window', 'Apps', 'Files']);
+  // system menu: opens, asks again before shutting down, closes
+  await top.locator('.mbar [data-act="mbm:system"]').click(); await top.waitForSelector('#mbm');
+  const items = await top.locator('#mbm .mi').allTextContents(); assert.ok(items.includes('Lock Screen') && items.includes('Shut Down…'), items.join('|'));
+  await top.screenshot({ path: path.join(out, 'app-menu.png') });
+  await top.locator('#mbm .mi', { hasText: 'Shut Down…' }).click(); assert.ok(await top.locator('#mbm .mi', { hasText: 'Click again to confirm' }).count() === 1);
+  await top.locator('.mbar [data-act="mbm:system"]').click(); assert.strictEqual(await top.locator('#mbm').count(), 0);
+  // Window menu → Overview opens the overlay window
+  await top.locator('.mbar [data-act="mbm:window"]').click(); await top.locator('#mbm .mi', { hasText: 'Overview' }).click(); await wait(1500);
+  const ov = page('overlay.html'); assert.ok(ov, 'overlay window');
+  assert.strictEqual(await ov.evaluate(() => document.body.dataset.m), 'overview');
+  assert.ok(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some(w => w.getTitle() === 'Widgdows Overlay' && w.isVisible())));
+  await ov.screenshot({ path: path.join(out, 'app-overview.png') });
+  await ov.keyboard.press('Escape'); await wait(500);
+  assert.ok(!(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some(w => w.getTitle() === 'Widgdows Overlay' && w.isVisible()))), 'Esc closes Overview');
+  // Apps in the menu bar → full-screen apps; Search icon → Search
+  await top.locator('.mbar [data-act="ov:apps"]').click(); await wait(1200); assert.strictEqual(await ov.evaluate(() => document.body.dataset.m), 'apps');
+  await top.locator('.mbar [data-act="ov:search"]').click(); await wait(1200); assert.strictEqual(await ov.evaluate(() => document.body.dataset.m), 'search');
+  await ov.keyboard.type('7*6'); await wait(300); assert.ok((await ov.locator('.row.sel').textContent()).includes('42'));
+  await ov.screenshot({ path: path.join(out, 'app-search.png') });
+  await ov.keyboard.press('Escape'); await wait(400);
+  if (process.platform === 'win32') { // real windows: Overview shows Notepad as a live picture, the switcher lists it, the Win-key helper starts
+    const np = require('child_process').spawn('notepad.exe', [], { detached: true }); await wait(6000);
+    await top.evaluate(() => api.ovOpen('overview')); await wait(2500);
+    const wl = await ov.locator('.win').allTextContents(); console.log('overview windows: ' + JSON.stringify(wl));
+    assert.ok(wl.some(x => /notepad|editor/i.test(x)), 'Notepad in Overview');
+    await ov.screenshot({ path: path.join(out, 'win-overview.png') });
+    assert.ok(await ov.locator('.win img.t').count() >= 1, 'a live picture');
+    await ov.keyboard.press('Escape'); await wait(500);
+    await top.evaluate(() => api.ovOpen('switch')); await wait(1500);
+    assert.strictEqual(await ov.evaluate(() => document.body.dataset.m), 'switch'); assert.ok(await ov.locator('.sa').count() >= 1);
+    await ov.screenshot({ path: path.join(out, 'win-switch.png') });
+    await ov.locator('.sa').first().click(); await wait(500);
+    const log = fs.readFileSync(path.join(cfg, 'Widgdows', 'debug.log'), 'utf8'); assert.ok(!/winkey exited/.test(log), 'Win-key helper still running');
+    try { np.kill(); } catch {}
+  }
+  // dock magnification: the icon under the pointer is the biggest
+  const its = top.locator('.w.dk .it'); const n = await its.count(); assert.ok(n >= 3, 'dock icons ' + n);
+  const b = await its.nth(1).boundingBox(); await top.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await top.mouse.move(b.x + b.width / 2 + 1, b.y + b.height / 2); await wait(300);
+  const sc = await its.evaluateAll(es => es.map(e => e.style.transform)); assert.ok(/scale\(1\.5/.test(sc[1]) && sc.some((s, i) => i !== 1 && /scale\(1\.[0-4]/.test(s)), sc.join(' '));
+  await top.screenshot({ path: path.join(out, 'app-dock.png') });
+  assert.deepStrictEqual(errors, []);
+  await app.close(); console.log('app ok, screenshots in ' + out);
+})().catch(e => { console.error(e); process.exit(1); });

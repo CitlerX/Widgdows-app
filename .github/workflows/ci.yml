@@ -1,0 +1,41 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --no-audit --no-fund
+      - run: npm install --no-save --no-audit --no-fund playwright@1
+      - run: node test/calc.test.js
+      - name: Check the JavaScript parses
+        shell: bash
+        run: for f in *.js test/*.js; do node --check "$f" || exit 1; done
+      - name: Overlays (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s "-screen 0 1440x900x24" node test/overlay.test.js shots
+      - name: The whole app (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s "-screen 0 1440x900x24" node test/app.test.js shots
+      - name: The whole app (Windows)
+        if: runner.os == 'Windows'
+        run: node test/app.test.js shots
+      - name: Build the Windows app
+        if: runner.os == 'Windows'
+        run: npx electron-builder --win dir --publish never
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.os }}
+          path: shots/
