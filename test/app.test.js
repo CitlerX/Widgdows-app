@@ -19,6 +19,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await top.screenshot({ path: path.join(out, 'app-menu.png') });
   await top.locator('#mbm .mi', { hasText: 'Shut Down…' }).click(); assert.ok(await top.locator('#mbm .mi', { hasText: 'Click again to confirm' }).count() === 1);
   await top.locator('.mbar [data-act="mbm:system"]').click(); assert.strictEqual(await top.locator('#mbm').count(), 0);
+  // Quick Settings: one button for Wi-Fi, Bluetooth, Dark Mode, Night light, Focus, sound and brightness
+  await top.locator('.mbar [data-act="qs"]').click(); await top.waitForSelector('#qsp'); assert.strictEqual(await top.locator('#qsp .qt2').count(), 5);
+  assert.ok((await top.locator('#qsp .qt2').allTextContents()).includes('Dark Mode')); await top.screenshot({ path: path.join(out, 'app-controls.png') });
+  await top.locator('.mbar [data-act="qs"]').click(); assert.strictEqual(await top.locator('#qsp').count(), 0);
   // Window menu → Overview opens the overlay window
   await top.locator('.mbar [data-act="mbm:window"]').click(); await top.locator('#mbm .mi', { hasText: 'Overview' }).click(); await wait(1500);
   const ov = page('overlay.html'); assert.ok(ov, 'overlay window');

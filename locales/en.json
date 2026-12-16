@@ -728,5 +728,6 @@
  "mb.allapps": "Show All Apps",
  "mb.widgets": "Edit Widgets",
  "mb.search": "Search…",
- "mb.desktop": "Desktop"
+ "mb.desktop": "Desktop",
+ "qs.dark": "Dark Mode"
 }

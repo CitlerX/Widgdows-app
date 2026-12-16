@@ -927,6 +927,8 @@ function qsToggle(anchor) {
     else if (a === 'devs-out' || a === 'devs-in') { QS.list = QS.list === a ? '' : a; }
     else if (a.startsWith('tg:')) { const k = a.slice(3), cur = (QS.sys || {})[k]; if (!cur) { api.msOpen(k === 'wifi' ? 'wifi' : k === 'night' ? 'night' : 'bt'); qsClose(); return; } QS.sys = { ...QS.sys, [k]: cur === 'On' ? 'Off' : 'On' }; api.sysSet(k, QS.sys[k]).then(d => { if (d) { QS.sys = d; qsDraw(); } }); }
     else if (a.startsWith('ms:')) { api.msOpen(a.slice(3)); qsClose(); return; }
+    else if (a === 'dark') { api.macTheme(matchMedia('(prefers-color-scheme: dark)').matches ? 'light' : 'dark'); setTimeout(qsDraw, 700); }
+    else if (a.startsWith('media:')) { api.mediaKey(a.slice(6)); if (a === 'media:playpause' && S.media) S.media.playing = !S.media.playing; }
     else if (a.startsWith('set:')) { api.settingsOpen(a.slice(4)); qsClose(); return; }
     qsDraw(); });
   qsDraw();
@@ -938,7 +940,8 @@ function qsDraw() {
     <div class="qs">${k === 'br' ? `<span class="qi">${qsIco('br')}</span>` : `<span class="qi qb${on ? '' : ' off'}" data-qa="mute-${k}">${qsIco(k, on)}</span>`}<input type="range" min="0" max="100" value="${Math.max(0, val)}" data-qr="${k}"${val < 0 ? ' disabled' : ''}></div>
     ${devKey ? `<div class="qdev" data-qa="devs-${k}"><span>${esc(sub || t('qs.nodev'))}</span>${GI(QS.list === 'devs-' + k ? 'up' : 'down')}</div>${QS.list === 'devs-' + k ? list(devKey) : ''}` : sub ? `<p class="qn">${sub}</p>` : ''}</div>`;
   const sy = QS.sys || {}, tile = (k, ic, lab, on) => `<div class="qt2${on === false ? ' off' : ''}" data-qa="${k}">${GI(ic, '100%')}<span>${lab}</span></div>`;
-  p.innerHTML = `<div class="qtl">${tile('tg:wifi', 'wifi', t('qs.wifi'), sy.wifi ? sy.wifi === 'On' : undefined)}${tile('tg:bluetooth', 'bt', 'Bluetooth', sy.bluetooth ? sy.bluetooth === 'On' : undefined)}${tile('tg:night', 'moon', t('qs.night'), sy.night ? sy.night === 'On' : undefined)}${tile('ms:focus', 'bell', t('qs.focus'))}</div>
+  p.innerHTML = `<div class="qtl">${tile('tg:wifi', 'wifi', t('qs.wifi'), sy.wifi ? sy.wifi === 'On' : undefined)}${tile('tg:bluetooth', 'bt', 'Bluetooth', sy.bluetooth ? sy.bluetooth === 'On' : undefined)}${tile('dark', 'moon', t('qs.dark'), matchMedia('(prefers-color-scheme: dark)').matches)}${tile('tg:night', 'sun', t('qs.night'), sy.night ? sy.night === 'On' : undefined)}${tile('ms:focus', 'bell', t('qs.focus'))}</div>
+    ${(S.media || {}).title ? `<div class="qc qm">${S.art ? `<img src="${S.art}" alt="">` : ''}<div class="qmt"><b>${esc(S.media.title)}</b><small>${esc(S.media.artist || '')}</small></div><span data-qa="media:prev">${GI('prev')}</span><span data-qa="media:playpause">${GI(S.media.playing ? 'pause' : 'play')}</span><span data-qa="media:next">${GI('next')}</span></div>` : ''}
     ${slider('out', v.v, !v.m, t('qs.out'), (cur('out') || {}).name, 'out')}
     ${slider('in', v.iv == null ? -1 : v.iv, !v.im, t('qs.in'), (cur('in') || {}).name, 'in')}
     ${slider('br', br && br.n ? br.v : -1, true, t('qs.bright'), br && !br.n ? t('qs.nobright') : '', '')}
