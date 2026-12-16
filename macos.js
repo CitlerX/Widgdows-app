@@ -59,3 +59,10 @@ addEventListener('click', e => {
   if (!it || !(it.dataset.launch || it.dataset.uwp)) return;
   it.classList.remove('bnc'); void it.offsetWidth; it.classList.add('bnc'); setTimeout(() => it.classList.remove('bnc'), 1700);
 }, true);
+
+/* The desktop layers can start smaller than the screen (Windows fits new windows into the work area) and get their
+   full size a moment later: follow it, or the dock and anything placed from the bottom edge sits too high */
+addEventListener('resize', () => {
+  if (APP || (SW === innerWidth && SH === innerHeight)) return;
+  SW = innerWidth; SH = innerHeight; L.forEach(w => { if (els[w.id]) style(els[w.id], w); }); fill();
+});
