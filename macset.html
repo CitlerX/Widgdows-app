@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; style-src 'self' 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; font-src 'self' file: data:; style-src 'self' 'unsafe-inline'">
 <title>Settings</title>
 <style>
 :root{--bg:#1e1e1e;--side:#2a2a2c;--card:#2c2c2e;--line:rgba(255,255,255,.08);--tx:#f2f2f7;--mut:#98989f;--ac:#e5383b}
@@ -51,6 +51,16 @@ input[type=range]:disabled{opacity:.4}
 .stb{height:8px;border-radius:4px;background:rgba(127,127,127,.25);margin-top:8px;overflow:hidden}.stb i{display:block;height:100%;background:var(--ac);border-radius:4px}
 .b:disabled{opacity:.5}.note{color:var(--mut);font-size:11px;margin:-10px 6px 16px;line-height:1.4}
 ::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:rgba(127,127,127,.35);border-radius:5px;border:3px solid transparent;background-clip:padding-box}
+/* 0.20 look */
+@font-face{font-family:Dot;src:url(assets/fonts/doto-700.woff2) format("woff2");font-weight:700}
+:root{--bg:#0e0d0e;--side:#141213;--card:#1a1718;--ac:#d61f35;--line:rgba(255,255,255,.07)}
+body:not(.light) #main{background:radial-gradient(80% 60% at 100% 0,rgba(200,16,46,.16),transparent 60%),radial-gradient(circle,rgba(255,255,255,.05) 1px,transparent 1.4px) 0 0/14px 14px,var(--bg)}
+#top h1{font:700 17px Dot,ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase}
+#pane{counter-reset:sec}
+.ttl{counter-increment:sec;font:700 13px Dot,ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.ttl::before{content:counter(sec,decimal-leading-zero) "  ";color:var(--ac)}
+.card{border-radius:14px;box-shadow:0 0 0 1px var(--line),0 10px 30px rgba(0,0,0,.25)}
+.it{border-radius:999px;padding:6px 10px}.it.on,.acct.on{background:linear-gradient(180deg,#e0353f,#a3111f);box-shadow:0 0 16px rgba(224,53,63,.35)}
 </style></head>
 <body>
 <div id="side"><div id="drag"><i class="tl r" data-wc="close"></i><i class="tl y" data-wc="min"></i><i class="tl g" data-wc="max"></i></div>

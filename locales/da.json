@@ -742,5 +742,14 @@
  "opt.orange": "Orange",
  "opt.mint": "Mint",
  "opt.blue": "Blå",
- "opt.white": "Hvid"
+ "opt.white": "Hvid",
+ "f.mblook": "Udseende",
+ "f.mbmat": "Materiale",
+ "opt.floating": "Svævende",
+ "opt.islands": "Øer",
+ "opt.pills": "Piller",
+ "opt.glass": "Glas",
+ "opt.frosted": "Frostet",
+ "opt.solid": "Fast",
+ "wel.nocturne": "Nocturne (prik-ur, urskive, ansigt, afspiller)"
 }

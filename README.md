@@ -251,3 +251,9 @@ MIT. See [LICENSE](LICENSE).
 - Dot-matrix numbers on the island and big clocks (Doto font, SIL OFL; switch off in Settings > Desktop & Dock). Burgundy is the default colour theme for new installs.
 - The island's player shows a live waveform of what Windows is playing (sound-only loopback capture; no screen video is kept). Its bars follow the music.
 - Watch face widget you can take apart: pick the dial, hands, colour, seconds and date; hover it to see the parts come apart in 3D.
+
+## The new look (0.20)
+- The app's own windows (editor, Settings, Start) use the new style: near-black glass with burgundy light, dot-matrix headings and numbered sections.
+- The menu bar has four looks (Classic, Floating, Islands, Pills) and three materials (Glass, Frosted, Solid).
+- New starter layout **Nocturne** (Presets): dot-matrix clock, take-apart watch, face, player and a pill menu bar.
+- 0.19.1 fixed a black screen on start; CI now checks the real Windows screen stays visible.

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; style-src 'self' 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; font-src 'self' file: data:; style-src 'self' 'unsafe-inline'">
 <title>Start</title>
 <style>
 :root{--bg:#1c2029;--c:#f2f3f5;--ac:#7fb2ff;--wp:none}
@@ -45,6 +45,10 @@ html,body{height:100%;overflow:hidden;background:transparent;font-family:"Segoe 
 #menu.frost{box-shadow:0 20px 70px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.4),inset 0 1px 0 rgba(255,255,255,.6)}
 #menu.neon{box-shadow:0 0 10px var(--ac),0 0 34px color-mix(in srgb,var(--ac) 60%,transparent),inset 0 0 0 2px var(--ac)}
 #menu.gloss::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:5;border-radius:inherit;background:linear-gradient(170deg,rgba(255,255,255,.25),rgba(255,255,255,.05) 35%,transparent 36%)}
+/* 0.20 look */
+@font-face{font-family:Dot;src:url(assets/fonts/doto-700.woff2) format("woff2");font-weight:700}
+h1,h2,h3,.ttl,.hd{font-family:Dot,ui-monospace,monospace!important;letter-spacing:.08em;text-transform:uppercase}
+button{border-radius:999px}
 </style></head><body>
 <div id="menu"><input id="q" autocomplete="off" spellcheck="false"><div class="hdr" id="hdr"></div><div class="body" id="body"></div>
 <div class="bot">

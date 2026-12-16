@@ -25,6 +25,12 @@ body.edit{background:rgba(8,10,14,.45);
 .wch .cs{fill:#1c1c1e;stroke:rgba(255,255,255,.18);stroke-width:1}.wch .dl{fill:#0b0b0d}.wch .tk{fill:currentColor}.wch .tk text{font:700 8px Dot,system-ui;text-anchor:middle;fill:currentColor}.wch .dt{font:700 6.5px system-ui;text-anchor:middle;fill:#000}.wch .gl{fill:url(#none);fill:rgba(255,255,255,.04);stroke:rgba(255,255,255,.25);stroke-width:.6}
 .w:hover .wch .lc{transform:rotateX(55deg) rotateZ(-20deg) translateZ(-60px)}.w:hover .wch .ld{transform:rotateX(55deg) rotateZ(-20deg) translateZ(-15px)}.w:hover .wch .lh{transform:rotateX(55deg) rotateZ(-20deg) translateZ(30px)}.w:hover .wch .lg{transform:rotateX(55deg) rotateZ(-20deg) translateZ(70px)}
 body.edit .w:hover .wch .ly{transform:none}
+/* menu bar looks (Classic, Floating, Islands, Pills) and materials (Glass, Frosted, Solid) */
+.mbar.mt-glass{--mbg:rgba(28,26,28,.42);--mblur:18px}.mbar.mt-frosted{--mbg:rgba(44,40,44,.72);--mblur:40px}.mbar.mt-solid{--mbg:#141213;--mblur:0px}
+html body .w:has(>.mbar:not(.lk-classic)),html body .w:has(.mbar:not(.lk-classic)){background:transparent!important;box-shadow:none!important;backdrop-filter:none!important}
+.mbar.lk-floating{margin:3px 8px;width:calc(100% - 16px);height:calc(100% - 6px);border-radius:999px;background:var(--mbg);backdrop-filter:blur(var(--mblur));box-shadow:0 0 0 1px rgba(255,255,255,.08),0 8px 24px rgba(0,0,0,.3)}
+.mbar.lk-islands{background:none}.mbar.lk-islands .ml2,.mbar.lk-islands .mr2{height:calc(100% - 6px);padding:0 14px;border-radius:999px;background:var(--mbg);backdrop-filter:blur(var(--mblur));box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+.mbar.lk-pills{background:none}.mbar.lk-pills .mh,.mbar.lk-pills .mr2>span{height:calc(100% - 6px);padding:0 12px;border-radius:999px;background:var(--mbg);backdrop-filter:blur(var(--mblur));box-shadow:0 0 0 1px rgba(255,255,255,.08);display:flex;align-items:center}.mbar.lk-pills .ml2,.mbar.lk-pills .mr2{gap:6px}
 @font-face{font-family:Dot;src:url(assets/fonts/doto-700.woff2) format("woff2");font-weight:700}
 body.dotnum .lk b,body.dotnum .isl.pulse .zc,body.dotnum .ledc,body.dotnum .ov-h{font-family:Dot,ui-monospace,monospace!important;font-weight:700;letter-spacing:.04em}
 body.th-grey{--thb:rgba(42,42,46,.78);--thm:rgba(46,46,50,.94);--tha:#8e8e93;--thf:#f2f2f7}
@@ -435,6 +441,18 @@ body.app ::-webkit-scrollbar{width:10px}body.app ::-webkit-scrollbar-thumb{backg
 #mbm .mi{padding:4px 12px;border-radius:5px;cursor:default;white-space:nowrap}#mbm .mi:hover{background:var(--ac,#0a84ff);color:#fff}#mbm .mi.off{opacity:.4}#mbm .mi.off:hover{background:none}
 #mbm hr{border:0;height:1px;margin:4px 10px;background:rgba(255,255,255,.12)}
 .mbar .mbq{gap:10px!important;padding:2px 8px;border-radius:6px;cursor:pointer}.mbar .mbq:hover{background:rgba(255,255,255,.18)}
+/* 0.20 look: near-black glass, burgundy light, dot-matrix headings with numbered labels */
+body.app,body.app.edit{background:radial-gradient(90% 70% at 100% 0,rgba(200,16,46,.22),transparent 60%),radial-gradient(circle,rgba(255,255,255,.07) 1px,transparent 1.4px) 0 0/14px 14px,rgba(12,11,12,.94)}
+body.app #bar{background:rgba(255,255,255,.02);backdrop-filter:blur(20px)}
+body.app #bar .ttl{font:700 20px Dot,ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#fff}
+body.app #bar button,body.app .tb button,#tour .tb button{border-radius:999px}
+body.app #insp{background:rgba(255,255,255,.025);backdrop-filter:blur(24px)}
+body.app .tabs{counter-reset:tb;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+body.app .tabs button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 2px 6px}
+body.app .tabs button::before{counter-increment:tb;content:counter(tb,decimal-leading-zero);font:700 10px Dot,ui-monospace,monospace;letter-spacing:.08em;opacity:.55}
+body.app .tabs button.on{background:linear-gradient(180deg,#e0353f,#a3111f);box-shadow:0 0 18px rgba(224,53,63,.45),inset 0 1px 0 rgba(255,255,255,.25)}
+#tour h2,body.app #insp b:first-child{font-family:Dot,ui-monospace,monospace;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+#tour .tc{background:rgba(18,16,17,.92);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 100px rgba(0,0,0,.6),0 0 60px rgba(200,16,46,.18)}
 </style></head><body>
 <div id="bar"><img src="assets/icon.png" width="26" height="26" alt="Widgdows"><b class="ttl">Widgdows</b><select id="scr" style="display:none"></select><select id="addType"></select>
 <button id="add" data-i18n="app.add"></button><button id="done" data-i18n="app.done"></button>
