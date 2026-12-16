@@ -37,6 +37,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await ov.keyboard.type('7*6'); await wait(300); assert.ok((await ov.locator('.row.sel').textContent()).includes('42'));
   await ov.screenshot({ path: path.join(out, 'app-search.png') });
   await ov.keyboard.press('Escape'); await wait(400);
+  // the dock is exactly the size of the Windows taskbar: full width, 48 px, on the bottom edge
+  const db = await top.locator('.w.dk').boundingBox(); const vw = await top.evaluate(() => [innerWidth, innerHeight]);
+  assert.ok(db.height === 48 && Math.abs(db.width - vw[0]) <= 1 && Math.abs(db.y + 48 - vw[1]) <= 1, JSON.stringify(db));
   // dock magnification: the icon under the pointer is the biggest
   const its = top.locator('.w.dk .it:visible'); const n = await its.count(); assert.ok(n >= 3, 'dock icons ' + n);
   const b = await its.nth(1).boundingBox(); await top.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await top.mouse.move(b.x + b.width / 2 + 1, b.y + b.height / 2); await wait(500);

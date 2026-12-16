@@ -567,7 +567,7 @@ ipcMain.on('hit', (e, v) => { if (!editing) { const w = BrowserWindow.fromWebCon
 ipcMain.on('taskbar', (e, raw, payload) => { // the taskbar is shared by all screens
   const c = readCfg(); c.taskbar = raw; writeCfg(c);
   tbSend(payload);
-  [...wins.values(), appWin].forEach(w => { if (w && w.webContents !== e.sender && !w.isDestroyed()) w.webContents.send('taskbar-cfg', raw); });
+  [...wins.values(), ...topWins.values(), appWin].forEach(w => { if (w && w.webContents !== e.sender && !w.isDestroyed()) w.webContents.send('taskbar-cfg', raw); });
 });
 function readLocales() { // locales/ in the app + the user's own in %APPDATA%/Widgdows/locales
   const out = {};
@@ -784,9 +784,12 @@ function ovEnsure() {
   ovWin.webContents.on('console-message', (_, lv, m) => { if (lv >= 2) logLine('overlay.html: ' + m); });
   return ovWin;
 }
-function ovHide() {
+let ovHideT = null;
+function ovHide() { // the page plays its closing animation (windows fly back to their places), then the window hides
+  if (!ovMode && ovHideT) return;
   ovMode = ''; try { globalShortcut.unregister('Escape'); } catch {}
-  if (ovWin && !ovWin.isDestroyed() && ovWin.isVisible()) { ovWin.webContents.send('ov-close'); ovWin.hide(); }
+  if (ovWin && !ovWin.isDestroyed() && ovWin.isVisible()) { ovWin.webContents.send('ov-close'); clearTimeout(ovHideT);
+    ovHideT = setTimeout(() => { ovHideT = null; if (ovWin && !ovWin.isDestroyed() && !ovMode) ovWin.hide(); }, 260); }
 }
 // the open windows, the one used last first: [{ hwnd, name, title, path, min }]
 function winList() {
@@ -800,11 +803,12 @@ async function ovWindows(d) {
   let srcs = [];
   try { srcs = await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: Math.round(d.size.width / 3), height: Math.round(d.size.height / 3) }, fetchWindowIcons: true }); } catch (e) { logLine('overview: capture failed ' + e); }
   const pic = new Map(srcs.map(s => [String(s.id).split(':')[1], s]));
+  const at = new Map([].concat((lastWins.find(x => x.name === '__z__') || {}).z || []).map(r => [String(r.h), { x: r.l - d.bounds.x, y: r.t - d.bounds.y, w: r.r - r.l, h: r.b - r.t }])); // where each window really is, so Overview can fly it from there
   const own = new Set(BrowserWindow.getAllWindows().map(hwndOf));
   let list = winList();
   if (!list.length) list = srcs.map(s => ({ hwnd: String(s.id).split(':')[1], name: s.name, title: s.name, path: '', min: false })).filter(x => !own.has(x.hwnd) && x.title); // not on Windows, or windows.ps1 not ready yet
   return list.map(x => { const s = pic.get(x.hwnd), t = s && s.thumbnail && !s.thumbnail.isEmpty() ? s.thumbnail : null, sz = t ? t.getSize() : null;
-    return { ...x, thumb: t && sz.width > 8 ? 'data:image/jpeg;base64,' + t.toJPEG(80).toString('base64') : '', ar: sz && sz.height ? sz.width / sz.height : 16 / 10, appIcon: s && s.appIcon && !s.appIcon.isEmpty() ? s.appIcon.toDataURL() : '' }; });
+    return { ...x, rect: at.get(x.hwnd) || null, thumb: t && sz.width > 8 ? 'data:image/jpeg;base64,' + t.toJPEG(80).toString('base64') : '', ar: sz && sz.height ? sz.width / sz.height : 16 / 10, appIcon: s && s.appIcon && !s.appIcon.isEmpty() ? s.appIcon.toDataURL() : '' }; });
 }
 async function swApps() { // one entry per app (its last used window), for the app switcher
   const seen = new Set(), out = [];
@@ -822,7 +826,7 @@ async function ovOpen(mode, extra) {
     if (mode === 'overview') data.wins = await ovWindows(d);
     if (mode === 'apps' || mode === 'search') data.apps = await scanApps();
     if (mode === 'switch') { data.wins = swList; data.sel = swIdx; }
-    const w = ovEnsure(); ovMode = mode;
+    const w = ovEnsure(); ovMode = mode; clearTimeout(ovHideT); ovHideT = null;
     if (w.webContents.isLoading()) await new Promise(r => w.webContents.once('did-finish-load', r));
     if (ovMode !== mode) return;
     data.wall = await wallpaperThumb(); data.lang = settingsOf().lang;

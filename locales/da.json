@@ -723,5 +723,6 @@
  "mb.widgets": "Rediger widgets",
  "mb.search": "Søg…",
  "mb.desktop": "Skrivebord",
- "qs.dark": "Mørk tilstand"
+ "qs.dark": "Mørk tilstand",
+ "tb.winsize": "Samme størrelse som Windows-proceslinjen (fuld bredde, 48 px)"
 }
