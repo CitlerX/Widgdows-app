@@ -31,6 +31,9 @@ jobs:
       - name: The whole app (Windows)
         if: runner.os == 'Windows'
         run: node test/app.test.js shots
+      - name: Screen does not go black (Windows)
+        if: runner.os == 'Windows'
+        run: node test/black.test.js shots
       - name: Build the Windows app
         if: runner.os == 'Windows'
         run: npx electron-builder --win dir --publish never
