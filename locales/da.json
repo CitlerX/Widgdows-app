@@ -724,5 +724,10 @@
  "mb.search": "Søg…",
  "mb.desktop": "Skrivebord",
  "qs.dark": "Mørk tilstand",
- "tb.winsize": "Samme størrelse som Windows-proceslinjen (fuld bredde, 48 px)"
+ "tb.winsize": "Samme størrelse som Windows-proceslinjen (fuld bredde, 48 px)",
+ "t.face": "Ansigt",
+ "t.canvas": "Kod din egen (canvas)",
+ "f.cheeks": "Røde kinder",
+ "f.code": "JavaScript",
+ "c.jshelp": "Skriv function render(ctx, frame). frame har width, height, time, frame og theme.color. Koden kører i en sandkasse uden adgang til dine filer eller internettet. Bed en AI om at skrive en til dig."
 }

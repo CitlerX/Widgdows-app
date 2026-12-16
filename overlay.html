@@ -58,6 +58,12 @@ body[data-m=apps] #lpq,body[data-m=apps] #lpd{animation:fade .3s ease-out}
 .row small{margin-left:auto;opacity:.55;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%;padding-left:10px}
 .row.sel{background:var(--ac,#0a84ff)}.row.sel small{opacity:.8}
 .grp{font-size:11px;font-weight:600;opacity:.5;padding:8px 10px 3px}
+/* colour themes (Settings → Desktop & Dock) */
+body[data-th=grey]{--pn:rgba(46,46,50,.9);--ac:#8e8e93}body[data-th=burgundy]{--pn:rgba(62,16,25,.92);--ac:#e0353f}body[data-th=black]{--pn:rgba(6,6,7,.95);--ac:#ff3b30}
+body[data-th=light]{--pn:rgba(250,250,252,.94);--ac:#0a84ff;color:#1c1c1e}
+body[data-th] #srb,body[data-th] #swb{background:var(--pn,rgba(36,36,40,.82))}
+body[data-th=burgundy] .bk{background-color:#2a070c}body[data-th=black] .bk{background:#000}body[data-th=light] .bk{filter:blur(34px) saturate(1.2) brightness(1.05)}
+body[data-th=light] #srq{color:#1c1c1e}body[data-th=light] .row.sel{color:#fff}
 /* App switcher */
 #swb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:6px;padding:14px;border-radius:26px;background:rgba(40,40,44,.72);box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.16);backdrop-filter:blur(30px);max-width:92vw;overflow:hidden;animation:pop .12s ease-out}
 .sa{position:relative;width:112px;height:112px;border-radius:18px;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer}

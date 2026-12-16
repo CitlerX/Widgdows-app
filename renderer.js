@@ -539,6 +539,7 @@ function pStyle(b) {
       : kind === 'file' ? `<label>${t(lab)}</label><button class="g" id="pick">${t('f.pick')}</button>`
       : kind === 'secret' ? `<label>${t(lab)}</label><div class="row"><input type="password" id="dctok" placeholder="${t('f.dcph')}" autocomplete="off"><button class="g" id="dcsave">${t('f.dcsave')}</button></div><p class="mut" id="dcmsg"></p><div id="dcw"></div>`
       : kind === 'area' ? `<label>${t(lab)}</label><textarea data-o="${k}" rows="3">${esc(w.o[k])}</textarea>`
+      : kind === 'js' ? `<label>${t(lab)}</label><textarea class="code" data-o="${k}" rows="14" spellcheck="false">${esc(w.o[k])}</textarea><p class="mut">${t('c.jshelp')}</p>`
       : kind === 'code' ? `<label>${t(lab)}</label><textarea class="code" data-o="${k}" rows="10" spellcheck="false">${esc(w.o[k])}</textarea><p class="mut">${t('c.help')}<br><code>{{time}} {{hour}} {{min}} {{sec}} {{date}} {{weekday}} {{cpu}} {{ram}} {{bat}} {{charging}} {{title}} {{artist}} {{days}} {{label}} {{ring:cpu}} {{bar:ram}}</code></p>`
       : kind === 'date' ? dateField(k, lab, w.o[k])
       : `<label>${t(lab)}</label><input type="${kind}" data-o="${k}" value="${esc(w.o[k])}">`;
@@ -969,7 +970,7 @@ Promise.resolve(api.glass && api.glass()).then(setWP).catch(() => {});
 let wgCat = 'all', wgQ = '';
 function galleryItems() {
   const P = (k, cat) => ({ label: t('pw.' + k), cat, make: WIDGET_PRESETS[k] }), T_ = (k, cat) => ({ label: t('t.' + k), cat, make: () => mk(k, 0, 0) });
-  return [P('sys', 'featured'), P('clock', 'featured'), P('battcard', 'featured'), P('vinyl', 'featured'), P('player', 'featured'), P('photo', 'featured'), P('bigclock', 'featured'), P('ring', 'featured'), P('apps', 'featured'),
+  return [P('sys', 'featured'), P('clock', 'featured'), P('battcard', 'featured'), P('vinyl', 'featured'), P('player', 'featured'), P('photo', 'featured'), P('bigclock', 'featured'), P('ring', 'featured'), P('apps', 'featured'), T_('face', 'featured'), T_('canvas', 'featured'),
     T_('clock', 'clocks'), T_('analog', 'clocks'), T_('count', 'clocks'), ...['date', 'worldclock', 'weeknum', 'weekbar', 'binary', 'decimal', 'calendar', 'dayprogress', 'yearprogress', 'yeardots', 'moon'].map(k => T_(k, 'clocks')),
     T_('battery', 'system'), T_('cpu', 'system'), T_('ram', 'system'), T_('volume', 'system'), T_('disk', 'system'), T_('uptime', 'system'),
     T_('media', 'media'), T_('vinyl', 'media'), T_('player', 'media'), T_('lyrics', 'media'),

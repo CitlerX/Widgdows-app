@@ -730,5 +730,10 @@
  "mb.search": "Search…",
  "mb.desktop": "Desktop",
  "qs.dark": "Dark Mode",
- "tb.winsize": "Same size as the Windows taskbar (full width, 48 px)"
+ "tb.winsize": "Same size as the Windows taskbar (full width, 48 px)",
+ "t.face": "Face",
+ "t.canvas": "Code your own (canvas)",
+ "f.cheeks": "Red cheeks",
+ "f.code": "JavaScript",
+ "c.jshelp": "Write function render(ctx, frame). frame has width, height, time, frame and theme.color. The code runs in a sandbox without access to your files or the internet. Ask an AI to write one for you."
 }
