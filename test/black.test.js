@@ -17,7 +17,7 @@ const bright = n => +cp.execFileSync('powershell', ['-NoProfile', '-ExecutionPol
   const b2 = bright('os-music'); console.log('screen with music playing: ' + b2);
   const np = cp.spawn('notepad.exe', [], { detached: true }); await wait(4000);
   const b3 = bright('os-notepad'); console.log('screen with Notepad: ' + b3);
-  const log = fs.readFileSync(path.join(cfg, 'Widgdows', 'debug.log'), 'utf8'); console.log(log.split('\n').slice(-25).join('\n'));
+  try { const ud = await app.evaluate(({ app }) => app.getPath('userData')); console.log(fs.readFileSync(path.join(ud, 'debug.log'), 'utf8').split('\n').slice(-25).join('\n')); } catch (e) { console.log('no log: ' + e.message); }
   try { np.kill(); } catch {}
   await app.close();
   if (b0 > 25) for (const [k, v] of [['idle', b1], ['music', b2]]) assert.ok(v > b0 * 0.4, `screen went dark (${k}): ${v} vs ${b0} before`);
