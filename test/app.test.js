@@ -38,9 +38,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await ov.screenshot({ path: path.join(out, 'app-search.png') });
   await ov.keyboard.press('Escape'); await wait(400);
   // face and canvas widgets on the desktop; the canvas code runs in its sandbox
-  await ed.evaluate("L.push(at(mk('face', 0, 0), 120, 140), at(mk('canvas', 0, 0), 400, 140)); render(); save();"); await wait(2500);
+  await ed.evaluate("L.push(at(mk('face', 0, 0), 120, 140), at(mk('canvas', 0, 0), 400, 140), at(mk('watch', 0, 0), 700, 140)); render(); save();"); await wait(2500);
   const desk = app.windows().find(p => /index\.html\?d=/.test(p.url()) && !p.url().includes('layer=top') && !p.url().includes('mode=app'));
   await desk.waitForSelector('.w .face', { timeout: 8000 }); assert.strictEqual(await desk.locator('.w .face .feye circle').count(), 64);
+  assert.strictEqual(await desk.locator('.w .wch .ly').count(), 4); // watch: case, dial, hands, glass
   const cf = desk.frames().find(f => f.url().endsWith('canvas.html')); assert.ok(cf, 'canvas frame'); await wait(800);
   assert.deepStrictEqual(await cf.evaluate('[typeof render, err]'), ['function', ''], 'canvas code runs');
   assert.strictEqual(await cf.evaluate('typeof api'), 'undefined', 'no Widgdows api in the sandbox');
