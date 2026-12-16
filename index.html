@@ -435,6 +435,18 @@ body.app ::-webkit-scrollbar{width:10px}body.app ::-webkit-scrollbar-thumb{backg
 #mbm .mi{padding:4px 12px;border-radius:5px;cursor:default;white-space:nowrap}#mbm .mi:hover{background:var(--ac,#0a84ff);color:#fff}#mbm .mi.off{opacity:.4}#mbm .mi.off:hover{background:none}
 #mbm hr{border:0;height:1px;margin:4px 10px;background:rgba(255,255,255,.12)}
 .mbar .mbq{gap:10px!important;padding:2px 8px;border-radius:6px;cursor:pointer}.mbar .mbq:hover{background:rgba(255,255,255,.18)}
+/* 0.20 look: near-black glass, burgundy light, dot-matrix headings with numbered labels */
+body.app,body.app.edit{background:radial-gradient(90% 70% at 100% 0,rgba(200,16,46,.22),transparent 60%),radial-gradient(circle,rgba(255,255,255,.07) 1px,transparent 1.4px) 0 0/14px 14px,rgba(12,11,12,.94)}
+body.app #bar{background:rgba(255,255,255,.02);backdrop-filter:blur(20px)}
+body.app #bar .ttl{font:700 20px Dot,ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#fff}
+body.app #bar button,body.app .tb button,#tour .tb button{border-radius:999px}
+body.app #insp{background:rgba(255,255,255,.025);backdrop-filter:blur(24px)}
+body.app .tabs{counter-reset:tb;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+body.app .tabs button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 2px 6px}
+body.app .tabs button::before{counter-increment:tb;content:counter(tb,decimal-leading-zero);font:700 10px Dot,ui-monospace,monospace;letter-spacing:.08em;opacity:.55}
+body.app .tabs button.on{background:linear-gradient(180deg,#e0353f,#a3111f);box-shadow:0 0 18px rgba(224,53,63,.45),inset 0 1px 0 rgba(255,255,255,.25)}
+#tour h2,body.app #insp b:first-child{font-family:Dot,ui-monospace,monospace;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+#tour .tc{background:rgba(18,16,17,.92);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 100px rgba(0,0,0,.6),0 0 60px rgba(200,16,46,.18)}
 </style></head><body>
 <div id="bar"><img src="assets/icon.png" width="26" height="26" alt="Widgdows"><b class="ttl">Widgdows</b><select id="scr" style="display:none"></select><select id="addType"></select>
 <button id="add" data-i18n="app.add"></button><button id="done" data-i18n="app.done"></button>
