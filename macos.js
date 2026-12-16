@@ -51,3 +51,18 @@ addEventListener('mousemove', e => {
 }, true);
 // the dock redraws itself now and then (clock, running apps): keep the icons big while the pointer rests on it
 setInterval(() => { if (magOn && magX !== null) document.querySelectorAll('.w.dk').forEach(d => magApply(d, magX)); }, 200);
+
+/* Launching an app from the dock bounces its icon, like the Widgdows OS dock */
+addEventListener('click', e => {
+  if (typeof edit !== 'undefined' && edit) return;
+  const it = e.target.closest && e.target.closest('.w.dk .it[data-launch],.w.dk .it[data-uwp]:not([data-focus])');
+  if (!it || !(it.dataset.launch || it.dataset.uwp)) return;
+  it.classList.remove('bnc'); void it.offsetWidth; it.classList.add('bnc'); setTimeout(() => it.classList.remove('bnc'), 1700);
+}, true);
+
+/* The desktop layers can start smaller than the screen (Windows fits new windows into the work area) and get their
+   full size a moment later: follow it, or the dock and anything placed from the bottom edge sits too high */
+addEventListener('resize', () => {
+  if (APP || (SW === innerWidth && SH === innerHeight)) return;
+  SW = innerWidth; SH = innerHeight; L.forEach(w => { if (els[w.id]) style(els[w.id], w); }); fill();
+});

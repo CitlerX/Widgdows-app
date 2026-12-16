@@ -127,7 +127,9 @@ function dockCount(o) { // how many icons the dock has right now (the width foll
   return { n, sep };
 }
 const EASE = '.45s cubic-bezier(.2,.9,.3,1)';
+const winSize = () => T.winsize !== false; // the dock is exactly the Windows taskbar: full width, 48 px, on the bottom edge
 function geo(w) { // the island grows (smoothly) when something happens in it
+  if (w.type === 'dock' && winSize() && !APP) return { x: 0, y: SH - 48, w: SW, h: 48, tr: '' };
   if (w.type === 'dock' && w.o.auto !== false) { // auto width: the dock grows and shrinks smoothly around a fixed center
     const c = dockCount(w.o), W = Math.max(w.h, c.n * w.h * 0.745 + c.sep * (w.h * 0.025 + 2) + w.h * 0.06);
     return { x: T.center !== false ? snap((SW - W) / 2) : w.x + (w.w - W) / 2, y: T.snap !== false ? SH - w.h - 8 : w.y, w: W, h: w.h, tr: dragging ? 'none' : `width ${EASE},left ${EASE}` };
@@ -315,7 +317,7 @@ function mkEl(w, top) {
   return e;
 }
 function style(e, w) {
-  e.classList.toggle('dk', w.type === 'dock');
+  e.classList.toggle('dk', w.type === 'dock'); e.classList.toggle('wsz', w.type === 'dock' && winSize() && !APP);
   const s = w.s, sh = SHAPES[s.shape] || {}, E = eff(s), G = geo(w);
   loadFont(s);
   Object.assign(e.style, { left: G.x + 'px', top: G.y + 'px', width: G.w + 'px', height: G.h + 'px', transition: G.tr, color: E.c,
@@ -637,7 +639,7 @@ function tbPayload() {
   const state = { default: 0, clear: 2, blur: 3, acrylic: 4, solid: 1 }[T.mode];
   const a = T.mode === 'clear' ? 0 : Math.round(T.alpha * 2.55);
   const [r, g, b] = [1, 3, 5].map(i => parseInt(T.color.slice(i, i + 2), 16));
-  const dk = L.find(w => w.type === 'dock'), mb = L.find(w => w.type === 'menubar' && w.y <= 6); return { top: mb ? mb.y + mb.h : 0, reserve: dockHidden ? 0 : dk && T.snap !== false ? dk.h + 16 : 96, autohide: !!T.hide, gone: !!T.gone, align: T.align, state, color: ((a << 24) | (b << 16) | (g << 8) | r) | 0 };
+  const dk = L.find(w => w.type === 'dock'), mb = L.find(w => w.type === 'menubar' && w.y <= 6); return { top: mb ? mb.y + mb.h : 0, reserve: dockHidden ? 0 : dk && winSize() ? 48 : dk && T.snap !== false ? dk.h + 16 : 96, autohide: !!T.hide, gone: !!T.gone, align: T.align, state, color: ((a << 24) | (b << 16) | (g << 8) | r) | 0 };
 }
 function replaceTaskbar() { // the Widgdows dock replaces the Windows taskbar: hide it and keep it hidden
   T = { ...T, on: true, hide: true, gone: true, front: true }; api.taskbar(T, tbPayload());
@@ -653,6 +655,7 @@ function pTaskbar(b) {
     <label>${t('tb.glass')}</label><select data-sglass="1">${['acrylic', 'mica', 'off'].map(v => `<option value="${v}"${(SET.glass || 'acrylic') === v ? ' selected' : ''}>${t('gl.' + v)}</option>`).join('')}</select>
     <label><input type="checkbox" data-sdesk="1" style="width:auto" ${SET.desk !== false ? 'checked' : ''}> ${t('tb.desk')}</label>
     <label><input type="checkbox" data-sdots="1" style="width:auto" ${SET.dots === true ? 'checked' : ''}> ${t('mac.dots')}</label>
+    <label><input type="checkbox" data-t="winsize" style="width:auto" ${T.winsize !== false ? 'checked' : ''}> ${t('tb.winsize')}</label>
     <label><input type="checkbox" data-t="snap" style="width:auto" ${T.snap !== false ? 'checked' : ''}> ${t('tb.snap')}</label>
     <label><input type="checkbox" data-t="center" style="width:auto" ${T.center !== false ? 'checked' : ''}> ${t('tb.center')}</label>
     <label>${t('tb.align')}</label><select data-t="align">${opt('a.', ['keep', 'left', 'center'], T.align)}</select>
@@ -670,6 +673,7 @@ function pTaskbar(b) {
   b.oninput = e => {
     const x = e.target, k = x.dataset.t; if (x.dataset.sdots) { SET.dots = x.checked; api.setSettings({ dots: x.checked }); drawDots(); return; } if (x.dataset.sglass) { SET.glass = x.value; api.setSettings({ glass: x.value }); return; } if (x.dataset.sdesk) { SET.desk = x.checked; api.setSettings({ desk: x.checked }); return; } if (!k) return;
     if (k === 'center' || k === 'snap') { L.forEach(w => { if (w.type === 'dock') cache[w.id] = null; }); fill(); }
+    if (k === 'winsize') setTimeout(() => { L.forEach(w => { if (w.type === 'dock') { cache[w.id] = null; style(els[w.id], w); } }); fill(); save(); }, 0);
     if (k === 'front') { L.forEach(w => { if (w.type === 'dock') w.top = x.checked; }); render(); save(); }
     T[k] = x.type === 'checkbox' ? x.checked : x.type === 'range' ? +x.value : x.value;
     api.taskbar(T, tbPayload());
@@ -848,7 +852,7 @@ api.on('glass', u => setWP(u));
 api.on('wallpaper-changed', () => Promise.resolve(api.glass && api.glass()).then(setWP).catch(() => {}));
 api.on('wins', d => { const all = d || []; const ff = all.find(x => x.name === '__fs__'); if (ff && ff.fg) { const fw = all.find(x => String(x.hwnd) === String(ff.fg) && x.name !== '__fs__'); if (fw) { S.fgApp = /^ApplicationFrameHost$/i.test(fw.name) ? (fw.title || fw.name) : fw.name; S.fgHwnd = fw.hwnd; } } S.fs = all.some(x => x.fs); S.wins = all.filter(x => !x.fs && x.name !== '__z__' && x.name !== '__fs__'); const zz = all.find(x => x.name === '__z__'); S.z = zz ? [].concat(zz.z || []) : []; drawDots(); document.body.classList.toggle('fsmode', !!S.fs && LAYER === 'top'); }); // a fullscreen app hides the dock layer
 api.on('pin-app', it => { const dk = L.find(w => w.type === 'dock'); if (!dk) return toast('Add a dock first'); if (dk.o.items.some(i => (i.path || '') === (it.path || '') && (i.uwp || '') === (it.uwp || ''))) return; dk.o.items.splice(Math.max(0, dk.o.items.findIndex(i => i.k === 'more')), 0, { k: 'app', name: it.name, path: it.path || '', uwp: it.uwp || '' }); cache[dk.id] = null; render(); save(); });
-api.on('taskbar-cfg', c => { T = c; if (edit && tab === 'taskbar') panel(); });
+api.on('taskbar-cfg', c => { T = c; if (edit && tab === 'taskbar') panel(); L.forEach(w => { if (w.type === 'dock') { cache[w.id] = null; if (els[w.id]) style(els[w.id], w); } }); fill(); });
 api.on('settings', s => { SET = { ...SET, ...s }; THEME = { ...THEME, ...(SET.theme || {}) }; const old = LANG; LANG = resolveLang(SET.lang); if (LANG !== old) applyLang(); render(); });
 if (navigator.getBattery) navigator.getBattery().then(b => { const u = () => S.bat = { level: b.level, charging: b.charging }; u(); b.onlevelchange = b.onchargingchange = u; }).catch(() => {});
 Promise.all([api.load(Q.d), api.locales(), api.presets()]).then(([d, locs, up]) => {

@@ -27,6 +27,8 @@ The same desktop as Widgdows OS, on Windows. Each one can be turned off in **Set
 - **Search** (Win+Space): apps, files in your user folders, sums (12*4 → Enter copies 48) and the web.
 - **App switcher** (hold Win, press Tab; Shift+Tab goes back): let go of Win to switch.
 - **Dock magnification**: icons grow smoothly under the pointer.
+- **Dock the size of the Windows taskbar** (0.17.1): full width, 48 px, on the bottom edge, so apps fit exactly as with the Windows taskbar. Turn it off under Taskbar in the editor for the floating macOS dock.
+- **macOS-style motion**: Overview flies every window from where it really is into the grid and back when it closes, Apps zooms in and out, Search and menus fade, and an app you start from the dock bounces.
 
 Not possible on Windows: replacing Windows' own notifications (they stay at the bottom right), Windows' virtual desktops in Overview, and the real Windows taskbar's system tray.
 

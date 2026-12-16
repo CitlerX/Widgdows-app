@@ -34,7 +34,9 @@ body[data-m=overview] #ov,body[data-m=apps] #lp,body[data-m=search] #sr,body[dat
 #lpq{position:absolute;left:50%;top:44px;transform:translateX(-50%);width:260px;height:30px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.12);color:inherit;font:inherit;font-size:13px;padding:0 12px 0 30px;outline:none;
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-opacity='.7' stroke-width='2.4' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='m20 20-4-4'/></svg>");background-repeat:no-repeat;background-size:14px;background-position:10px center}
 #lpq:focus{border-color:rgba(255,255,255,.4)}
-#lpp{position:absolute;inset:110px 8% 90px;display:grid;grid-template-columns:repeat(var(--cols,7),1fr);grid-template-rows:repeat(var(--rows,5),1fr);gap:8px 20px;animation:up .25s ease-out}
+#lpp{position:absolute;inset:110px 8% 90px;display:grid;grid-template-columns:repeat(var(--cols,7),1fr);grid-template-rows:repeat(var(--rows,5),1fr);gap:8px 20px;animation:zin .3s cubic-bezier(.2,.9,.3,1)}
+@keyframes zin{from{opacity:0;transform:scale(1.08)}}
+body[data-m=apps] #lpq,body[data-m=apps] #lpd{animation:fade .3s ease-out}
 .app{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;border-radius:18px;cursor:pointer}
 .app .im{width:min(84px,9vh);aspect-ratio:1;transition:transform .1s}
 .app .im img,.app .im .ph{width:100%;height:100%;object-fit:contain;font-size:30px}

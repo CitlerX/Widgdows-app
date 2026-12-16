@@ -729,5 +729,6 @@
  "mb.widgets": "Edit Widgets",
  "mb.search": "Search…",
  "mb.desktop": "Desktop",
- "qs.dark": "Dark Mode"
+ "qs.dark": "Dark Mode",
+ "tb.winsize": "Same size as the Windows taskbar (full width, 48 px)"
 }

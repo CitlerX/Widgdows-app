@@ -32,6 +32,28 @@ function drawOverview() {
       <div class="ic">${ic}</div><div class="lab">${esc(w.title)}</div><div class="x" data-x="${i}" title="${esc(t('ov.close'))}">×</div></div>`; }).join('');
   loadIcons(g);
 }
+/* macOS-style motion: in Overview the windows fly from where they really are into the grid, and back when it closes */
+const EASE = 'cubic-bezier(.2,.9,.3,1)', anims = [];
+const run = (el, kf, o) => { const a = el.animate(kf, { duration: 300, easing: EASE, fill: 'both', ...o }); anims.push(a); return a; };
+const fromRect = (pic, r) => { const b = pic.getBoundingClientRect(); return `translate(${r.x - b.left}px, ${r.y - b.top}px) scale(${r.w / b.width}, ${r.h / b.height})`; };
+function flyIn() {
+  run($('#ov .bk'), [{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
+  document.querySelectorAll('#ovg .win').forEach(el => { const w = D.wins[+el.dataset.i], pic = el.querySelector('.pic'); if (!w || !w.rect || w.min) return;
+    el.style.animation = 'none'; pic.style.transformOrigin = '0 0';
+    run(pic, [{ transform: fromRect(pic, w.rect) }, { transform: 'none' }], { duration: 420 });
+    el.querySelectorAll('.ic').forEach(x => run(x, [{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], { duration: 420 })); });
+}
+function closeAnim() {
+  const m = document.body.dataset.m, out = { duration: 240, easing: 'cubic-bezier(.4,0,.6,1)' };
+  if (m === 'overview') {
+    run($('#ov .bk'), [{ opacity: 1 }, { opacity: 0 }], out); run($('#ov .hint'), [{ opacity: 1 }, { opacity: 0 }], out);
+    document.querySelectorAll('#ovg .win').forEach(el => { const w = D.wins[+el.dataset.i], pic = el.querySelector('.pic');
+      el.querySelectorAll('.ic').forEach(x => run(x, [{ opacity: 1 }, { opacity: 0 }], { ...out, duration: 120 }));
+      if (w && w.rect && !w.min) { pic.style.transformOrigin = '0 0'; run(pic, [{ transform: 'none' }, { transform: fromRect(pic, w.rect) }], out); } else run(el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.9)' }], out); });
+  } else if (m === 'apps') run($('#lp'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.06)' }], out);
+  else if (m === 'search') run($('#srb'), [{ opacity: 1, transform: 'translateX(-50%)' }, { opacity: 0, transform: 'translateX(-50%) scale(.97)' }], { ...out, duration: 160 });
+  else if (m === 'switch') run($('#swb'), [{ opacity: 1 }, { opacity: 0 }], { ...out, duration: 120 });
+}
 $('#ov').addEventListener('click', e => {
   const x = e.target.closest('[data-x]'); if (x) { const w = D.wins[+x.dataset.x]; act({ k: 'close', hwnd: w.hwnd }); D.wins.splice(+x.dataset.x, 1); drawOverview(); return; }
   const el = e.target.closest('.win'); if (el) act({ k: 'focus', hwnd: D.wins[+el.dataset.i].hwnd }); else hide();
@@ -114,15 +136,17 @@ addEventListener('keydown', e => {
   }
 });
 api.on('ov-open', d => {
+  anims.splice(0).forEach(a => a.cancel()); clearTimeout(closeT);
   D = d || {}; LANG = D.lang && LOC[D.lang] ? D.lang : 'en';
   document.body.dataset.m = D.mode;
   document.body.style.setProperty('--wall', D.wall ? `url("${D.wall}")` : 'none');
   if (D.ac) document.body.style.setProperty('--ac', D.ac);
   ['#lpq', '#srq'].forEach(s => { $(s).placeholder = t('ov.search'); });
-  if (D.mode === 'overview') drawOverview();
+  if (D.mode === 'overview') { drawOverview(); flyIn(); }
   if (D.mode === 'apps') { $('#lpq').value = ''; lpPage = 0; lpSel = 0; drawApps(); setTimeout(() => $('#lpq').focus(), 30); }
   if (D.mode === 'search') { $('#srq').value = ''; srRows = []; srFiles = []; filesQ = ''; drawSearch([]); setTimeout(() => $('#srq').focus(), 30); }
   if (D.mode === 'switch') drawSwitch();
 });
 api.on('ov-sel', i => { D.sel = i; drawSwitch(); });
-api.on('ov-close', () => { document.body.dataset.m = ''; });
+let closeT = 0;
+api.on('ov-close', () => { closeAnim(); clearTimeout(closeT); closeT = setTimeout(() => { anims.splice(0).forEach(a => a.cancel()); document.body.dataset.m = ''; }, 300); });

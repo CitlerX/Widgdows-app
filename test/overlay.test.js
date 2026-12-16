@@ -18,6 +18,13 @@ const wins = [['Discord', '#5865f2', 1.6], ['Spotify', '#1db954', 1.78], ['Chrom
   assert.strictEqual(await page.locator('.win').count(), 4);
   await page.mouse.click(5, 5); assert.deepStrictEqual(await acts(), [{ k: 'hide' }]);
   await send({ mode: 'overview', wins: [], lang: 'da' }); assert.ok(await page.locator('#ovn').isVisible()); assert.strictEqual(await page.locator('#ovn').textContent(), 'Ingen åbne vinduer');
+  // motion: windows fly in from where they really are, and back on close
+  await send({ mode: 'overview', wins: wins.map((w, i) => ({ ...w, rect: { x: 40 * i, y: 30 * i, w: 900, h: 600 } })), lang: 'en' });
+  assert.ok(await page.evaluate(() => document.querySelector('.win .pic').getAnimations().length === 1), 'fly-in');
+  await page.waitForTimeout(150); await page.screenshot({ path: path.join(out, 'overview-flying.png') }); await page.waitForTimeout(400);
+  await app.evaluate(() => global.win.webContents.send('ov-close')); await page.waitForTimeout(120);
+  assert.ok(await page.evaluate(() => document.querySelector('.win .pic').getAnimations().length >= 1), 'fly-back');
+  await page.waitForTimeout(300); assert.strictEqual(await page.evaluate(() => document.body.dataset.m), '');
   // Apps
   await send({ mode: 'apps', apps, lang: 'en' }); await shot('apps');
   assert.strictEqual(await page.locator('.app').count(), 28); assert.strictEqual(await page.locator('#lpd i').count(), 2);
