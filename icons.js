@@ -44,6 +44,10 @@ const GI = (() => {
     refresh: '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/>',
     keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    calc: '<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M8.5 12h.5M12 12h0M15.5 12h0M8.5 16h.5M12 16h0M15.5 16h0"/>',
+    file: '<path d="M6.5 3.5h7l4 4v13h-11z"/><path d="M13.5 3.5v4h4"/>',
+    folder: '<path d="M3.5 7A1.5 1.5 0 0 1 5 5.5h4.5l2 2H19A1.5 1.5 0 0 1 20.5 9v8a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17z"/>',
+    power: '<path d="M12 3.5v8M7 6.5a7.5 7.5 0 1 0 10 0"/>',
     globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',
     disk: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h.01M11 15h6"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
@@ -52,8 +56,23 @@ const GI = (() => {
     cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5"/><path d="M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/>',
     ram: '<rect x="3" y="7" width="18" height="10" rx="1.5"/><path d="M7 10.5v3M11 10.5v3M15 10.5v3M6 17v3M18 17v3"/>',
     send: '<path d="M21 3L3 10.5l7 2.5 2.5 7z"/>',
+    controls: '<rect x="3.5" y="4" width="17" height="7" rx="3.5"/><circle cx="7" cy="7.5" r="1.6" fill="currentColor"/><rect x="3.5" y="13.5" width="17" height="7" rx="3.5"/><circle cx="17" cy="17" r="1.6" fill="currentColor"/>',
+    chev: '<path d="M9.5 5.5L16 12l-6.5 6.5"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    out: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/>',
+    people: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5a6 6 0 0 1 12 0M16 5.8a3 3 0 0 1 0 5.6M18 14.6a5.6 5.6 0 0 1 3 4.9"/>',
     shuffle: '<path d="M3 7h3.5c3 0 4.5 10 8 10H21M3 17h3.5c1.4 0 2.4-2 3.4-4.3M14.6 9.3C15.5 8 16.4 7 18 7h3M18 4l3 3-3 3M18 14l3 3-3 3"/>',
     mute: '<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6"/>',
   };
   return (n, s = '1em') => `<svg class="gi" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.14em">${P[n] || ''}</svg>`;
 })();
+
+// a battery that shows how full it is
+const BATT = (v, charging) => `<svg class="gi" viewBox="0 0 30 24" width="22" height="17.6" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="6" width="23" height="12" rx="3.6" opacity=".55"/><path d="M27.3 10.3v3.4" stroke-linecap="round" stroke-width="2.2" opacity=".55"/><rect x="3.6" y="8.1" width="${Math.max(1.5, 18.8 * v).toFixed(1)}" height="7.8" rx="1.9" fill="${charging ? 'var(--good)' : v <= .2 ? 'var(--bad)' : 'currentColor'}" stroke="none"/>${charging ? '<path d="M14.4 3.8L9.2 12.6h3.4l-1 7.6 5.4-9.1h-3.5z" fill="currentColor" stroke="none"/>' : ''}</svg>`;
+// Widgdows' own dock icons: Apps, Downloads and the Bin (which fills up)
+const DOCK_ART = {
+  apps: `<svg viewBox="0 0 48 48"><defs><linearGradient id="daA" x2="0" y2="1"><stop stop-color="#fbfbfd"/><stop offset="1" stop-color="#d6d8de"/></linearGradient></defs><rect x="2" y="2" width="44" height="44" rx="10" fill="url(#daA)"/>${['#3b82f6', '#5b6472', '#f59e0b', '#5b6472', '#10b981', '#5b6472', '#ef4444', '#5b6472', '#8b5cf6'].map((c, i) => `<rect x="${10 + i % 3 * 10}" y="${10 + Math.floor(i / 3) * 10}" width="8" height="8" rx="2.4" fill="${c}"/>`).join('')}</svg>`,
+  downloads: `<svg viewBox="0 0 48 48"><defs><linearGradient id="daD" x2="0" y2="1"><stop stop-color="#8fc7ff"/><stop offset="1" stop-color="#3d8df0"/></linearGradient></defs><path d="M4 13a5 5 0 0 1 5-5h9.2a4 4 0 0 1 2.8 1.2l2.6 2.6H39a5 5 0 0 1 5 5V20H4z" fill="#3478d8"/><rect x="4" y="15" width="40" height="26" rx="5" fill="url(#daD)"/><path d="M24 20.5v12M18.8 27.6L24 32.8l5.2-5.2" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  bin: f => `<svg viewBox="0 0 48 48"><defs><linearGradient id="daB" x2="1"><stop stop-color="#f4f6f9" stop-opacity=".92"/><stop offset=".5" stop-color="#cfd5de" stop-opacity=".8"/><stop offset="1" stop-color="#eef1f5" stop-opacity=".92"/></linearGradient><clipPath id="daC"><path d="M11.4 13h25.2l-2.4 27a3.6 3.6 0 0 1-3.6 3.3H17.4a3.6 3.6 0 0 1-3.6-3.3z"/></clipPath></defs><path d="M10 11h28l-2.6 29.4A4.6 4.6 0 0 1 30.8 45H17.2a4.6 4.6 0 0 1-4.6-4.6z" fill="url(#daB)"/>
+    ${f > 0 ? `<g clip-path="url(#daC)" transform="translate(0 ${(28 * (1 - f)).toFixed(1)})"><path d="M10 20l6-5 7 4 6-6 9 7v26H10z" fill="#aeb6c2"/><path d="M13 24l7-3 5 5 8-4 5 5v20H12z" fill="#c9d0d9"/></g>` : ''}<path d="M17.6 17l1.2 21M24 17v21M30.4 17l-1.2 21" stroke="#8c95a3" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round"/><rect x="7.5" y="6" width="33" height="5.6" rx="2.8" fill="#e9edf2"/></svg>`
+};

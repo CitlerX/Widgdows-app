@@ -1,8 +1,8 @@
 {
   "name": "widgdows",
   "productName": "Widgdows",
-  "version": "0.21.0",
-  "description": "Widgdows: a notch, a dock, a start menu and glass widgets for Windows. Open source.",
+  "version": "0.22.0",
+  "description": "Widgdows: a dock, a menu bar, a quick settings panel and widgets for Windows, in the style of a Mac. Open source.",
   "main": "main.js",
   "license": "MIT",
   "scripts": {
@@ -11,8 +11,8 @@
     "dist:exe": "electron-builder --win nsis --publish never"
   },
   "devDependencies": {
-    "electron": "^33.0.0",
-    "electron-builder": "^25.0.0"
+    "electron": "^44.13.3",
+    "electron-builder": "^26.18.0"
   },
   "build": {
     "appId": "dk.widgdows.app",
@@ -31,8 +31,9 @@
       "index.html",
       "notch.html",
       "notch.js",
-      "start.html",
-      "start.js",
+      "settings.js",
+      "editor.js",
+      "widgets.css",
       "gallery.json",
       "media.ps1",
       "taskbar.ps1",
@@ -48,8 +49,6 @@
       "addtype.ps1",
       "mediactl.ps1",
       "syset.js",
-      "macset.html",
-      "macset.js",
       "overlay.html",
       "overlay.js",
       "calc.js",

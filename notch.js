@@ -1,7 +1,7 @@
 /* The Widgdows notch: its own window on top of all apps. Hides itself and unfolds when the mouse touches the top. */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const NOTCH_DEF = { on: true, mode: 'autohide', w: 200, h: 34, ew: 400, eh: 112, x: 0, flush: false, player: true,
+const NOTCH_DEF = { on: false, mode: 'autohide', w: 200, h: 34, ew: 400, eh: 112, x: 0, flush: false, player: true,
   compact: [{ k: 'media' }, { k: 'clock' }], nook: [{ k: 'media' }, { k: 'week' }, { k: 'status', list: ['battery', 'network', 'cpu'] }], tray: [] };
 const S = { cpu: 0, ram: 0, up: 0, media: {}, art: '', bat: null, online: navigator.onLine };
 let LOC = {}, LANG = 'en', SET = {}, SYS = {}, CFG = { ...NOTCH_DEF }, st = 'hidden', tab = 'home', closeT = 0, peekT = 0, lastHit = null, lastTitle = '';
@@ -72,13 +72,13 @@ function fitCompact() { // the closed notch gets as wide as its content needs (u
   const i = $('#cv .cvi'), w = i ? Math.min(460, Math.max(CFG.w, i.offsetWidth + 44)) : CFG.w;
   nt.style.setProperty('--cw', w + 'px');
 }
-const IC = { shuf: '<path d="M3 7h3l9 10h6M3 17h3l3-3.5M15 7h6M18 4l3 3-3 3M18 14l3 3-3 3"/>', prev: '<path d="M6 5v14M19 5 9 12l10 7z" fill="currentColor"/>', next: '<path d="M18 5v14M5 5l10 7-10 7z" fill="currentColor"/>', pause: '<path d="M8 5v14M16 5v14" stroke-width="3.4"/>', play: '<path d="M7 4.5v15l13-7.5z" fill="currentColor"/>', star: '<path d="m12 3 2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 16.8 6.6 19.8l1-6.1-4.4-4.3 6.1-.8z" fill="currentColor"/>' };
+const IC = { prev: '<path d="M6 5v14M19 5 9 12l10 7z" fill="currentColor"/>', next: '<path d="M18 5v14M5 5l10 7-10 7z" fill="currentColor"/>', pause: '<path d="M8 5v14M16 5v14" stroke-width="3.4"/>', play: '<path d="M7 4.5v15l13-7.5z" fill="currentColor"/>' };
 const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
 function playerHtml() { // the compact player card, like the reference picture
   const m = S.media || {}, playing = !!(m.title && m.playing), dur = m.dur || 0, pos = Math.min(dur, (m.pos || 0) + (playing && m.at ? (Date.now() - m.at) / 1000 : 0)), f = x => Math.floor(x / 60) + ':' + String(Math.round(x) % 60).padStart(2, '0');
   return `<div class="pc"><div class="pr"><div class="pa" style="${S.art ? `background-image:url(${S.art})` : ''}">${S.art ? '' : GI('note')}</div><div class="pm2"><b>${esc(m.title || t('w.stopped'))}</b><span>${esc(m.artist || '')}</span></div><i class="eq${playing ? ' on' : ''}"><u></u><u></u><u></u><u></u></i></div>
   <div class="pgb"><small>${f(pos)}</small><i><u style="width:${dur ? pos / dur * 100 : 0}%"></u></i><small>${f(dur)}</small></div>
-  <div class="pk"><button>${svg('shuf')}</button><button data-a="prev">${svg('prev')}</button><button class="mn" data-a="pp">${svg(playing ? 'pause' : 'play')}</button><button data-a="next">${svg('next')}</button><button>${svg('star')}</button></div></div>`;
+  <div class="pk"><button data-a="prev">${svg('prev')}</button><button class="mn" data-a="pp">${svg(playing ? 'pause' : 'play')}</button><button data-a="next">${svg('next')}</button></div></div>`;
 }
 function openHtml() {
   if (CFG.player) return playerHtml();
@@ -94,7 +94,16 @@ function draw(force) {
 /* ----- states: hidden → small notch → open ----- */
 const cls = s => s + ' ' + (CFG.flush ? 'flush' : 'float');
 function hit(v) { if (v !== lastHit) { lastHit = v; api.hit(v); } }
-function setState(s) { st = s; nt.className = cls(s); hit(s === 'open'); draw(true); }
+// the size changes once and the growth itself is one transform, so nothing is laid out again on the way
+function setState(s) {
+  const from = st, w = nt.offsetWidth, h = nt.offsetHeight; if (from === s) return;
+  st = s; hit(s === 'open'); if (s !== 'hidden') draw(true);
+  if (s === 'hidden') { nt.classList.add('hidden'); return; } // slides away at the size it has
+  if (from === 'hidden') { nt.className = cls(s) + ' hidden now'; nt.offsetWidth; nt.className = cls(s); return; }
+  nt.className = cls(s);
+  const k = v => getComputedStyle(document.documentElement).getPropertyValue(v);
+  nt.animate([{ transform: `translateX(-50%) scale(${w / nt.offsetWidth},${h / nt.offsetHeight})` }, { transform: 'translateX(-50%)' }], { duration: 340, easing: k('--ease').trim() || 'ease-out' });
+}
 const rest = () => CFG.mode === 'always' ? 'compact' : 'hidden';
 function peek() { // activity (new song, timer done): show briefly and hide again
   if (st !== 'hidden') return; setState(CFG.player ? 'open' : 'compact'); clearTimeout(peekT);
