@@ -1,154 +1,121 @@
-/* The full-screen overlays from Widgdows OS: Overview (every window side by side), Apps (all apps on full-screen pages),
-   Search (Win+Space) and the app switcher (Win+Tab). main.js picks the mode and sends the data with 'ov-open'. */
-const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-let D = {}, LOC = {}, LANG = 'en', lpPage = 0, lpSel = 0, srSel = 0, srRows = [], filesQ = '';
-const t = k => (LOC[LANG] || {})[k] ?? (LOC.en || {})[k] ?? k;
-api.locales().then(l => { LOC = l || {}; }).catch(() => {});
-const ICONS = {};
-const iconKey = a => a.path || (a.uwp ? 'uwp:' + a.uwp : '');
-const iconHtml = (a, k) => { k = k ?? iconKey(a); return k ? `<img data-p="${esc(k)}" alt="">` : `<div class="ph">${esc((a.name || '?')[0].toUpperCase())}</div>`; };
-function loadIcons(root) { // no real icon: the first letter on a coloured tile, never an empty box
-  root.querySelectorAll('img[data-p]:not([src])').forEach(img => {
-    const p = img.dataset.p, name = img.closest('[data-name]') ? img.closest('[data-name]').dataset.name : '?';
-    const show = u => { if (u) img.src = u; else img.outerHTML = `<div class="ph">${esc((name || '?')[0].toUpperCase())}</div>`; };
-    if (ICONS[p] !== undefined) show(ICONS[p]); else api.icon(p).then(u => { ICONS[p] = u || ''; show(ICONS[p]); }).catch(() => show(''));
-  });
-}
-const act = a => api.ovAct(a);
-const glass = { search: LG.pop($('#srb')), switch: LG.pop($('#swb')) }; // the glass under Search and the app switcher
-const hide = () => act({ k: 'hide' });
+/* Apps (Win), Search (Win+Space), the app switcher (Win+Tab) and Overview (Win+Up). main.js makes the window only as big as what it shows
+   (Overview is the one that fills the screen) and sends the data with 'ov-open'. */
+const $ = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)], esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+let D = {}, LOC = {}, LANG = 'en', lpCat = '', lpList = [], lpSel = -1, srSel = 0, srRows = [], srFiles = [], srT = 0, sure = -1, menu = null;
+const t = (k, v) => { let s = (LOC[LANG] || {})[k] ?? (LOC.en || {})[k] ?? k; for (const x in v || {}) s = s.replace('{' + x + '}', v[x]); return s; };
+const locales = api.locales().then(l => { LOC = l || {}; }).catch(() => {});
+const wall = u => { document.documentElement.style.setProperty('--wp', u ? `url("${u}")` : 'none'); LG.wall(u); }, readWall = () => api.glass().then(wall).catch(() => {});
+readWall(); api.on('glass', wall); api.on('wallpaper-changed', readWall);
+const act = a => api.ovAct(a), hide = () => act({ k: 'hide' });
+const mode = () => document.body.dataset.m || '';
+
+/* icons: the real one, else the first letter on a tile */
+const ICONS = {}, letter = n => `<div class="ph">${esc((n || '?')[0].toUpperCase())}</div>`;
+const iconHtml = (name, key) => `<div class="im" data-name="${esc(name)}">${key ? ICONS[key] ? `<img src="${ICONS[key]}" alt="">` : ICONS[key] === '' ? letter(name) : `<img data-p="${esc(key)}" alt="">` : letter(name)}</div>`;
+const appKey = a => a.path || (a.uwp ? 'uwp:' + a.uwp : '');
+const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { seen.unobserve(e.target); getIcon(e.target); } }), { rootMargin: '120px' });
+async function getIcon(img) { const p = img.dataset.p; if (ICONS[p] === undefined) ICONS[p] = await api.icon(p).catch(() => '') || ''; if (!img.isConnected) return; if (ICONS[p]) img.src = ICONS[p]; else img.outerHTML = letter(img.parentNode.dataset.name); }
+const loadIcons = el => el.querySelectorAll('img[data-p]:not([src])').forEach(i => seen.observe(i));
 
 /* ---------- Overview ---------- */
-function drawOverview() {
-  const ws = D.wins || [], g = $('#ovg');
-  $('#ovn').style.display = ws.length ? 'none' : 'flex'; $('#ovn').textContent = t('ov.none');
-  $('#ov .hint').textContent = t('ov.hint');
-  // one size for all, so they fit: rows of windows that keep their shapes
-  const W = innerWidth - 120, H = innerHeight - 150, n = Math.max(1, ws.length);
-  let best = 0;
-  for (let rows = 1; rows <= n; rows++) { const cols = Math.ceil(n / rows), h = Math.min((H - (rows - 1) * 60) / rows, (W - (cols - 1) * 40) / cols / 1.6, 420); if (h > best) best = h; }
-  g.innerHTML = ws.map((w, i) => { const ar = Math.min(2.4, Math.max(.6, w.ar || 1.6)), h = Math.round(best), wd = Math.round(h * ar);
-    const ic = w.path ? iconHtml(w, w.path) : w.appIcon ? `<img src="${w.appIcon}" alt="">` : `<div class="ph">${esc((w.title || '?')[0])}</div>`;
-    return `<div class="win" data-i="${i}" data-name="${esc(w.title)}" style="animation-delay:${Math.min(i, 12) * 18}ms"><div class="pic" style="width:${wd}px;height:${h}px">${w.thumb ? `<img class="t" src="${w.thumb}" alt="">` : `<div class="big">${ic}</div>`}${w.min ? `<span class="min">${esc(t('ov.min'))}</span>` : ''}</div>
-      <div class="ic">${ic}</div><div class="lab">${esc(w.title)}</div><div class="x" data-x="${i}" title="${esc(t('ov.close'))}">×</div></div>`; }).join('');
-  loadIcons(g);
+function place(ws, W, H, top, bottom) { // every window in the same scale, in rows that keep roughly where they are now
+  const size = w => w.rect && !w.min ? [w.rect.w, w.rect.h] : [560 * Math.min(1.8, w.ar || 1.6) / 1.6, 350], G = 44, LB = 44, items = ws.map((w, i) => ({ i, s: size(w), r: w.rect && !w.min ? w.rect : { x: 1e5, y: 1e5, w: 0, h: 0 } })).sort((a, b) => a.r.y + a.r.h / 2 - b.r.y - b.r.h / 2);
+  let best = null; const w0 = W - 100, h0 = H - top - bottom - 40;
+  for (let n = 1; n <= items.length; n++) { const per = Math.ceil(items.length / n), rows = []; for (let i = 0; i < items.length; i += per) rows.push(items.slice(i, i + per).sort((a, b) => a.r.x + a.r.w / 2 - b.r.x - b.r.w / 2)); if (rows.length !== n) continue;
+    const k = Math.min(.85, ...rows.map(r => (w0 - G * (r.length - 1)) / r.reduce((s, x) => s + x.s[0], 0)), (h0 - LB * rows.length) / rows.reduce((s, r) => s + Math.max(...r.map(x => x.s[1])), 0)); if (!best || k > best.k) best = { k, rows }; }
+  const out = []; if (!best) return out; const { k, rows } = best, hs = rows.map(r => Math.max(...r.map(x => x.s[1])) * k); let y = top + 20 + (h0 - hs.reduce((a, b) => a + b, 0) - LB * rows.length) / 2;
+  rows.forEach((r, j) => { let x = (W - r.reduce((s, q) => s + q.s[0] * k, 0) - G * (r.length - 1)) / 2; r.forEach(q => { const [w, h] = [q.s[0] * k, q.s[1] * k]; out[q.i] = { x: Math.round(x), y: Math.round(y + (hs[j] - h) / 2), w: Math.round(w), h: Math.round(h) }; x += w + G; }); y += hs[j] + LB; });
+  return out;
 }
-/* macOS-style motion: in Overview the windows fly from where they really are into the grid, and back when it closes */
-const EASE = 'cubic-bezier(.2,.9,.3,1)', anims = [];
-const run = (el, kf, o) => { const a = el.animate(kf, { duration: 300, easing: EASE, fill: 'both', ...o }); anims.push(a); return a; };
-const fromRect = (pic, r) => { const b = pic.getBoundingClientRect(); return `translate(${r.x - b.left}px, ${r.y - b.top}px) scale(${r.w / b.width}, ${r.h / b.height})`; };
-function flyIn() {
-  run($('#ov .bk'), [{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
-  document.querySelectorAll('#ovg .win').forEach(el => { const w = D.wins[+el.dataset.i], pic = el.querySelector('.pic'); if (!w || !w.rect || w.min) return;
-    el.style.animation = 'none'; pic.style.transformOrigin = '0 0';
-    run(pic, [{ transform: fromRect(pic, w.rect) }, { transform: 'none' }], { duration: 420 });
-    el.querySelectorAll('.ic').forEach(x => run(x, [{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], { duration: 420 })); });
+const SPRING = getComputedStyle(document.documentElement).getPropertyValue('--spring').replace(/\s*340ms\s*$/, '');
+const from = (r, p) => `translate(${r.x}px,${r.y}px) scale(${r.w / p.w},${r.h / p.h})`, still = p => `translate(${p.x}px,${p.y}px)`;
+function drawOverview(open) {
+  const ws = D.wins || [], old = D.at || [], at = D.at = place(ws, innerWidth, innerHeight, D.top || 0, D.bottom || 0); $('#ovn').textContent = ws.length ? '' : t('ov.none');
+  $('#ovg').innerHTML = ws.map((w, i) => { const p = at[i], ic = w.path ? iconHtml(w.title, w.path) : w.appIcon ? `<div class="im"><img src="${w.appIcon}" alt=""></div>` : iconHtml(w.title);
+    return `<div class="win" data-i="${i}" style="width:${p.w}px;height:${p.h}px;transform:${still(p)}"><div class="pic">${w.thumb ? `<img class="t" src="${w.thumb}" alt="">` : ic}</div><div class="lab">${ic}<span>${esc(w.title)}</span></div><button class="x" data-x="${i}" aria-label="${esc(t('ov.close'))}">×</button></div>`; }).join('');
+  loadIcons($('#ovg')); fly(open ? ws.map(w => w.rect && !w.min ? w.rect : null) : old.filter((_, i) => i !== D.gone), true, open);
 }
-function closeAnim() {
-  document.querySelectorAll('.lgb').forEach(g => g.classList.remove('on')); const m = document.body.dataset.m, out = { duration: 240, easing: 'cubic-bezier(.4,0,.6,1)' };
-  if (m === 'overview') {
-    run($('#ov .bk'), [{ opacity: 1 }, { opacity: 0 }], out); run($('#ov .hint'), [{ opacity: 1 }, { opacity: 0 }], out);
-    document.querySelectorAll('#ovg .win').forEach(el => { const w = D.wins[+el.dataset.i], pic = el.querySelector('.pic');
-      el.querySelectorAll('.ic').forEach(x => run(x, [{ opacity: 1 }, { opacity: 0 }], { ...out, duration: 120 }));
-      if (w && w.rect && !w.min) { pic.style.transformOrigin = '0 0'; run(pic, [{ transform: 'none' }, { transform: fromRect(pic, w.rect) }], out); } else run(el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.9)' }], out); });
-  } else if (m === 'apps') run($('#lp'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.06)' }], out);
-  else if (m === 'search') run($('#srb'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { ...out, duration: 160 });
-  else if (m === 'switch') run($('#swb'), [{ opacity: 1 }, { opacity: 0 }], { ...out, duration: 120 });
+function fly(rects, into, whole) { // windows move between where they really are and their place in Overview
+  all('.win').forEach((el, i) => { const p = D.at[i], r = rects[i], away = r ? [{ transform: from(r, p) }] : [{ opacity: 0, transform: `${still(p)} scale(.96)` }], home = { opacity: 1, transform: still(p) }; if (!p) return;
+    el.animate(into ? [...away, home] : [home, ...away], { duration: 340, easing: SPRING, fill: 'both' }); if (whole) el.querySelector('.lab').animate([{ opacity: into ? 0 : 1 }, { opacity: into ? 1 : 0 }], { duration: into ? 340 : 90, fill: 'both' }); });
 }
 $('#ov').addEventListener('click', e => {
-  const x = e.target.closest('[data-x]'); if (x) { const w = D.wins[+x.dataset.x]; act({ k: 'close', hwnd: w.hwnd }); D.wins.splice(+x.dataset.x, 1); drawOverview(); return; }
-  const el = e.target.closest('.win'); if (el) act({ k: 'focus', hwnd: D.wins[+el.dataset.i].hwnd }); else hide();
-});
+  const x = e.target.closest('[data-x]'); if (x) { const i = +x.dataset.x; act({ k: 'close', hwnd: D.wins[i].hwnd }); D.wins.splice(i, 1); D.gone = i; return drawOverview(false); }
+  const el = e.target.closest('.win'); if (el) act({ k: 'focus', hwnd: D.wins[+el.dataset.i].hwnd }); else hide(); });
 
-/* ---------- Apps (full-screen pages) ---------- */
+/* ---------- Apps ---------- */
 const score = (name, q) => { const n = name.toLowerCase(); return n === q ? 4 : n.startsWith(q) ? 3 : n.split(/[\s\-_.]+/).some(w => w.startsWith(q)) ? 2 : n.includes(q) ? 1 : 0; };
-const findApps = q => { q = q.toLowerCase().trim(); const a = D.apps || []; if (!q) return a; return a.map(x => [x, score(x.name, q)]).filter(x => x[1]).sort((x, y) => y[1] - x[1] || x[0].name.localeCompare(y[0].name)).map(x => x[0]); };
-const grid = () => { const cols = innerWidth > 1700 ? 8 : innerWidth > 1100 ? 7 : 5, rows = innerHeight > 1000 ? 5 : 4; return { cols, rows, per: cols * rows }; };
+const findApps = q => { q = q.toLowerCase().trim(); return (D.apps || []).map(x => [x, score(x.name, q)]).filter(x => x[1]).sort((x, y) => y[1] - x[1] || x[0].name.localeCompare(y[0].name)).map(x => x[0]); };
 function drawApps() {
-  const list = findApps($('#lpq').value), G = grid(), pages = Math.max(1, Math.ceil(list.length / G.per));
-  lpPage = Math.max(0, Math.min(pages - 1, lpPage)); lpSel = Math.max(0, Math.min(list.length - 1, lpSel));
-  const p = $('#lpp'); p.style.setProperty('--cols', G.cols); p.style.setProperty('--rows', G.rows);
-  p.innerHTML = list.slice(lpPage * G.per, (lpPage + 1) * G.per).map((a, i) => `<div class="app${$('#lpq').value && i + lpPage * G.per === lpSel ? ' sel' : ''}" data-a="${i + lpPage * G.per}" data-name="${esc(a.name)}" title="${esc(a.name)}"><div class="im">${iconHtml(a)}</div><span>${esc(a.name)}</span></div>`).join('');
-  $('#lpn').style.display = list.length ? 'none' : 'block'; $('#lpn').textContent = t('ov.noapps');
-  $('#lpd').innerHTML = pages > 1 ? Array.from({ length: pages }, (_, i) => `<i data-pg="${i}" class="${i === lpPage ? 'on' : ''}"></i>`).join('') : '';
-  p.style.animation = 'none'; void p.offsetWidth; p.style.animation = '';
-  loadIcons(p); drawApps.list = list;
+  const q = $('#lpq').value.trim(), gs = (D.groups || []).filter(g => g.apps.length), nm = g => g.key === 'pinned' ? t('sm.pinned') : g.name; lpList = [];
+  const grid = l => `<div class="g">${l.map(a => { lpList.push(a); return `<div class="app" data-a="${lpList.length - 1}">${iconHtml(a.name, appKey(a))}<span>${esc(a.name)}</span></div>`; }).join('')}</div>`;
+  const pin = gs.find(g => g.key === 'pinned'), one = gs.find((g, i) => 'g' + i === lpCat);
+  $('#lpc').innerHTML = q || gs.length < 2 ? '' : [['', t('wg.all')], ...gs.map((g, i) => ['g' + i, nm(g)])].map(([k, l]) => `<button class="chip${k === lpCat ? ' on' : ''}" data-c="${k}" tabindex="-1">${esc(l)}</button>`).join(''); $('#lpc').style.display = $('#lpc').innerHTML ? '' : 'none';
+  const found = q && findApps(q); $('#lpp').innerHTML = q ? found.length ? grid(found) : `<p class="none">${esc(t('ov.noapps'))}</p>` : one ? grid(one.apps) : (pin ? `<h3>${esc(nm(pin))}</h3>${grid(pin.apps)}<h3>${esc(t('ov.all'))}</h3>` : '') + grid(D.apps || []);
+  $('#lpp').scrollTop = 0; lpPick(q ? 0 : -1); loadIcons($('#lpp'));
 }
-$('#lpq').addEventListener('input', () => { lpPage = 0; lpSel = 0; drawApps(); });
+function lpPick(i) { lpSel = Math.min(lpList.length - 1, i); all('#lpp .app').forEach((e, j) => e.classList.toggle('sel', j === lpSel)); const s = $('#lpp .sel'); if (s) s.scrollIntoView({ block: 'nearest' }); }
+function lpMove(k) { // to the nearest icon in that direction, also from one group to the next
+  const els = all('#lpp .app'); if (!els.length) return; if (lpSel < 0) return lpPick(0); if (k === 'ArrowRight' || k === 'ArrowLeft') return lpPick(Math.max(0, lpSel + (k === 'ArrowRight' ? 1 : -1)));
+  const b = els[lpSel].getBoundingClientRect(), dn = k === 'ArrowDown', c = els.map((e, i) => [i, e.getBoundingClientRect()]).filter(([, r]) => dn ? r.top > b.top + 4 : r.top < b.top - 4).sort(([, x], [, y]) => Math.abs(x.top - b.top) - Math.abs(y.top - b.top) || Math.abs(x.left - b.left) - Math.abs(y.left - b.left)); if (c[0]) lpPick(c[0][0]); }
+function closeMenu() { if (menu) menu.remove(); menu = null; }
+$('#lpq').addEventListener('input', () => { lpCat = ''; drawApps(); });
 $('#lp').addEventListener('click', e => {
-  const d = e.target.closest('[data-pg]'); if (d) { lpPage = +d.dataset.pg; drawApps(); return; }
-  const a = e.target.closest('[data-a]'); if (a) act({ k: 'launch', it: drawApps.list[+a.dataset.a] });
-  else if (e.target !== $('#lpq')) hide();
-});
-let wheelAt = 0;
-$('#lp').addEventListener('wheel', e => { if (Date.now() - wheelAt < 350 || Math.abs(e.deltaY) + Math.abs(e.deltaX) < 20) return; wheelAt = Date.now(); lpPage += (e.deltaY || e.deltaX) > 0 ? 1 : -1; drawApps(); }, { passive: true });
+  const c = e.target.closest('[data-c]'); if (c) { lpCat = c.dataset.c; drawApps(); return $('#lpq').focus(); }
+  const a = e.target.closest('[data-a]'); if (a && !menu) act({ k: 'launch', it: lpList[+a.dataset.a] }); else if (!e.target.closest('#lpb,.menu')) hide(); });
+addEventListener('mousedown', e => { if (menu && !menu.contains(e.target)) { closeMenu(); e.stopPropagation(); } }, true);
+$('#lp').addEventListener('contextmenu', e => {
+  const x = e.target.closest('[data-a]'); closeMenu(); if (!x) return; const a = lpList[+x.dataset.a], it = { name: a.name, path: a.path || '', uwp: a.uwp || '' }, pin = (D.groups || []).find(g => g.key === 'pinned'), on = !!pin && pin.apps.some(y => (y.path || '') === it.path && (y.uwp || '') === it.uwp);
+  const items = [[t('cx.open'), () => act({ k: 'launch', it: a })], 0, [t(on ? 'cx.sunpin' : 'cx.spin'), () => { api.pinStart(it, !on); if (on) pin.apps = pin.apps.filter(y => (y.path || '') !== it.path || (y.uwp || '') !== it.uwp); else if (pin) pin.apps.unshift(it); else D.groups = [{ key: 'pinned', name: '', apps: [it] }, ...(D.groups || [])]; drawApps(); }], [t('cx.pin'), () => api.pinApp(it)], ...(it.path ? [0, [t('cx.loc'), () => { api.showFile(it.path); hide(); }], [t('cx.admin'), () => { api.runAdmin(it.path); hide(); }]] : [])];
+  menu = document.createElement('div'); menu.className = 'pop menu gl'; menu.innerHTML = items.map((m, i) => m ? `<div class="mi" data-i="${i}"><span>${esc(m[0])}</span></div>` : '<hr>').join(''); document.body.append(menu);
+  const l = Math.min(e.clientX, innerWidth - menu.offsetWidth - 6), y = Math.min(e.clientY, innerHeight - menu.offsetHeight - 6); menu.style.left = l + 'px'; menu.style.top = y + 'px'; LG.line(menu, l + (D.x || 0), y + (D.y || 0));
+  menu.onmouseover = ev => menu.querySelectorAll('.mi').forEach(m => m.classList.toggle('on', m === ev.target.closest('.mi'))); menu.onclick = ev => { const m = ev.target.closest('.mi'); if (m) { closeMenu(); items[+m.dataset.i][1](); } }; });
 
 /* ---------- Search ---------- */
-const typeOf = p => /\.(jpe?g|png|gif|webp|bmp|heic)$/i.test(p) ? 'Image' : /\.(mp4|mkv|mov|avi|webm)$/i.test(p) ? 'Video' : /\.(mp3|wav|flac|m4a|ogg)$/i.test(p) ? 'Audio' : /\.pdf$/i.test(p) ? 'PDF' : /\.(docx?|odt|rtf|txt|md)$/i.test(p) ? 'Document' : /\.(xlsx?|csv|ods)$/i.test(p) ? 'Spreadsheet' : /\.(pptx?|odp)$/i.test(p) ? 'Presentation' : /\.(zip|rar|7z)$/i.test(p) ? 'Archive' : /\.(exe|msi)$/i.test(p) ? 'Program' : '';
-const SVG = { calc: '<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M8.5 12h1M12 12h0M15.5 12h0M8.5 16h1M12 16h0M15.5 16h0"/></svg>',
-  web: '<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>',
-  file: '<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.6" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>',
-  dir: '<svg viewBox="0 0 24 24" fill="#5aa0ff"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H10l2 2h7.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>' };
-function drawSearch(files) {
-  const q = $('#srq').value.trim(), rows = [];
-  if (q) {
-    const v = calc(q); if (v !== null) rows.push({ g: t('ov.calc'), html: `<div class="ri">${SVG.calc}</div><b>${esc(String(v))}</b><small>${esc(t('ov.copy'))}</small>`, a: { k: 'copy', t: String(v) } });
-    findApps(q).slice(0, 6).forEach((a, i) => rows.push({ g: i ? '' : t('ov.apps'), html: `<div class="ri" data-name="${esc(a.name)}">${iconHtml(a)}</div><b>${esc(a.name)}</b><small>${esc(t('ov.app'))}</small>`, a: { k: 'launch', it: a } }));
-    (files || []).forEach((f, i) => { const img = /\.(jpe?g|png|gif|webp|bmp)$/i.test(f.p);
-      rows.push({ g: i ? '' : t('ov.files'), html: `<div class="ri" data-name="${esc(f.n)}">${f.d ? SVG.dir : img ? `<img src="${esc('file:///' + encodeURI(f.p.replace(/\\/g, '/')).replace(/#/g, '%23').replace(/\?/g, '%3F'))}" style="border-radius:4px;object-fit:cover">` : SVG.file}</div><b>${esc(f.n)}</b><small>${esc(f.p)}</small>`, a: { k: 'file', p: f.p } }); });
-    rows.push({ g: t('ov.web'), html: `<div class="ri">${SVG.web}</div><b>${esc(t('ov.websearch').replace('{q}', q))}</b>`, a: { k: 'web', q } });
-  }
-  srRows = rows; srSel = Math.min(srSel, Math.max(0, rows.length - 1));
-  const r = $('#srr'); r.innerHTML = rows.map((x, i) => `${x.g ? `<div class="grp">${esc(x.g)}</div>` : ''}<div class="row${i === srSel ? ' sel' : ''}" data-r="${i}">${x.html}</div>`).join('');
-  loadIcons(r); const s = r.querySelector('.sel'); if (s) s.scrollIntoView({ block: 'nearest' });
+const kindOf = p => { const m = [[/\.(jpe?g|png|gif|webp|bmp|heic)$/i, 'image'], [/\.(exe|msi|lnk)$/i, 'app']].find(([r]) => r.test(p)); return m ? m[1] : ''; };
+const PANES = [['style', 'monitor'], ['widgets', 'apps'], ['presets', 'layout'], ['looks', 'theme'], ['bar', 'dock'], ['general', 'gear'], ['help', 'info'], ...[['wifi', 'wifi'], ['bt', 'bt'], ['net', 'net'], ['notif', 'bell'], ['sound', 'vol'], ['focus', 'moon'], ['display', 'sun'], ['wallpaper', 'image'], ['battery', 'battery'], ['lock', 'lock'], ['privacy', 'hand'], ['accounts', 'user'], ['programs', 'grid'], ['keyboard', 'keyboard'], ['mouse', 'mouse'], ['date', 'clock'], ['lang', 'globe'], ['storage', 'disk'], ['access', 'access'], ['about', 'info']].map(([k, i]) => ['pc.' + k, i])];
+const ACTIONS = [['ov.dark', 'theme', { k: 'theme' }], ['mb.lock', 'lock', { k: 'power', a: 'lock' }], ['mb.sleep', 'moon', { k: 'power', a: 'sleep' }], ['mb.restart', 'refresh', { k: 'power', a: 'restart' }], ['mb.shutdown', 'power', { k: 'power', a: 'shutdown' }], ['mb.logout', 'user', { k: 'power', a: 'logout' }]];
+function drawSearch() {
+  const q = $('#srq').value.trim(), rows = [], add = (icon, text, sub, a) => rows.push({ icon, text, sub, a }), G = k => `<div class="im">${GI(k, '100%')}</div>`, words = q.toLowerCase();
+  if (q) { const v = calc(q), hit = s => { const n = s.toLowerCase(); return n.startsWith(words) || (words.length > 2 && n.includes(words)); };
+    if (v !== null) add(G('calc'), String(v), t('ov.copy'), { k: 'copy', t: String(v) });
+    findApps(q).slice(0, 5).forEach(a => add(iconHtml(a.name, appKey(a)), a.name, t('ov.app'), { k: 'launch', it: a }));
+    ACTIONS.filter(x => hit(t(x[0]))).forEach(([k, i, a]) => add(G(i), t(k).replace('…', ''), t('ov.act'), a));
+    PANES.filter(x => hit(t('tab.' + x[0]))).slice(0, 3).forEach(([k, i]) => add(G(i), t('tab.' + k), t('ov.set'), { k: 'settings', p: k }));
+    srFiles.slice(0, 6).forEach(f => add(f.d ? G('folder') : kindOf(f.p) === 'image' ? `<div class="im"><img src="${esc('file:///' + encodeURI(f.p.replace(/\\/g, '/')).replace(/#/g, '%23').replace(/\?/g, '%3F'))}" alt=""></div>` : G('file'), f.n, f.p, { k: 'file', p: f.p }));
+    add(G('globe'), t('ov.websearch', { q }), '', { k: 'web', q }); }
+  srRows = rows; srPick(Math.min(srSel, Math.max(0, rows.length - 1)));
 }
-let srT = 0, srFiles = [];
-$('#srq').addEventListener('input', () => {
-  srSel = 0; const q = $('#srq').value.trim(); if (q !== filesQ) srFiles = srFiles.filter(f => f.n.toLowerCase().includes(q.toLowerCase())); drawSearch(srFiles);
-  clearTimeout(srT); srT = setTimeout(() => { const q2 = $('#srq').value.trim(); filesQ = q2; api.ovFiles(q2).then(f => { if ($('#srq').value.trim() === q2) { srFiles = f || []; drawSearch(srFiles); } }).catch(() => {}); }, 180);
-});
-$('#sr').addEventListener('click', e => { const r = e.target.closest('[data-r]'); if (r) act(srRows[+r.dataset.r].a); else if (!e.target.closest('#srb')) hide(); });
+function srPick(i) { if (i !== srSel) sure = -1; srSel = i; patch($('#srr'), srRows.map((x, j) => `<div class="row${j === srSel ? ' sel' : ''}" data-r="${j}">${x.icon}<b>${esc(sure === j ? t('mb.sure') : x.text)}</b><small>${esc(x.sub)}</small></div>`).join('')); loadIcons($('#srr')); const s = $('#srr .sel'); if (s) s.scrollIntoView({ block: 'nearest' }); }
+function srGo(i) { const r = srRows[i]; if (!r) return; if (/restart|shutdown|logout/.test(r.a.a || '') && sure !== i) { srSel = sure = i; return srPick(i); } act(r.a); }
+$('#srq').addEventListener('input', () => { const q = $('#srq').value.trim(); srSel = 0; sure = -1; srFiles = srFiles.filter(f => f.n.toLowerCase().includes(q.toLowerCase())); drawSearch();
+  clearTimeout(srT); srT = setTimeout(() => api.ovFiles(q).then(f => { if ($('#srq').value.trim() === q && mode() === 'search') { srFiles = f || []; drawSearch(); } }).catch(() => {}), 120); });
+$('#sr').addEventListener('click', e => { const r = e.target.closest('[data-r]'); if (r) srGo(+r.dataset.r); else if (!e.target.closest('#srb')) hide(); });
 
 /* ---------- App switcher ---------- */
-function drawSwitch() {
-  $('#swb').innerHTML = (D.wins || []).map((w, i) => `<div class="sa${i === D.sel ? ' sel' : ''}" data-s="${i}" data-name="${esc(w.title)}"><div class="im">${w.path ? iconHtml(w, w.path) : `<div class="ph">${esc((w.title || '?')[0])}</div>`}</div><span>${esc(w.name === 'explorer' || !w.name ? w.title : w.name[0].toUpperCase() + w.name.slice(1))}</span></div>`).join('');
-  loadIcons($('#swb'));
-}
+const swName = w => w.app || (w.name === 'explorer' || !w.name ? w.title : w.name[0].toUpperCase() + w.name.slice(1));
+function drawSwitch(moved) { if (!moved) { $('#swr').innerHTML = (D.wins || []).map((w, i) => `<div class="sa" data-s="${i}">${iconHtml(swName(w), w.path)}</div>`).join(''); loadIcons($('#swr')); }
+  const n = (D.wins || []).length, room = Math.max(1, Math.floor((innerWidth - 112) / 88)), off = Math.max(0, Math.min(n - room, D.sel - Math.floor(room / 2))); // more apps than fit: the row slides
+  $('#swr').style.transform = `translateX(${-off * 88}px)`; $('#sws').style.transition = moved ? '' : 'none'; $('#sws').style.transform = `translateX(${(D.sel - off) * 88}px)`; $('#swn').textContent = D.wins[D.sel] ? swName(D.wins[D.sel]) : ''; }
 $('#sw').addEventListener('click', e => { const s = e.target.closest('[data-s]'); if (s) act({ k: 'sel', i: +s.dataset.s }); else hide(); });
 
-/* ---------- keys and opening ---------- */
+/* ---------- keys, opening and closing ---------- */
 addEventListener('keydown', e => {
-  const m = document.body.dataset.m;
-  if (e.key === 'Escape') { if (m === 'apps' && $('#lpq').value) { $('#lpq').value = ''; drawApps(); } else hide(); return; }
-  if (m === 'search') {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); srSel = (srSel + (e.key === 'ArrowDown' ? 1 : -1) + srRows.length) % Math.max(1, srRows.length); drawSearch(srFiles); }
-    else if (e.key === 'Enter' && srRows[srSel]) act(srRows[srSel].a);
-  } else if (m === 'apps') {
-    const list = drawApps.list || [];
-    if (e.key === 'Enter' && list.length) { act({ k: 'launch', it: list[$('#lpq').value ? lpSel : 0] }); return; }
-    if (e.key === 'ArrowRight' && !$('#lpq').value) { lpPage++; drawApps(); }
-    else if (e.key === 'ArrowLeft' && !$('#lpq').value) { lpPage--; drawApps(); }
-    else if (/^Arrow/.test(e.key) && $('#lpq').value) { e.preventDefault(); const G = grid(); lpSel += { ArrowRight: 1, ArrowLeft: -1, ArrowDown: G.cols, ArrowUp: -G.cols }[e.key]; lpSel = Math.max(0, Math.min(list.length - 1, lpSel)); lpPage = Math.floor(lpSel / G.per); drawApps(); }
-    else if (document.activeElement !== $('#lpq') && e.key.length === 1) $('#lpq').focus(); // typing anywhere filters
-  } else if (m === 'overview') {
-    const ws = D.wins || [], cur = $('.win.sel'); let i = cur ? +cur.dataset.i : -1;
-    if (/^Arrow/.test(e.key) && ws.length) { i = (i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1) + ws.length) % ws.length; document.querySelectorAll('.win').forEach((el, j) => el.classList.toggle('sel', j === i)); }
-    else if (e.key === 'Enter' && i >= 0) act({ k: 'focus', hwnd: ws[i].hwnd });
-  }
+  const m = mode(), arrow = /^Arrow/.test(e.key); if (e.key === 'Escape') { if (menu) return closeMenu(); return hide(); }
+  if (m === 'search') { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (srRows.length) srPick((srSel + (e.key === 'ArrowDown' ? 1 : -1) + srRows.length) % srRows.length); } else if (e.key === 'Enter') srGo(srSel); }
+  else if (m === 'apps') { const typing = $('#lpq').value && /Left|Right/.test(e.key) && lpSel <= 0 && e.key === 'ArrowLeft'; if (e.key === 'Enter' && lpList.length && (lpSel >= 0 || $('#lpq').value)) act({ k: 'launch', it: lpList[Math.max(0, lpSel)] }); else if (arrow && !typing) { e.preventDefault(); lpMove(e.key); } else if (e.key.length === 1) $('#lpq').focus(); }
+  else if (m === 'overview') { const ws = D.wins || [], cur = $('.win.sel'); let i = cur ? +cur.dataset.i : -1;
+    if (arrow && ws.length) { i = (i + (/Right|Down/.test(e.key) ? 1 : -1) + ws.length) % ws.length; all('.win').forEach((el, j) => el.classList.toggle('sel', j === i)); } else if (e.key === 'Enter' && i >= 0) act({ k: 'focus', hwnd: ws[i].hwnd }); }
 });
-api.on('ov-open', d => {
-  anims.splice(0).forEach(a => a.cancel()); clearTimeout(closeT);
-  D = d || {}; LANG = D.lang && LOC[D.lang] ? D.lang : 'en';
-  document.body.dataset.m = D.mode; document.body.dataset.th = D.theme || '';
-  document.body.style.setProperty('--wall', D.wall ? `url("${D.wall}")` : 'none');
-  if (D.ac) document.body.style.setProperty('--ac', D.ac);
-  ['#lpq', '#srq'].forEach(s => { $(s).placeholder = t('ov.search'); });
-  if (D.mode === 'overview') { drawOverview(); flyIn(); }
-  if (D.mode === 'apps') { $('#lpq').value = ''; lpPage = 0; lpSel = 0; drawApps(); setTimeout(() => $('#lpq').focus(), 30); }
-  if (D.mode === 'search') { $('#srq').value = ''; srRows = []; srFiles = []; filesQ = ''; drawSearch([]); setTimeout(() => $('#srq').focus(), 30); }
-  if (D.mode === 'switch') drawSwitch();
-  if (glass[D.mode]) glass[D.mode].then(LG.shoot);
+let closeT = 0; const clear = () => { document.body.dataset.m = ''; document.body.classList.remove('out'); $('#ovg').innerHTML = ''; closeMenu(); };
+api.on('ov-open', async d => {
+  await locales; clearTimeout(closeT); clear(); D = d || {}; LANG = D.lang && LOC[D.lang] ? D.lang : 'en'; LG.accent(D.accent); LG.size(D.sw || innerWidth, D.sh || innerHeight);
+  document.body.dataset.m = D.mode; $('#lpq').placeholder = t('ov.search'); $('#srq').placeholder = t('ov.placeholder'); $('#lpq').value = $('#srq').value = ''; lpCat = ''; srFiles = []; srSel = 0;
+  if (D.mode === 'overview') drawOverview(true); if (D.mode === 'apps') drawApps(); if (D.mode === 'search') drawSearch(); if (D.mode === 'switch') drawSwitch();
+  const b = { apps: '#lpb', search: '#srb', switch: '#swb' }[D.mode]; if (b) { const e = $(b); e.classList.remove('shot'); LG.line(e, e.offsetLeft + (D.x || 0), e.offsetTop + (D.y || 0)); if (D.over) LG.shoot(e); }
+  if (D.mode === 'apps') $('#lpq').focus(); if (D.mode === 'search') $('#srq').focus();
 });
-api.on('ov-sel', i => { D.sel = i; drawSwitch(); });
-let closeT = 0;
-api.on('ov-close', () => { closeAnim(); clearTimeout(closeT); closeT = setTimeout(() => { anims.splice(0).forEach(a => a.cancel()); document.body.dataset.m = ''; }, 300); });
+api.on('ov-sel', i => { D.sel = i; drawSwitch(true); });
+api.on('ov-pics', ps => { if (mode() !== 'overview') return; const m = new Map(ps); D.wins.forEach((w, i) => { if (w.thumb || !m.get(w.hwnd)) return; w.thumb = m.get(w.hwnd); const el = $(`.win[data-i="${i}"] .pic`); if (!el) return;
+  const im = new Image(); im.className = 't'; im.alt = ''; im.src = w.thumb; im.decode().then(() => { el.replaceChildren(im); im.animate([{ opacity: 0 }, { opacity: 1 }], 120); }).catch(() => {}); }); });
+api.on('ov-close', () => { document.body.classList.add('out'); closeMenu(); if (mode() === 'overview') fly((D.wins || []).map(w => w.rect && !w.min ? w.rect : null), false, true); clearTimeout(closeT); closeT = setTimeout(clear, mode() === 'overview' ? 345 : 155); }); // empty before the window hides, or the next time it opens it shows the old picture for a moment

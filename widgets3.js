@@ -44,7 +44,7 @@ Object.assign(EXTRA_TYPES, {
   ledclock: { w: 320, h: 120, o: {}, html: () => { const [h, m] = W3HM(); return `<div class="in">${ledHtml(h + ':' + m)}</div>`; } },
   tearcal: { w: 180, h: 200, o: {}, html: () => { const d = new Date();
     return `<div class="tear"><div class="th">${esc(d.toLocaleDateString(loc(), { month: 'long' }))}</div><b>${d.getDate()}</b><small>${esc(d.toLocaleDateString(loc(), { weekday: 'long' }))}</small></div>`; } },
-  rings: { w: 220, h: 220, o: {}, html: () => { const g = feed('gpu', '', 2000), gu = g && !g.error ? g.util : 0;
+  rings: { w: 220, h: 220, o: {}, html: () => { const g = feed('gpu', '', 10000), gu = g && !g.error ? g.util : 0;
     return `<div class="rgs"><svg viewBox="0 0 100 100">${arc(42, S.cpu, '#ff375f')}${arc(31, S.ram, '#a6ff00')}${arc(20, gu, '#00d4ff')}</svg><div class="rl"><span style="color:#ff375f">CPU ${S.cpu || 0}%</span><span style="color:#a6ff00">RAM ${S.ram || 0}%</span><span style="color:#00d4ff">GPU ${gu}%</span></div></div>`; } },
   habit: { w: 300, h: 180, o: { habits: 'Workout\nRead\nNo sugar', done: {} }, f: [['habits', 'area', 'f.habits']],
     html: (o, w) => { const hs = habLines(o); if (!hs.length) return `<div class="in"><small>${t('w.todoempty')}</small></div>`; const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
@@ -103,7 +103,7 @@ Object.assign(EXTRA_TYPES, {
     const wd = [...Array(7)].map((_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(loc(), { weekday: 'narrow' }));
     return `<div class="mcal"><div class="ml"><small>${esc(d.toLocaleDateString(loc(), { weekday: 'long' }))}</small><b>${d.getDate()}</b><span>${t('w.noevents')}</span></div>
       <div class="mg"><em>${esc(d.toLocaleDateString(loc(), { month: 'long' }))}</em><div>${wd.map(x => `<i class="h">${x}</i>`).join('')}${'<i></i>'.repeat(first)}${[...Array(days)].map((_, i) => `<i class="${i + 1 === d.getDate() ? 'td' : ''}">${i + 1}</i>`).join('')}</div></div></div>`; } },
-  macbatt: { w: 330, h: 160, o: {}, html: () => { const g = feed('gpu', '', 2000), gu = g && !g.error ? g.util : 0, b = S.bat;
+  macbatt: { w: 330, h: 160, o: {}, html: () => { const g = feed('gpu', '', 10000), gu = g && !g.error ? g.util : 0, b = S.bat;
     return `<div class="mbat">${b && b.level != null ? macRing(Math.round(b.level * 100), b.level <= .2 ? '#ff453a' : '#30d158', 'battery', Math.round(b.level * 100) + '%') : macRing(S.disk ? S.disk.pct : 0, '#0a84ff', 'disk', 'Disk ' + (S.disk ? S.disk.pct : 0) + '%')}
       ${macRing(S.cpu, '#30d158', 'cpu', 'CPU ' + (S.cpu || 0) + '%')}${macRing(S.ram, '#ff9f0a', 'ram', 'RAM ' + (S.ram || 0) + '%')}${macRing(gu, '#bf5af2', 'monitor', 'GPU ' + gu + '%')}</div>`; } },
   macremind: { w: 330, h: 200, o: { title: 'Reminders', items: 'Buy milk\nCall the dentist\nx Pay the rent\nBook flights' }, f: [['title', 'text', 'f.label'], ['items', 'area', 'f.todo']],
@@ -114,7 +114,7 @@ Object.assign(EXTRA_TYPES, {
     html: o => { const ls = String(o.text || '').split('\n'); return `<div class="mnote"><div class="nh">${GI('edit', '100%')}<span>${t('w.notes')}</span></div><b>${esc(ls[0] || '')}</b><p>${esc(ls.slice(1).join('\n'))}</p></div>`; } },
   macweather: { w: 170, h: 170, o: { city: 'Copenhagen' }, f: [['city', 'text', 'f.city']],
     html: o => { const d = wxOf(o.city), hr = new Date().getHours(), night = hr < 7 || hr >= 17;
-      if (!d) return `<div class="mwx clear${night ? ' n' : ''}"><b>${esc(o.city || '')}</b><span class="tp">--°</span><small>…</small></div>`;
+      if (!d) return `<div class="mwx clear${night ? ' n' : ''}"><b>${esc(o.city || '')}</b><span class="tp"></span><small>${S.wx[(o.city || '').trim().toLowerCase()]?.busy ? '' : t('w.nowx')}</small></div>`;
       const k = wxKind(d.code); return `<div class="mwx ${k}${night ? ' n' : ''}"><b>${esc(d.city)} ${GI('send', '10')}</b><span class="tp">${d.temp}°</span><small>${t('wx.' + k)}</small></div>`; } }
 });
 
@@ -199,12 +199,13 @@ Object.assign(EXTRA_TYPES, {
 
 Object.assign(EXTRA_TYPES, {
   pulsebar: { w: 440, h: 40, o: { items: [{ k: 'media' }, { k: 'clock' }], look: 'pulse', hideIdle: false }, html: (o, w) => TYPES.island.html({ ...o, look: 'pulse' }, w) },
-  menubar: { w: 1200, h: 30, o: { app: '', look: 'classic', mat: 'glass' }, f: [['app', 'text', 'f.mbapp'], ['look', 'sel:classic,floating,islands,pills', 'f.mblook'], ['mat', 'sel:glass,frosted,solid', 'f.mbmat']], html: o => { const d = new Date(), app = o.app || S.fgApp || 'Widgdows', v = S.vol || {};
-    return `<div class="mbar lk-${esc(o.look || 'classic')} mt-${esc(o.mat || 'glass')}"><span class="ml2"><i class="mlogo mh" data-act="mbm:system"><img src="assets/icon.png" alt=""></i><b class="mh" data-act="mbm:app">${esc(app)}</b><span class="mh" data-act="mbm:window">${t('mb.window')}</span><span class="mh" data-act="ov:apps">${t('mb.apps')}</span><span class="mh" data-act="files">${t('mb.files')}</span></span>
-      <span class="mr2">${S.bat ? `<span>${GI('battery', '100%')}<small>${Math.round(S.bat.level * 100)}%</small></span>` : ''}<span class="mbq" data-act="ov:search" title="${t('mb.search')}">${GI('search', '100%')}</span><span class="mbq" data-act="notif" title="Notifications">${GI('bell', '100%')}</span>
-      <span class="mbq" data-act="qs" title="${t('qs.title')}">${GI('wifi', '100%')}${GI(v.m ? 'mute' : 'vol', '100%')}<span class="md">${esc(d.toLocaleDateString(loc(), { weekday: 'short', day: 'numeric', month: 'short' }))}</span><b>${hm(d).join(':')}</b></span></span></div>`; } }
+  menubar: { w: 1200, h: 28, o: { app: '' }, f: [['app', 'text', 'f.mbapp']], html: o => { const d = new Date(), m = S.media || {}, on = !!(m.title && m.playing), v = S.vol || {};
+    const bg = (S.wins || []).some(x => x.vis === false);
+    return `<div class="mbg gl"></div><div class="mbar"><span class="ml"><i class="mh mlogo" data-pop="system" aria-label="Widgdows"><img src="assets/icon.png" alt=""></i><b class="mh" data-pop="app">${esc(o.app || S.fgApp || t('mb.desktop'))}</b><span class="mh" data-pop="window">${t('mb.window')}</span><span class="mh" data-pop="go">${t('mb.go')}</span></span>
+      ${m.title && on || S.liveKeep > Date.now() && m.title ? `<span class="live${on ? ' on' : ''}" data-pop="live" data-k="live">${S.art ? `<img src="${S.art}" alt="">` : GI('note', '14')}<span>${esc(m.title)}</span><i class="eqs"><u></u><u></u><u></u></i></span>` : ''}
+      <span class="mr">${bg ? `<span class="mh" data-pop="bg" aria-label="${t('mb.bg')}">${GI('down', '14')}</span>` : ''}${S.bat ? `<span class="mh" data-pop="batt"><small>${Math.round(S.bat.level * 100)}%</small>${BATT(S.bat.level, S.bat.charging)}</span>` : ''}${v.m ? `<span class="mh" data-pop="cc">${GI('mute', '16')}</span>` : ''}<span class="mh" data-act="ov:search" aria-label="${t('mb.search')}">${GI('search', '15')}</span><span class="mh" data-pop="cc" aria-label="${t('qs.title')}">${GI('controls', '16')}</span>
+      <span class="mh" data-act="notif">${esc(d.toLocaleDateString(loc(), { weekday: 'short', day: 'numeric', month: 'short' }).replace(/[.,]/g, ''))}&ensp;<b>${timeStr(d)}</b></span></span></div>`; } }
 });
-EXTRA_TYPES.menubar.s = { bg: '#1c1c1e', a: 0.35, blur: 24, r: 0, c: '#ffffff', shape: 'rect' };
 EXTRA_TYPES.pulsebar.s = { bg: '#000000', a: 1, blur: 0, r: 999, c: '#ffffff', shape: 'pill' };
 
 function x3Click(k, id, n, w, touch, act) {

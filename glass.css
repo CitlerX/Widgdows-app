@@ -1,26 +1,47 @@
-/* Liquid Glass, shared by every Widgdows window. See glass.js for the lens. */
-:root{--lg-red:#d92038;--lg-redhi:#f04453;--lg-tint:rgba(24,18,26,.34);--lg-fill:rgba(255,255,255,.1);--lg-fill2:rgba(255,255,255,.17);--lg-tx:#fff;--lg-mut:rgba(255,255,255,.7);
-  --lg-rim:inset 1px 1px .5px rgba(255,255,255,.5),inset -1px -1px .5px rgba(255,255,255,.2),inset 0 0 0 .5px rgba(255,255,255,.14);
-  --lg-drop:0 18px 44px rgba(0,0,0,.3),0 2px 8px rgba(0,0,0,.16);--lg-spring:cubic-bezier(.3,1.35,.5,1)}
-/* a panel inside an app window */
-.glp{background:var(--lg-tint);backdrop-filter:blur(24px) saturate(1.5);box-shadow:var(--lg-rim),var(--lg-drop)}
-/* the app window's own background: your wallpaper, out of focus */
-.lgw::before{content:'';position:fixed;inset:-30px;z-index:-1;background:radial-gradient(70% 60% at 85% 10%,#7a1c33,transparent 70%),radial-gradient(60% 70% at 10% 90%,#2b3a63,transparent 70%),#1d1622}
-.lgw.haswp::before{background:var(--wp) center/cover;filter:blur(12px) saturate(1.35) brightness(var(--lgd,.62))}
-/* the bent copy of that wallpaper under a panel */
-.lgs{--lgb:15px;box-shadow:none}.lgs::before{filter:blur(var(--lgb)) saturate(1.6) brightness(var(--lgd,.62)) var(--lens,)}.lgs+*{position:relative;z-index:1}.lgs.on+*{background:rgba(28,20,30,.36)!important}
-/* glass over the desktop or other apps: a copy of the picture behind, bent by the lens. --gt tint, --dim veil for readable text, --lr corner */
-.w.glass::before,.lgb::before{content:'';position:absolute;inset:-40px;z-index:-1;pointer-events:none;will-change:transform;clip-path:inset(40px round var(--lr,0px));
-  background:linear-gradient(var(--gt,transparent) 0 0),linear-gradient(var(--dim,transparent) 0 0),var(--wp) no-repeat;background-size:auto,auto,var(--wpw,var(--sw)) var(--wph,var(--sh));
-  background-position:0 0,0 0,calc(var(--gx) + 40px + var(--wpx,0px)) calc(var(--gy) + 40px + var(--wpy,0px));filter:blur(var(--lgb,3px)) saturate(1.45) var(--lens,)}
-.w.glass{isolation:isolate;box-shadow:0 12px 32px rgba(0,0,0,.24),0 1px 5px rgba(0,0,0,.14),inset 0 0 22px rgba(255,255,255,.1)!important}
-.w.glass:not([class*="fin-"])::after,.w.glass.fin-liquid::after{content:'';position:absolute;inset:0;z-index:6;pointer-events:none;border-radius:inherit;padding:1.3px;
-  background:linear-gradient(135deg,rgba(255,255,255,.85),rgba(255,255,255,.16) 26%,rgba(255,255,255,.05) 50%,rgba(255,255,255,.14) 74%,rgba(255,255,255,.62));-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
-.w.glass.wsz::after{background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,.2)) top/100% 1px no-repeat;-webkit-mask:none;padding:0}
-.w.glass.fin-liquid .mwx{background:none}
-.w.glass.fin-liquid{background:transparent!important;backdrop-filter:none!important}
-.lgb{position:fixed;isolation:isolate;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .16s;--lgb:7px;box-shadow:var(--lg-drop)}.lgb.on{opacity:1}
-.lgp{--t:linear-gradient(var(--thm,rgba(26,20,28,.5)) 0 0);background:var(--t)!important;backdrop-filter:none!important;box-shadow:var(--lg-rim),var(--lg-drop)!important}
-.lgb:not(.shot)+.lgp{background:var(--t),var(--t),var(--t)!important} /* nothing to look through: a darker sheet, so text stays readable */
-@media (prefers-reduced-transparency:reduce){:root{--lg-tint:rgba(30,24,32,.95)}.glp{backdrop-filter:none}.lgp{background:#241c26!important}}
+/* The Widgdows design system: one neutral glass, one hairline, one shadow, one spring. Shared by every window.
+   Dark and light follow Windows (main.js sets nativeTheme.themeSource when you choose one yourself). Glass itself is drawn in glass.js. */
+:root{color-scheme:light dark;
+  --glass:rgb(30 30 32/.62);--solid:#2a2a2c;--win:#1e1e20;--side:#29292c;--group:rgb(255 255 255/.07);--hover:rgb(255 255 255/.09);--field:rgb(255 255 255/.09);
+  --tx:rgb(255 255 255/.92);--tx2:rgb(255 255 255/.6);--tx3:rgb(255 255 255/.36);--line:rgb(255 255 255/.1);--out:rgb(0 0 0/.5);--edge:rgb(255 255 255/.16);--knob:#fff;--track:rgb(255 255 255/.18);
+  --acc:#0a84ff;--good:#30d158;--warn:#ff9f0a;--bad:#ff453a;
+  --rim:inset 0 0 0 1px var(--edge),0 0 0 .5px var(--out);--sh:0 10px 30px rgb(0 0 0/.28);--shw:0 22px 60px rgb(0 0 0/.38);
+  --spring:linear(0,.075,.226,.389,.535,.656,.751,.823,.876,.915,.943,.962,.976,.986,.992,.997,1) 340ms;
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--head:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif}
+@media (prefers-color-scheme:light){:root{
+  --glass:rgb(246 246 248/.68);--solid:#f2f2f4;--win:#fff;--side:#f0f0f3;--group:rgb(0 0 0/.045);--hover:rgb(0 0 0/.06);--field:rgb(0 0 0/.06);
+  --tx:rgb(0 0 0/.86);--tx2:rgb(0 0 0/.55);--tx3:rgb(0 0 0/.32);--line:rgb(0 0 0/.09);--out:rgb(0 0 0/.16);--edge:rgb(255 255 255/.7);--track:rgb(0 0 0/.13);
+  --acc:#0a6cff;--good:#28a745;--warn:#e08600;--bad:#e0342b}}
+/* Glass: the wallpaper, blurred once and kept as a small picture (--wpb), placed so it lines up with the real one, under one even tint.
+   ::after is the same for what really is behind (another window), and fades in when that picture is ready. No live filters anywhere. */
+.gl{isolation:isolate;color:var(--tx);box-shadow:var(--rim),var(--sh)}
+.gl::before,.gl.shot::after{content:'';position:absolute;inset:0;z-index:-2;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(var(--glass) 0 0),var(--wpb,none) var(--gx,0px) var(--gy,0px)/var(--sw,100vw) var(--sh2,100vh) no-repeat,var(--solid)}
+.gl.shot::after{z-index:-1;background:linear-gradient(var(--glass) 0 0),var(--bh) 0 0/100% 100% no-repeat,var(--solid);animation:gl-in .16s ease-out}
+@keyframes gl-in{from{opacity:0}}
+@media (prefers-reduced-transparency:reduce){.gl::before,.gl.shot::after{background:var(--solid)}}
+/* popovers and menus */
+.pop{position:fixed;z-index:60;font:13px/18px var(--font);user-select:none;transition:opacity .16s ease-out}
+.pop.grow{animation:pop-in var(--spring)}
+@keyframes pop-in{from{opacity:0;transform:scale(.96)}}
+.pop.out{opacity:0;pointer-events:none}
+.menu{min-width:200px;max-width:320px;max-height:70vh;overflow:auto;padding:5px;border-radius:12px;transition-duration:.14s;scrollbar-width:none}
+.mi{display:flex;align-items:center;gap:8px;min-height:24px;padding:3px 10px;border-radius:7px;white-space:nowrap;cursor:default}
+.mi>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.mi>small{margin-left:18px;font-size:13px;color:var(--tx2)}.mi svg{width:15px;height:15px;flex:none}.mi img{width:18px;height:18px;flex:none;object-fit:contain}
+.mi.on{background:var(--acc);color:#fff}.mi.on>small{color:rgb(255 255 255/.8)}.mi.off{color:var(--tx3)}.mi.off.on{background:none}
+.menu hr{border:0;height:1px;margin:5px 10px;background:var(--line)}.menu .mt{padding:3px 10px 2px;font-size:11px;font-weight:600;color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:28px;padding:4px 12px;border:0;border-radius:8px;background:var(--field);color:var(--tx);font:500 13px/18px var(--font);white-space:nowrap;cursor:default;transition:background .09s,scale .09s}
+.btn:hover{background:var(--track)}.btn:active{scale:.97}.btn.p{background:var(--acc);color:#fff}.btn.p:hover{background:color-mix(in srgb,var(--acc) 88%,#fff)}.btn.r{color:var(--bad)}.btn:disabled{opacity:.4;pointer-events:none}.btn.i{padding:4px;width:28px}.btn svg{width:15px;height:15px;flex:none}
+.fld{width:100%;min-height:28px;padding:4px 9px;border:0;border-radius:8px;outline:0;background:var(--field);color:var(--tx);font:13px/18px var(--font);user-select:text}
+textarea.fld{resize:vertical;display:block}select.fld{padding-right:6px}select.fld option{background:var(--solid);color:var(--tx)}.fld::placeholder{color:var(--tx2)}
+input[type=color].fld{width:44px;padding:3px;height:28px}input[type=color].fld::-webkit-color-swatch-wrapper{padding:0}input[type=color].fld::-webkit-color-swatch{border:0;border-radius:6px}
+.sw{appearance:none;position:relative;flex:none;width:38px;height:22px;margin:0;border-radius:11px;background:var(--track);transition:background .16s;cursor:default}
+.sw::before{content:'';position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.3);transition:transform var(--spring)}
+.sw:checked{background:var(--acc)}.sw:checked::before{transform:translateX(16px)}.sw:disabled{opacity:.4}
+.sl{appearance:none;width:100%;height:20px;margin:0;background:linear-gradient(to right,var(--acc) var(--v,50%),var(--track) 0) center/100% 4px no-repeat;border-radius:2px;outline:0;cursor:default}
+.sl::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 0 0 .5px rgb(0 0 0/.18),0 1px 4px rgb(0 0 0/.3)}.sl:disabled{opacity:.4}
+:is(.btn,.fld,.sw,.sl,.nv,.rw.go,.wgi,summary):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.fld:focus-visible{outline-offset:-1px}
+::selection{background:color-mix(in srgb,var(--acc) 45%,transparent)}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:var(--track);border-radius:5px;border:2px solid transparent;background-clip:padding-box}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

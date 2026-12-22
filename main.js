@@ -4,9 +4,9 @@ const { spawn, execFile } = require('child_process');
 
 let mediaAt = 0, winsAt = 0, tbReady = false, ghToken = null, lastWp = 0;
 const wins = new Map(); // display-id -> BrowserWindow (one overlay per screen)
-let glassProc = null, deskProc = null, tray, binProc = null, volProc = null, mediaProc, winProc, tbProc, tbCfg = null, editing = false;
-let appWin = null, quitting = false;
-let startWin = null, notchWin = null, lastStartHide = 0, winkeyProc = null, winkeyOn = false, lastTitle = '', artBusy = false, appCache = null, appCacheAt = 0;
+let glassProc = null, deskProc = null, tray, binProc = null, volProc = null, mediaProc, winProc, tbProc, tbCfg = null;
+let appWin = null, ovWin = null, quitting = false;
+let notchWin = null, winkeyProc = null, winkeyOn = false, lastTitle = '', artBusy = false, appCache = null, appCacheAt = 0;
 process.on('uncaughtException', e => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'debug.log'), new Date().toTimeString().slice(0, 8) + ' UNCAUGHT ' + (e && e.stack || e) + '\n'); } catch {} });
 process.on('unhandledRejection', e => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'debug.log'), new Date().toTimeString().slice(0, 8) + ' REJECTED ' + (e && e.stack || e) + '\n'); } catch {} });
 let dockShown = true;
@@ -23,7 +23,7 @@ const cfgFile = () => path.join(app.getPath('userData'), 'layout.json');
 const unpacked = f => path.join(__dirname, f).replace('app.asar', 'app.asar.unpacked');
 const psArgs = (f, ...extra) => ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', unpacked(f), ...extra];
 const iconCache = new Map();
-const all = (ch, d) => [...wins.values(), ...topWins.values(), appWin, notchWin, startWin, typeof macWin === 'undefined' ? null : macWin].forEach(w => { if (w && !w.isDestroyed()) w.webContents.send(ch, d); });
+const all = (ch, d) => [...wins.values(), ...topWins.values(), appWin, notchWin, ovWin].forEach(w => { if (w && !w.isDestroyed()) w.webContents.send(ch, d); });
 
 /* ===== Saved settings: { taskbar, screens: { <display-id>: { widgets } } } ===== */
 function readCfg() {
@@ -41,18 +41,8 @@ const writeCfg = c => {
 };
 
 /* ===== Windows ===== */
-function setEditFor(w, v) {
-  if (w.isDestroyed()) return;
-  w.setIgnoreMouseEvents(!v, { forward: true });
-  if (v) w.show();
-  w.webContents.send('edit', v);
-}
-function setEdit(v) {
-  editing = v; setTimeout(deskSync, 50); wins.forEach(w => setEditFor(w, v));
-  if (v) { const f = wins.get(screen.getPrimaryDisplay().id) || [...wins.values()][0]; if (f) f.focus(); }
-}
 /* ===== Widgets under the apps: attach the bottom layer to the desktop window (like Wallpaper Engine) ===== */
-const deskOn = () => process.platform === 'win32' && settingsOf().desk !== false && !editing;
+const deskOn = () => process.platform === 'win32' && settingsOf().desk !== false;
 function deskSend(w, d, attach) {
   if (!deskProc || w.isDestroyed()) return;
   try { const hw = w.getNativeWindowHandle().readBigUInt64LE(0), r = screen.dipToScreenRect(null, d.bounds); deskProc.stdin.write(`${attach ? 'attach' : 'detach'} ${hw} ${r.x} ${r.y} ${r.width} ${r.height}\n`); } catch {}
@@ -67,7 +57,7 @@ function glassSync() { // glass backdrop + rounded corners on other windows (Win
 let genieProc = null; const BOOT_T = Date.now();
 function genieSync() {
   if (Date.now() - BOOT_T < 12000) return; // helpers that are not needed to show the widgets start a little later
-  const on = process.platform === 'win32' && settingsOf().genie !== false;
+  const on = process.platform === 'win32' && settingsOf().genie === true;
   if (on && !genieProc) { genieProc = spawn('powershell', psArgs('genie.ps1', String(process.pid)), { stdio: ['pipe', 'ignore', 'pipe'] }); let er = '';
     genieProc.stderr.on('data', d => { er += d; }); genieProc.on('exit', c => { if (c) logLine('genie exited ' + c + ' ' + er.slice(0, 300)); genieProc = null; }); genieProc.stdin.on('error', () => {}); }
   else if (!on && genieProc) { try { genieProc.stdin.end(); } catch {} genieProc = null; }
@@ -114,17 +104,17 @@ function createWin(d, n) {
   });
   w.setMinimizable(false); // Win+D (show desktop) must not minimise the widgets
   w.loadFile('index.html', { query: { d: String(d.id), n: String(n), p: d.id === screen.getPrimaryDisplay().id ? '1' : '0' } });
-  w.webContents.on('did-finish-load', () => setEditFor(w, editing));
+  w.setIgnoreMouseEvents(true, { forward: true });
   wins.set(d.id, w);
   w.once('ready-to-show', () => setTimeout(deskSync, 300));
-  const t = new BrowserWindow({ // layer 2: widgets with "Show on top of apps" (dock etc.)
+  const t = new BrowserWindow({ // layer 2: the dock, the menu bar and widgets that lie over the apps
     x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height,
     transparent: true, frame: false, skipTaskbar: true, resizable: false, movable: false, hasShadow: false, alwaysOnTop: true, focusable: false, icon: ICON,
     webPreferences: { preload: path.join(__dirname, 'preload.js') }
   });
   t.setMinimizable(false); t.setAlwaysOnTop(true, 'screen-saver'); // the dock layer stays in front of every app (re-asserted below)
   t.loadFile('index.html', { query: { d: String(d.id), n: String(n), p: d.id === screen.getPrimaryDisplay().id ? '1' : '0', layer: 'top' } });
-  t.webContents.on('did-finish-load', () => setEditFor(t, false));
+  t.setIgnoreMouseEvents(true, { forward: true }); t.webContents.on('render-process-gone', () => watchOff());
   topWins.set(d.id, t);
 }
 setInterval(() => topWins.forEach(w => { if (!w.isDestroyed()) w.setAlwaysOnTop(true, 'screen-saver'); }), 3000); // Windows sometimes drops the top layer
@@ -157,15 +147,23 @@ function startMedia() {
 }
 function startWindows() { // open program windows for the dock's running apps
   if (process.platform !== 'win32') return;
-  winProc = spawn('powershell', psArgs('windows.ps1', String(process.pid)));
+  winProc = spawn('powershell', psArgs('windows.ps1', String(process.pid)), { stdio: ['pipe', 'pipe', 'ignore'] }); winProc.stdin.on('error', () => {}); // it ends when its input closes
   let buf = '';
   winProc.stdout.on('data', d => {
     buf += d.toString('utf8');
     const lines = buf.split(/\r?\n/); buf = lines.pop();
-    for (const l of lines) { try { const a = JSON.parse(l); const z = a.find && a.find(x => x.name === '__z__'); if (z && z.z) z.z = [].concat(z.z).map(r => { const d = screen.screenToDipRect(null, { x: r.l, y: r.t, width: r.r - r.l, height: r.b - r.t }); return { h: r.h, l: d.x, t: d.y, r: d.x + d.width, b: d.y + d.height, m: r.m, o: r.o }; }); lastWins = Array.isArray(a) ? a : []; all('wins', a); winsAt = Date.now(); } catch {} }
+    for (const l of lines) { try { const a = JSON.parse(l); if (a.down) { const p = screen.screenToDipPoint({ x: a.down[0], y: a.down[1] }); topWins.forEach(w => { if (!w.isDestroyed()) w.webContents.send('pop-down', p); }); continue; } const z = a.find && a.find(x => x.name === '__z__'); if (z && z.z) z.z = [].concat(z.z).map(r => { const d = screen.screenToDipRect(null, { x: r.l, y: r.t, width: r.r - r.l, height: r.b - r.t }); return { h: r.h, l: d.x, t: d.y, r: d.x + d.width, b: d.y + d.height, m: r.m, o: r.o }; }); lastWins = Array.isArray(a) ? a : []; all('wins', a); winsAt = Date.now(); } catch {} }
   });
   winProc.on('error', () => {}); respawn(winProc, startWindows);
 }
+/* While a menu or popover is open: its keys (our dock layer never takes the keyboard from your app) and every mouse press, so a click elsewhere closes it and still lands */
+let watchBy = null, watchKeys = [];
+function watchOff() { watchKeys.forEach(k => globalShortcut.unregister(k)); watchKeys = []; watchBy = null; if (winProc) try { winProc.stdin.write('watch 0\n'); } catch {} }
+ipcMain.on('watch', (e, m) => {
+  if (!m && watchBy !== e.sender) return; watchOff(); if (!m) return; watchBy = e.sender;
+  for (const k of m === 'menu' ? ['Escape', 'Return', 'Up', 'Down', 'Left', 'Right'] : ['Escape']) if (globalShortcut.register(k, () => { if (watchBy && !watchBy.isDestroyed()) watchBy.send('pop-key', k); })) watchKeys.push(k);
+  if (winProc) try { winProc.stdin.write('watch 1\n'); } catch {}
+});
 function startTaskbar() { // lives as long as Widgdows runs and restores the taskbar when it closes
   if (process.platform !== 'win32') return;
   tbProc = spawn('powershell', psArgs('taskbar.ps1'), { stdio: ['pipe', 'pipe', 'ignore'] });
@@ -188,54 +186,31 @@ function startStats() {
 /* ===== The app itself: one normal window, which is the editor. The overlay only shows widgets. ===== */
 function createApp() {
   const p = screen.getPrimaryDisplay();
-  appWin = new BrowserWindow({ width: 1280, height: 800, minWidth: 900, minHeight: 600, title: 'Widgdows Editor', icon: ICON, backgroundColor: '#1d1622', roundedCorners: true, frame: false, // the page draws the glass itself (glass.js) instead of Windows' flat acrylic; own title bar with traffic-light buttons
+  appWin = new BrowserWindow({ width: 1120, height: 740, minWidth: 860, minHeight: 560, title: 'Widgdows Editor', icon: ICON, backgroundColor: winBg(), roundedCorners: true, frame: false, // own title bar with traffic-light buttons; Windows' own open, close and minimise animations
     autoHideMenuBar: true, show: false, webPreferences: { preload: path.join(__dirname, 'preload.js') } });
   appWin.setMenuBarVisibility(false);
   appWin.webContents.on('page-title-updated', e => e.preventDefault()); // keeps the window title fixed so the helper script can recognise the editor and let it cover other windows' buttons
-  const sendMax = () => { if (!appWin.isDestroyed()) appWin.webContents.send('maxed', appWin.isMaximized()); };
-  appWin.on('maximize', sendMax); appWin.on('unmaximize', sendMax);
   appWin.loadFile('index.html', { query: { mode: 'app', d: String(p.id), n: '1', p: '1' } });
-  appWin.once('ready-to-show', () => { if (!startHidden) animShow(appWin); }); hookAnim(appWin);
+  appWin.once('ready-to-show', () => { if (!startHidden) appWin.show(); });
   appWin.on('close', e => { if (!quitting) { e.preventDefault(); appWin.hide(); } }); // closing the window keeps the widgets running
 }
-/* ===== macOS-style window animations for Widgdows' own windows (editor, Settings): open, close, minimize ("genie" into the dock) ===== */
-const animOn = () => settingsOf().winAnim !== false;
-const easeOut = k => 1 - Math.pow(1 - k, 3), easeIn = k => k * k * k;
-function winAnim(w, from, to, ms, o0, o1, ef, done) {
-  if (!w || w.isDestroyed()) return; const mn = w.getMinimumSize(); w.setMinimumSize(1, 1); const t0 = Date.now();
-  const step = () => { if (w.isDestroyed()) return; const k = Math.min(1, (Date.now() - t0) / ms), e = ef(k);
-    try { w.setBounds({ x: Math.round(from.x + (to.x - from.x) * e), y: Math.round(from.y + (to.y - from.y) * e), width: Math.max(1, Math.round(from.width + (to.width - from.width) * e)), height: Math.max(1, Math.round(from.height + (to.height - from.height) * e)) }); w.setOpacity(o0 + (o1 - o0) * e); } catch {}
-    if (k < 1) setTimeout(step, 10); else { try { w.setMinimumSize(mn[0], mn[1]); } catch {} if (done) done(); } };
-  step();
-}
-const scaled = (b, s) => ({ x: Math.round(b.x + b.width * (1 - s) / 2), y: Math.round(b.y + b.height * (1 - s) / 2), width: Math.round(b.width * s), height: Math.round(b.height * s) });
-const dockSpot = b => { const wa = screen.getDisplayMatching(b).workArea; return { x: Math.round(wa.x + wa.width / 2 - 70), y: wa.y + wa.height - 30, width: 140, height: 30 }; };
-const restoreTo = new WeakMap();
-function animShow(w) { // fade + grow in
-  if (!w || w.isDestroyed()) return; if (!animOn() || w.isMaximized()) { w.show(); w.focus(); return; }
-  const b = w.getBounds(); w.setOpacity(0); w.setBounds(scaled(b, 0.9)); w.show(); w.focus(); winAnim(w, scaled(b, 0.9), b, 190, 0, 1, easeOut);
-}
-function hookAnim(w) {
-  w.on('restore', () => { const b = restoreTo.get(w); if (!b || !animOn()) return; restoreTo.delete(w); winAnim(w, dockSpot(b), b, 300, 0.2, 1, easeOut); });
-}
+const winBg = () => nativeTheme.shouldUseDarkColors ? '#1e1e20' : '#ffffff';
+function themeSync() { const m = settingsOf().mode; nativeTheme.themeSource = ['light', 'dark'].includes(m) ? m : 'system'; if (appWin && !appWin.isDestroyed()) appWin.setBackgroundColor(winBg()); }
+nativeTheme.on('updated', () => { if (appWin && !appWin.isDestroyed()) appWin.setBackgroundColor(winBg()); });
 ipcMain.on('win-ctl', (e, a) => {
   const w = BrowserWindow.fromWebContents(e.sender); if (!w || w.isDestroyed()) return;
-  const own = (w === appWin || w === macWin) && animOn() && !w.isMaximized() && !w.isFullScreen();
-  if (a === 'close') { if (!own) return w.close(); const b = w.getBounds(); winAnim(w, b, scaled(b, 0.88), 150, 1, 0, easeIn, () => { w.hide(); w.setBounds(b); w.setOpacity(1); w.close(); }); }
-  else if (a === 'min') { if (!own) return w.minimize(); const b = w.getBounds(); restoreTo.set(w, b); winAnim(w, b, dockSpot(b), 320, 1, 0.15, easeIn, () => { w.minimize(); setTimeout(() => { try { w.setOpacity(1); } catch {} }, 200); }); }
+  if (a === 'close') w.close(); else if (a === 'min') w.minimize();
   else if (a === 'max') (w.isMaximized() ? w.unmaximize() : w.maximize());
 });
 function openApp() {
   if (!appWin || appWin.isDestroyed()) createApp();
-  if (appWin.isMinimized()) { appWin.restore(); appWin.focus(); return; }
-  if (appWin.isVisible()) { appWin.focus(); return; }
-  animShow(appWin);
+  if (appWin.isMinimized()) appWin.restore(); appWin.show(); appWin.focus();
 }
 if (!gotLock) app.quit(); else app.on('second-instance', () => openApp()); // starting the app again opens the window
 app.on('before-quit', () => { quitting = true; });
 app.on('window-all-closed', () => {});
 /* ===== Notch (its own window on top of everything, hides itself) ===== */
-const NOTCH_DEF = { on: true, mode: 'autohide', w: 200, h: 34, ew: 400, eh: 112, x: 0, flush: false, player: true,
+const NOTCH_DEF = { on: false, mode: 'autohide', w: 200, h: 34, ew: 400, eh: 112, x: 0, flush: false, player: true,
   compact: [{ k: 'media' }, { k: 'clock' }], nook: [{ k: 'media' }, { k: 'week' }, { k: 'status', list: ['battery', 'network', 'cpu'] }], tray: [] };
 const DEF_SET = { lang: 'en', fmt: 'language' }; // English by default (change it in the Language tab)
 const settingsOf = () => ({ ...DEF_SET, ...(readCfg().settings || {}) });
@@ -257,31 +232,9 @@ function syncNotch() {
   } else notchWin.setBounds(notchBounds());
 }
 
-/* ===== Start menu (Windows key) ===== */
+/* ===== Apps panel (Windows key) ===== */
 const startCfg = () => ({ winKey: true, groups: [], ...(settingsOf().start || {}) });
-const clampN = (v, a, b, d) => Math.min(b, Math.max(a, Number.isFinite(+v) && v !== '' && v != null ? +v : d));
-const startLook = () => { const s = startCfg(); return { w: clampN(s.w, 480, 1100, 640), h: clampN(s.h, 320, 800, 430), align: ['left', 'center', 'right'].includes(s.align) ? s.align : 'center', view: s.view === 'list' ? 'list' : 'grid', power: s.power !== false, op: clampN(s.op, 10, 95, 50), r: clampN(s.r, 0, 40, 28), gap: clampN(s.gap, 0, 300, 100), ...Object.fromEntries(['bg', 'tint', 'ac', 'c'].map(k => [k, /^#[0-9a-f]{6}$/i.test(s[k] || '') ? s[k] : ''])), fin: ['liquid', 'frost', 'neon', 'gloss'].includes(s.fin) ? s.fin : '', nowp: !!s.nowp }; };
-function createStart() {
-  startWin = new BrowserWindow({ width: startLook().w, height: startLook().h, show: false, frame: false, transparent: true, resizable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false, icon: ICON,
-    webPreferences: { preload: path.join(__dirname, 'preload.js') } });
-  startWin.setAlwaysOnTop(true, 'pop-up-menu');
-  startWin.loadFile('start.html');
-  startWin.on('blur', () => hideStart());
-  startWin.webContents.on('console-message', (_, lv, m) => { if (lv >= 2) logLine('start.html: ' + m); });
-  startWin.webContents.on('did-fail-load', (_, c, d) => logLine('start load failed ' + c + ' ' + d));
-}
-function hideStart() { if (startWin && !startWin.isDestroyed() && startWin.isVisible()) { startWin.hide(); lastStartHide = Date.now(); } }
-function toggleStart() { if (hasMenubar() && macOn('apps')) return ovOpen('apps'); try { toggleStart2(); } catch (e) { logLine('start FAILED ' + (e && e.stack || e)); } }
-function toggleStart2() {
-  logLine('start toggle (visible=' + !!(startWin && !startWin.isDestroyed() && startWin.isVisible()) + ')');
-  if (startWin && !startWin.isDestroyed() && startWin.isVisible()) return hideStart();
-  if (Date.now() - lastStartHide < 250) return; // the Windows key just closed it (via blur)
-  if (!startWin || startWin.isDestroyed()) createStart();
-  const d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).bounds;
-  const L = startLook(), wd = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
-  startWin.setBounds({ x: Math.round(L.align === 'left' ? wd.x + 12 : L.align === 'right' ? wd.x + wd.width - L.w - 12 : d.x + (d.width - L.w) / 2), y: Math.round(d.y + d.height - L.h - L.gap), width: L.w, height: L.h });
-  logLine('start: show'); startWin.webContents.send('start-open'); startWin.show(); startWin.focus(); logLine('start: shown');
-}
+const toggleStart = () => ovOpen('apps');
 function syncWinKey() { // helper script that listens for the Windows key on its own
   const st = startCfg().winKey !== false, wi = !!settingsOf().macset, mk = ['space', 'tab', 'up'].filter(macOn), on = process.platform === 'win32' && (st || wi || mk.length > 0);
   const kf = path.join(app.getPath('userData'), 'winkey.cfg'), want = [st ? 'start' : '', wi ? 'wini' : '', ...mk].join(',');
@@ -289,7 +242,7 @@ function syncWinKey() { // helper script that listens for the Windows key on its
   if (on && !winkeyProc) {
     winkeyProc = spawn('powershell', psArgs('winkey.ps1', kf), { stdio: ['pipe', 'pipe', 'ignore'] });
     let buf = '';
-    winkeyProc.stdout.on('data', d => { buf += d.toString(); const ls = buf.split(/\r?\n/); buf = ls.pop(); ls.forEach(l => { if (l.trim() === 'ready') winkeyOn = true; else if (l.trim() === 'win') { logLine('windows key'); toggleStart(); } else if (l.trim() === 'wini') { logLine('win+i'); openSettings('home'); }
+    winkeyProc.stdout.on('data', d => { buf += d.toString(); const ls = buf.split(/\r?\n/); buf = ls.pop(); ls.forEach(l => { if (l.trim() === 'ready') winkeyOn = true; else if (l.trim() === 'win') { logLine('windows key'); toggleStart(); } else if (l.trim() === 'wini') { logLine('win+i'); openSettings('looks'); }
       else if (l.trim() === 'search') ovOpen('search'); else if (l.trim() === 'overview') ovOpen('overview');
       else if (l.trim() === 'tab') swStep(1); else if (l.trim() === 'stab') swStep(-1); else if (l.trim() === 'tabup') swCommit(); }); });
     winkeyProc.on('error', e => logLine('winkey error ' + e)); winkeyProc.on('exit', c => { logLine('winkey exited ' + c); winkeyProc = null; winkeyOn = false; });
@@ -354,12 +307,12 @@ function migrateOld() { // moves layout and presets from the old folder (before 
 }
 app.whenReady().then(() => {
   // the island's live waveform listens to what Windows plays (loopback); no screen video is kept
-  session.defaultSession.setDisplayMediaRequestHandler((req, cb) => { desktopCapturer.getSources({ types: ['screen'] }).then(s => cb(process.platform === 'win32' && s[0] ? { video: s[0], audio: 'loopback' } : {})).catch(() => cb({})); });
+  session.defaultSession.setDisplayMediaRequestHandler((req, cb) => { desktopCapturer.getSources({ types: ['screen'] }).catch(() => []).then(s => cb(process.platform === 'win32' && s[0] ? { video: s[0], audio: 'loopback' } : null)).catch(() => {}); });
   iconGuardInit();
   if (!gotLock) return;
   logLine(`startup: Windows has been on for ${Math.round(os.uptime())} s, Widgdows needed ${process.uptime().toFixed(1)} s to get ready${process.argv.includes('--hidden') ? ' (started with Windows)' : ''}`);
   migrateOld();
-  syncWindows();
+  themeSync(); syncWindows();
   createApp();
   syncWinKey();
   ['display-added', 'display-removed', 'display-metrics-changed'].forEach(e => screen.on(e, syncWindows));
@@ -370,7 +323,7 @@ app.whenReady().then(() => {
   tray.on('click', openApp);
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Open Widgdows', click: openApp },
-    { label: 'Settings (macOS style)', click: () => openMacSettings() },
+    { label: 'Settings', click: () => openSettings('looks') },
     { label: 'Quit', click: () => app.quit() }
   ]));
   globalShortcut.register('Control+Alt+E', openApp);
@@ -378,12 +331,12 @@ app.whenReady().then(() => {
       if (dockShown) { w.showInactive(); w.setBounds(d.bounds); setTimeout(() => { if (!w.isDestroyed()) w.setBounds(d.bounds); }, 60); w.setAlwaysOnTop(true, 'screen-saver'); } else w.hide(); /* never moved off-screen: that put it on the other monitor with the wrong scaling */ logLine(`top window ${d.id}: visible=${w.isVisible()} bounds=${JSON.stringify(w.getBounds())} opacity=${w.getOpacity()}`); });
     BrowserWindow.getAllWindows().forEach(w => { try { logLine(`  window "${w.getTitle()}" visible=${w.isVisible()} top=${w.isAlwaysOnTop()} ${JSON.stringify(w.getBounds())} ${w.webContents.getURL().split('?')[1] || ''}`); } catch {} }); all('dock-toggle', !dockShown); logLine('dock ' + (dockShown ? 'shown' : 'hidden')); };
   for (const k of ['Control+Alt+T', 'Control+Alt+D']) logLine('shortcut ' + k + ' ' + (globalShortcut.register(k, toggleDock) ? 'registered' : 'FAILED (taken by another app)')); // show/hide the dock layer
-  globalShortcut.register('Control+Alt+I', () => openSettings('home')); // Widgdows' Settings (macOS style when that is turned on)
+  globalShortcut.register('Control+Alt+I', () => openSettings('looks'));
   globalShortcut.register('Control+Alt+Space', toggleStart); // fallback if the Windows key can't be caught
   syncAltSpace();
 });
 
-/* ===== Sound + brightness (Quick Settings and the macOS-style Settings window) ===== */
+/* ===== Sound + brightness (Control Center and the Settings pages) ===== */
 let audioDev = null, audioBr = null;
 function audioStart() {
   if (volProc || process.platform !== 'win32') return;
@@ -398,23 +351,12 @@ const AUDIO_CMD = /^(list|getbright|vol (out|in) \d{1,3}|mute (out|in) [01]|brig
 ipcMain.on('audio', (_, cmd) => { cmd = String(cmd || ''); if (!AUDIO_CMD.test(cmd)) { logLine('audio: rejected ' + cmd.slice(0, 80)); return; } if (!/^vol /.test(cmd)) logLine('audio: ' + cmd.slice(0, 60)); audioStart(); if (volProc) try { volProc.stdin.write(cmd + '\n'); } catch {} });
 ipcMain.handle('audio-state', () => ({ dev: audioDev, br: audioBr }));
 
-/* ===== macOS-style Settings window: Widgdows' own window that mirrors common Windows settings ===== */
-let macWin = null;
+/* ===== Settings: pages in the Widgdows window; what we can't change ourselves opens the right page of Windows' own Settings ===== */
 const MS = { wifi: 'ms-settings:network-wifi', bt: 'ms-settings:bluetooth', net: 'ms-settings:network-status', vpn: 'ms-settings:network-vpn', notif: 'ms-settings:notifications', focus: 'ms-settings:quiethours',
   sound: 'ms-settings:sound', display: 'ms-settings:display', night: 'ms-settings:nightlight', colors: 'ms-settings:colors', theme: 'ms-settings:themes', bg: 'ms-settings:personalization-background', lock: 'ms-settings:lockscreen',
   power: 'ms-settings:powersleep', battery: 'ms-settings:batterysaver', privacy: 'ms-settings:privacy', about: 'ms-settings:about', apps: 'ms-settings:appsfeatures', startup: 'ms-settings:startupapps', update: 'ms-settings:windowsupdate',
   access: 'ms-settings:easeofaccess', mouse: 'ms-settings:mousetouchpad', keyboard: 'ms-settings:keyboard', date: 'ms-settings:dateandtime', lang: 'ms-settings:regionlanguage', storage: 'ms-settings:storagesense', accounts: 'ms-settings:yourinfo', home: 'ms-settings:' };
-function openMacSettings(pane) {
-  if (!macWin || macWin.isDestroyed()) {
-    macWin = new BrowserWindow({ width: 980, height: 660, minWidth: 760, minHeight: 480, frame: false, show: false, backgroundColor: '#1d1622', title: 'Settings', icon: ICON, roundedCorners: true,
-      webPreferences: { preload: path.join(__dirname, 'preload.js') } });
-    macWin.on('page-title-updated', e => e.preventDefault());
-    macWin.loadFile('macset.html', { query: { pane: String(pane || '') } }); macWin.once('ready-to-show', () => animShow(macWin)); hookAnim(macWin);
-    macWin.on('closed', () => { macWin = null; });
-  } else { if (pane) macWin.webContents.send('mac-pane', pane); if (macWin.isMinimized()) macWin.restore(); macWin.show(); macWin.focus(); }
-}
-const openSettings = pane => { if (settingsOf().macset) openMacSettings(pane); else shell.openExternal(MS[pane] || 'ms-settings:'); };
-ipcMain.on('mac-open', (_, pane) => openMacSettings(pane));
+function openSettings(pane) { const fresh = !appWin || appWin.isDestroyed(), go = () => appWin.webContents.send('open-tab', String(pane || 'looks')); openApp(); if (fresh || appWin.webContents.isLoading()) appWin.webContents.once('did-finish-load', () => setTimeout(go, 600)); else go(); }
 ipcMain.on('ms-open', (_, k) => { if (MS[k]) shell.openExternal(MS[k]); });
 ipcMain.on('settings-open', (_, pane) => openSettings(pane));
 const regPersonalize = (name, v) => spawn('reg', ['add', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize', '/v', name, '/t', 'REG_DWORD', '/d', String(v), '/f'], { windowsHide: true, stdio: 'ignore' });
@@ -428,10 +370,11 @@ ipcMain.handle('mac-info', async () => {
   return { user: os.userInfo().username, host: os.hostname(), os: `Windows ${os.release()}`, cpu: c[0] ? c[0].model.trim() : '', cores: c.length, ram: Math.round(os.totalmem() / 1073741824), wifi,
     theme: process.platform === 'win32' ? await regRead() : {}, version: app.getVersion(), settings: settingsOf(), autostart: app.getLoginItemSettings({ args: ['--hidden'] }).openAtLogin, langs: Object.fromEntries(Object.entries(readLocales()).map(([k, v]) => [k, v._name || k])) };
 });
-ipcMain.on('mac-theme', (_, mode) => { if (process.platform !== 'win32') return; if (mode === 'light' || mode === 'dark') { const v = mode === 'light' ? 1 : 0; regPersonalize('AppsUseLightTheme', v); regPersonalize('SystemUsesLightTheme', v); } });
+ipcMain.on('mac-theme', (_, mode) => macTheme(mode));
+function macTheme(mode) { if (process.platform !== 'win32') return; if (mode === 'light' || mode === 'dark') { const v = mode === 'light' ? 1 : 0; regPersonalize('AppsUseLightTheme', v); regPersonalize('SystemUsesLightTheme', v); } }
 ipcMain.on('mac-transp', (_, on) => { if (process.platform === 'win32') regPersonalize('EnableTransparency', on ? 1 : 0); });
 ipcMain.handle('mac-wallpaper', async () => {
-  const r = await dialog.showOpenDialog(macWin || undefined, { properties: ['openFile'], filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'bmp', 'webp'] }] });
+  const r = await dialog.showOpenDialog(appWin, { properties: ['openFile'], filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'bmp', 'webp'] }] });
   if (r.canceled || !r.filePaths[0]) return false;
   spawn('powershell', psArgs('wall.ps1', r.filePaths[0]), { windowsHide: true, stdio: 'ignore' }); return r.filePaths[0];
 });
@@ -511,13 +454,15 @@ const isGeneric = async img => { // the plain "blank program" icon Windows gives
   return genericPng.length > 0 && Buffer.compare(img.toPNG(), genericPng) === 0;
 };
 let iconQ = Promise.resolve(); // icons are fetched one at a time: Windows' icon extraction is not safe to run many at once, and the last log line then names the culprit if it ever fails
-ipcMain.handle('icon', (_, p) => { if (!p) return ''; if (iconCache.has(p)) return iconCache.get(p); const r = iconQ.then(() => iconLoad(p)).catch(() => ''); iconQ = r.then(() => {}, () => {}); return r; });
+const iconGet = p => { if (!p) return ''; if (iconCache.has(p)) return iconCache.get(p); const r = iconQ.then(() => iconLoad(p)).catch(() => ''); iconQ = r.then(() => {}, () => {}); return r; };
+ipcMain.handle('icon', (_, p) => iconGet(p));
+if (process.platform === 'win32') app.whenReady().then(() => setTimeout(async () => { for (const a of await scanApps().catch(() => [])) { if (quitting) return; if (a.path) await iconGet(a.path); } }, 20000)); // ready before Apps is opened the first time
 /* Crash guard: before each icon lookup the path is written to a small file. If Windows' icon code ever kills the app on one file, the next start finds that
    file still there, remembers the path as bad and never asks for its icon again (the letter is shown instead). */
 const iconPending = () => path.join(app.getPath('userData'), 'icon.pending'), iconBadFile = () => path.join(app.getPath('userData'), 'icon.bad.json');
 let iconBad = new Set();
 const iconDone = () => { try { fs.unlinkSync(iconPending()); } catch {} }; // quitting in the middle of a lookup is not a crash
-app.on('will-quit', iconDone); app.on('browser-window-created', (_, w) => w.on('session-end', () => { quitting = true; iconDone(); }));
+app.on('will-quit', () => { iconDone(); icEnd(); }); app.on('browser-window-created', (_, w) => w.on('session-end', () => { quitting = true; iconDone(); }));
 function iconGuardInit() {
   try { iconBad = new Set(JSON.parse(fs.readFileSync(iconBadFile(), 'utf8'))); } catch {}
   try { const p = fs.readFileSync(iconPending(), 'utf8'); if (p) { iconBad.add(p); fs.writeFileSync(iconBadFile(), JSON.stringify([...iconBad])); logLine('icon crash guard: ' + p + ' will no longer be loaded'); } fs.unlinkSync(iconPending()); } catch {}
@@ -525,10 +470,23 @@ function iconGuardInit() {
 async function iconLoad(p) {
   if (iconCache.has(p)) return iconCache.get(p);
   if (iconBad.has(p)) { iconCache.set(p, ''); return ''; }
+  const f = process.platform === 'win32' && !/^uwp:/.test(p) ? iconFile(p) : ''; if (f && fs.existsSync(f)) { const u = 'data:image/png;base64,' + fs.readFileSync(f).toString('base64'); iconCache.set(p, u); return u; }
   logLine('icon ' + p); try { fs.writeFileSync(iconPending(), p); } catch {}
-  try { return await iconLoad2(p); } finally { try { fs.unlinkSync(iconPending()); } catch {} }
+  try { return await iconLoad2(p, f); } finally { try { fs.unlinkSync(iconPending()); } catch {} }
 }
-async function iconLoad2(p) {
+/* getFileIcon stops at 48 px, which looks soft in the dock. icon.ps1 gets the shell's 256 px picture. It answers in order, one line for each path. */
+let icProc = null, icWait = [], icIdle = null;
+const icEnd = () => { const p = icProc; icProc = null; icWait.splice(0).forEach(f => f('')); if (p) try { p.kill(); } catch {} };
+function iconSharp(src) {
+  if (process.platform !== 'win32' || /[\r\n]/.test(src)) return '';
+  if (!icProc) { const pr = icProc = spawn('powershell', psArgs('icon.ps1'), { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true }); let buf = ''; const end = () => { if (icProc === pr) icEnd(); }; pr.on('exit', end); pr.on('error', end); pr.stdin.on('error', () => {});
+    pr.stdout.on('data', d => { buf += d; for (let i; (i = buf.indexOf('\n')) >= 0; buf = buf.slice(i + 1)) { const f = icWait.shift(); if (f) f(buf.slice(0, i).trim()); } }); }
+  clearTimeout(icIdle); icIdle = setTimeout(icEnd, 30000); // not needed all the time; a file that hangs it gives the ordinary icon
+  return new Promise(ok => { icWait.push(ok); icProc.stdin.write(src + '\n'); });
+}
+// icons are kept on disk, so Apps and the dock have them at once the next time
+const iconFile = p => { let m = 0; try { m = fs.statSync(p).mtimeMs; } catch {} return path.join(app.getPath('userData'), 'icons', require('crypto').createHash('sha1').update(p + '|' + m).digest('hex') + '.png'); };
+async function iconLoad2(p, keep) {
   if (/^uwp:/.test(p)) { const u = await uwpIcon(p.slice(4)); iconCache.set(p, u || ''); return u || ''; }
   const good = img => img && !img.isEmpty();
   const tries = [];
@@ -538,7 +496,7 @@ async function iconLoad2(p) {
     try {
       let img = /\.ico$/i.test(src) ? nativeImage.createFromPath(src) : await app.getFileIcon(src, { size: 'large' }).catch(() => null);
       if (!good(img)) img = await app.getFileIcon(src, { size: 'normal' }).catch(() => null);
-      if (good(img) && !(await isGeneric(img))) { const u = img.toDataURL(); iconCache.set(p, u); return u; }
+      if (good(img) && !(await isGeneric(img))) { const big = /\.ico$/i.test(src) ? '' : await iconSharp(src), u = big ? 'data:image/png;base64,' + big : img.toDataURL(); iconCache.set(p, u); if (big && keep) { fs.mkdirSync(path.dirname(keep), { recursive: true }); fs.writeFileSync(keep, Buffer.from(big, 'base64')); } return u; }
     } catch {}
   }
   iconCache.set(p, ''); return '';
@@ -555,11 +513,12 @@ ipcMain.on('wctl', (_, h, a) => { if (Number(h) && ['close', 'min', 'max'].inclu
 ipcMain.on('focus', (_, h) => { if (Number(h)) cmd({ focus: Number(h) }); });
 ipcMain.on('act', (_, a) => {
   if (/^ov:(overview|apps|search)$/.test(a)) ovOpen(a.slice(3));
+  const dir = { documents: 'documents', downloads: 'downloads', pictures: 'pictures', desktop: 'desktop' }[a]; if (dir) return shell.openPath(app.getPath(dir));
   if (a === 'files') spawn('explorer.exe', [], { detached: true, stdio: 'ignore' }).unref();
   if (a === 'recycle') spawn('explorer.exe', ['shell:RecycleBinFolder'], { detached: true, stdio: 'ignore' }).unref();
   if (a === 'editor') openApp();
   if (a === 'notif') shell.openExternal('ms-actioncenter:'); // the Windows notification centre
-  if (a === 'settings') openSettings('home');
+  if (a === 'settings') openSettings('looks');
 });
 const toEditor = (ch, it) => { if (!it) return; if (appWin && !appWin.isDestroyed()) return appWin.webContents.send(ch, it); createApp(); appWin.webContents.once('did-finish-load', () => setTimeout(() => appWin.webContents.send(ch, it), 1500)); };
 ipcMain.on('pin-app', (_, it) => toEditor('pin-app', it)); // right-click in the start menu or the dock → pin to the dock (the editor owns the layout)
@@ -576,7 +535,7 @@ ipcMain.on('pin-start', async (_, it, on) => {
   const c = readCfg(); c.settings = { ...(c.settings || {}), start: { ...(s || {}), groups } }; writeCfg(c); all('settings', { ...DEF_SET, ...c.settings }); logLine('start: ' + (on ? 'pinned ' : 'unpinned ') + app0.name);
 });
 ipcMain.on('launch', (_, p) => { if (typeof p === 'string' && p) shell.openPath(p); });
-ipcMain.on('hit', (e, v) => { if (!editing) { const w = BrowserWindow.fromWebContents(e.sender); if (w) w.setIgnoreMouseEvents(!v, { forward: true }); } });
+ipcMain.on('hit', (e, v) => { const w = BrowserWindow.fromWebContents(e.sender); if (w && w !== appWin) w.setIgnoreMouseEvents(!v, { forward: true }); });
 ipcMain.on('taskbar', (e, raw, payload) => { // the taskbar is shared by all screens
   const c = readCfg(); c.taskbar = raw; writeCfg(c);
   tbSend(payload);
@@ -591,7 +550,7 @@ function readLocales() { // locales/ in the app + the user's own in %APPDATA%/Wi
 }
 const presetsFile = () => path.join(app.getPath('userData'), 'presets.json');
 ipcMain.handle('locales', () => readLocales());
-ipcMain.on('settings-set', (_, s) => { setTimeout(deskSync, 100); const c = readCfg(); c.settings = { ...(c.settings || {}), ...s }; writeCfg(c); all('settings', { ...DEF_SET, ...c.settings }); syncNotch(); syncWinKey(); syncAltSpace(); });
+ipcMain.on('settings-set', (_, s) => { setTimeout(deskSync, 100); const c = readCfg(); c.settings = { ...(c.settings || {}), ...s }; writeCfg(c); all('settings', { ...DEF_SET, ...c.settings }); if ('mode' in s) themeSync(); syncNotch(); syncWinKey(); syncAltSpace(); });
 ipcMain.handle('presets-get', () => { try { return JSON.parse(fs.readFileSync(presetsFile(), 'utf8')); } catch { return []; } });
 ipcMain.handle('presets-set', (_, p) => { fs.writeFileSync(presetsFile(), JSON.stringify(p, null, 2)); });
 ipcMain.handle('pick-font', async e => {
@@ -701,16 +660,15 @@ ipcMain.handle('gallery-publish', async (_, { widget, meta }) => { // sent as an
 });
 ipcMain.handle('start-data', async () => {
   logLine('start-data: scanning apps'); const apps = await scanApps(), s = startCfg(), st = settingsOf(); logLine('start-data: ' + apps.length + ' apps');
-  return { apps, look: startLook(), groups: s.groups && s.groups.length ? s.groups : defaultGroups(apps), winKey: s.winKey !== false, theme: st.theme || null, settings: st, sys: await sysInfo() };
+  return { apps, groups: s.groups && s.groups.length ? s.groups : defaultGroups(apps), winKey: s.winKey !== false, theme: st.theme || null, settings: st, sys: await sysInfo() };
 });
-ipcMain.on('start-launch', (_, it) => { hideStart(); launchItem(it); });
-ipcMain.on('start-hide', () => hideStart());
+ipcMain.on('start-launch', (_, it) => launchItem(it));
 ipcMain.on('start-toggle', () => toggleStart());
-ipcMain.on('power', (_, a) => {
-  hideStart();
+ipcMain.on('power', (_, a) => power(a));
+function power(a) {
   const run = { lock: ['rundll32.exe', ['user32.dll,LockWorkStation']], sleep: ['rundll32.exe', ['powrprof.dll,SetSuspendState', '0,1,0']], restart: ['shutdown', ['/r', '/t', '0']], logout: ['shutdown', ['/l']], shutdown: ['shutdown', ['/s', '/t', '0']] }[a];
   if (run && process.platform === 'win32') execFile(run[0], run[1], { windowsHide: true }, () => {});
-});
+}
 ipcMain.on('open-app', () => openApp());
 ipcMain.on('media-key', (_, k) => { const vk = { playpause: 179, next: 176, prev: 177 }[k]; if (vk) cmd({ key: vk }); else if ((k === 'shuffle' || k === 'repeat') && process.platform === 'win32') spawn('powershell', psArgs('mediactl.ps1', k), { windowsHide: true, stdio: 'ignore' }); });
 /* ===== Photos, frosted glass and shortcuts ===== */
@@ -771,7 +729,7 @@ ipcMain.handle('glass-set', async (e, src) => {
       const i = nativeImage.createFromPath(r.filePaths[0]); if (i.isEmpty()) return false;
       fs.writeFileSync(glassFile(), (i.getSize().width > 2560 ? i.resize({ width: 2560 }) : i).toJPEG(85));
     } else if (src === 'screen') { // snapshot of the desktop (works with Wallpaper Engine) while all Widgdows windows are hidden
-      const d = screen.getPrimaryDisplay(), hide = [...wins.values(), ...topWins.values(), appWin, notchWin, startWin].filter(w => w && !w.isDestroyed());
+      const d = screen.getPrimaryDisplay(), hide = [...wins.values(), ...topWins.values(), appWin, notchWin].filter(w => w && !w.isDestroyed());
       hide.forEach(w => w.setOpacity(0)); await sleep(450);
       try {
         const srcs = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: Math.round(d.bounds.width * d.scaleFactor), height: Math.round(d.bounds.height * d.scaleFactor) } });
@@ -782,26 +740,29 @@ ipcMain.handle('glass-set', async (e, src) => {
     all('glass', await glassData()); return true;
   } catch { return false; }
 });
-ipcMain.on('open-special', (_, what) => {
-  hideStart();
-  if (what === 'explorer') spawn('explorer.exe', [], { detached: true, stdio: 'ignore' }).unref();
-  else if (what === 'downloads') shell.openPath(app.getPath('downloads'));
-  else if (what === 'settings') openSettings('home');
-});
-ipcMain.on('set-edit', (_, v) => setEdit(v));
 ipcMain.on('quit', () => app.quit());
-/* ===== 0.17: the Widgdows OS look on Windows: Overview, Apps (full-screen app pages), Search, app switcher and hot corner =====
-   One transparent full-screen window (overlay.html) shows whichever is open. Each feature can be turned off under Settings → Desktop & Dock. */
+/* ===== Apps, Search, the app switcher, Overview and the hot corner =====
+   One window (overlay.html), only as big as the panel it shows. Overview is the one that fills the screen. */
 let altSpace = false;
 function syncAltSpace() { // Alt+Space opens Search too (it is the key most launchers use on Windows)
   const want = macOn('altspace'); if (want === altSpace) return;
   if (want) altSpace = globalShortcut.register('Alt+Space', () => ovOpen('search')); else { globalShortcut.unregister('Alt+Space'); altSpace = false; }
   logLine('Alt+Space ' + (want ? (altSpace ? 'registered' : 'FAILED (taken by another app)') : 'off'));
 }
-let ovWin = null, ovMode = '', lastWins = [], swList = [], swIdx = 0, fileIdx = null, fileIdxAt = 0;
+let ovMode = '', lastWins = [], swList = [], swIdx = 0, fileIdx = null, fileIdxAt = 0;
 const macOn = k => settingsOf()['mac_' + k] !== false;
 const hwndOf = w => { const b = w.getNativeWindowHandle(); return String(b.length >= 8 ? b.readBigUInt64LE(0) : b.readUInt32LE(0)); };
-const hasMenubar = () => Object.values(readCfg().screens || {}).some(s => (s.widgets || []).some(w => w && w.type === 'menubar'));
+function edges(d) { // what the dock and the menu bar take of a screen
+  const c = readCfg(), ws = dockShown ? (screenEntry(c, d.id) || {}).widgets || [] : [], dk = ws.find(w => w && w.type === 'dock');
+  return { top: ws.some(w => w && w.type === 'menubar') ? 28 : 0, bottom: dk ? ((c.taskbar || {}).winsize === true ? 48 : dk.h + 8) : Math.max(0, d.bounds.y + d.bounds.height - d.workArea.y - d.workArea.height) };
+}
+function ovBounds(mode, d) { // the panels have room for their shadow around them: 40 px at the sides, 30 above and 50 below (overlay.html)
+  const b = d.bounds, e = edges(d), mid = (w, h, y) => { const W = Math.min(w, b.width), H = Math.min(h, b.height); return { x: Math.round(b.x + (b.width - W) / 2), y: Math.round(Math.max(b.y, Math.min(b.y + b.height - H, y))), width: W, height: H }; };
+  if (mode === 'apps') { const h = Math.min(520, b.height - e.top - e.bottom - 30) + 80; return mid(800, h, b.y + b.height - e.bottom - 12 - h + 50); }
+  if (mode === 'search') return mid(720, 560, b.y + b.height * .22 - 30);
+  if (mode === 'switch') return mid(Math.min(b.width, swList.length * 88 + 112), 216, b.y + (b.height - 136) / 2 - 30);
+  return b;
+}
 function ovEnsure() {
   if (ovWin && !ovWin.isDestroyed()) return ovWin;
   ovWin = new BrowserWindow({ show: false, frame: false, transparent: true, resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false, title: 'Widgdows Overlay', icon: ICON,
@@ -810,34 +771,33 @@ function ovEnsure() {
   ovWin.loadFile('overlay.html');
   ovWin.on('blur', () => { if (ovMode !== 'switch') ovHide(); });
   ovWin.on('closed', () => { ovWin = null; ovMode = ''; });
-  ovWin.webContents.on('console-message', (_, lv, m) => { if (lv >= 2) logLine('overlay.html: ' + m); });
+  ovWin.webContents.on('console-message', e => { if (e.level === 'error' || e.level === 'warning') logLine('overlay.html: ' + e.message); });
   return ovWin;
 }
 let ovHideT = null;
 function ovHide() { // the page plays its closing animation (windows fly back to their places), then the window hides
   if (!ovMode && ovHideT) return;
-  ovMode = ''; try { globalShortcut.unregister('Escape'); } catch {}
+  const ovWas = ovMode; ovMode = ''; try { globalShortcut.unregister('Escape'); } catch {}
   if (ovWin && !ovWin.isDestroyed() && ovWin.isVisible()) { ovWin.webContents.send('ov-close'); clearTimeout(ovHideT);
-    ovHideT = setTimeout(() => { ovHideT = null; if (ovWin && !ovWin.isDestroyed() && !ovMode) ovWin.hide(); }, 260); }
+    ovHideT = setTimeout(() => { ovHideT = null; if (ovWin && !ovWin.isDestroyed() && !ovMode) ovWin.hide(); }, ovWas === 'overview' ? 380 : 190); }
 }
 // the open windows, the one used last first: [{ hwnd, name, title, path, min }]
 function winList() {
   const z = [].concat((lastWins.find(x => x.name === '__z__') || {}).z || []), order = new Map(z.map((r, i) => [String(r.h), i]));
   const fg = String((lastWins.find(x => x.name === '__fs__') || {}).fg || '');
   return lastWins.filter(x => x && x.hwnd && !x.bg && x.vis !== false && !String(x.name).startsWith('__'))
-    .map(x => ({ hwnd: String(x.hwnd), name: String(x.name || ''), title: String(x.title || x.name || ''), path: String(x.path || ''), min: !order.has(String(x.hwnd)) }))
+    .map(x => ({ hwnd: String(x.hwnd), name: String(x.name || ''), app: String(x.app || ''), title: String(x.title || x.name || ''), path: String(x.path || ''), min: !order.has(String(x.hwnd)) }))
     .sort((a, b) => (a.hwnd === fg ? -1 : b.hwnd === fg ? 1 : 0) || (order.get(a.hwnd) ?? 1e6) - (order.get(b.hwnd) ?? 1e6));
 }
-async function ovWindows(d) {
-  let srcs = [];
-  try { srcs = await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: Math.round(d.size.width / 3), height: Math.round(d.size.height / 3) }, fetchWindowIcons: true }); } catch (e) { logLine('overview: capture failed ' + e); }
-  const pic = new Map(srcs.map(s => [String(s.id).split(':')[1], s]));
+async function ovWindows(d) { // -> { wins, rest }: pictures that take longer than a blink arrive afterwards, so Overview never waits for them
+  const list = winList(), n = list.filter(x => !x.min).length, k = (n <= 2 ? .75 : n <= 6 ? .5 : .33) * d.scaleFactor; // as sharp as they will be shown
+  const shots = desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: Math.round(d.size.width * k), height: Math.round(d.size.height * k) }, fetchWindowIcons: !list.length }).catch(e => { logLine('overview: capture failed ' + e); return []; });
+  const pic = s => s && s.thumbnail && s.thumbnail.getSize().width > 8 ? 'data:image/jpeg;base64,' + s.thumbnail.toJPEG(80).toString('base64') : '', id = s => String(s.id).split(':')[1];
+  if (!list.length) { const own = new Set(BrowserWindow.getAllWindows().map(hwndOf)); // not on Windows, or windows.ps1 not ready yet
+    return { wins: (await shots).filter(s => s.name && !own.has(id(s))).map(s => { const z = s.thumbnail.getSize(); return { hwnd: id(s), name: s.name, title: s.name, path: '', min: false, rect: null, thumb: pic(s), ar: z.height ? z.width / z.height : 1.6, appIcon: s.appIcon && !s.appIcon.isEmpty() ? s.appIcon.toDataURL() : '' }; }) }; }
   const at = new Map([].concat((lastWins.find(x => x.name === '__z__') || {}).z || []).map(r => [String(r.h), { x: r.l - d.bounds.x, y: r.t - d.bounds.y, w: r.r - r.l, h: r.b - r.t }])); // where each window really is, so Overview can fly it from there
-  const own = new Set(BrowserWindow.getAllWindows().map(hwndOf));
-  let list = winList();
-  if (!list.length) list = srcs.map(s => ({ hwnd: String(s.id).split(':')[1], name: s.name, title: s.name, path: '', min: false })).filter(x => !own.has(x.hwnd) && x.title); // not on Windows, or windows.ps1 not ready yet
-  return list.map(x => { const s = pic.get(x.hwnd), t = s && s.thumbnail && !s.thumbnail.isEmpty() ? s.thumbnail : null, sz = t ? t.getSize() : null;
-    return { ...x, rect: at.get(x.hwnd) || null, thumb: t && sz.width > 8 ? 'data:image/jpeg;base64,' + t.toJPEG(80).toString('base64') : '', ar: sz && sz.height ? sz.width / sz.height : 16 / 10, appIcon: s && s.appIcon && !s.appIcon.isEmpty() ? s.appIcon.toDataURL() : '' }; });
+  const pics = shots.then(ss => new Map(ss.map(s => [id(s), s]))), now = await Promise.race([pics, new Promise(r => setTimeout(r, 160))]);
+  return { wins: list.map(x => ({ ...x, rect: at.get(x.hwnd) || null, thumb: now ? pic(now.get(x.hwnd)) : '' })), rest: now ? null : pics.then(m => list.map(x => [x.hwnd, pic(m.get(x.hwnd))]).filter(x => x[1])) };
 }
 async function swApps() { // one entry per app (its last used window), for the app switcher
   const seen = new Set(), out = [];
@@ -847,26 +807,26 @@ async function swApps() { // one entry per app (its last used window), for the a
   for (const w of list) { const k = (w.path || w.name).toLowerCase(); if (w.name === 'explorer' || !seen.has(k)) { seen.add(k); out.push(w); } }
   return out;
 }
-async function ovOpen(mode, extra) {
+async function ovOpen(mode) {
   try {
     if (ovWin && !ovWin.isDestroyed() && ovWin.isVisible() && ovMode === mode) return ovHide();
     const d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
-    const data = { mode, w: d.size.width, h: d.size.height, ...extra };
-    if (mode === 'overview') data.wins = await ovWindows(d);
+    const b = ovBounds(mode, d), st = settingsOf(), data = { mode, sw: d.size.width, sh: d.size.height, x: b.x - d.bounds.x, y: b.y - d.bounds.y, lang: st.lang, accent: st.accent, ...edges(d) };
+    let rest = null; if (mode === 'overview') ({ wins: data.wins, rest } = await ovWindows(d));
     if (mode === 'apps' || mode === 'search') data.apps = await scanApps();
+    if (mode === 'apps') { const g = startCfg().groups; data.groups = g && g.length ? g : defaultGroups(data.apps); }
     if (mode === 'switch') { data.wins = swList; data.sel = swIdx; }
     const w = ovEnsure(); ovMode = mode; clearTimeout(ovHideT); ovHideT = null;
     if (w.webContents.isLoading()) await new Promise(r => w.webContents.once('did-finish-load', r));
     if (ovMode !== mode) return;
-    data.wall = await wallpaperThumb(); data.lang = settingsOf().lang; data.theme = settingsOf().uitheme ?? 'glass';
-    w.setBounds(d.bounds); w.webContents.send('ov-open', data);
+    data.over = [].concat((lastWins.find(x => x.name === '__z__') || {}).z || []).some(r => r.l < b.x + b.width && r.r > b.x && r.t < b.y + b.height && r.b > b.y); // over another window, or over the wallpaper
+    w.setBounds(b); w.webContents.send('ov-open', data); if (rest) rest.then(x => { if (ovMode === mode && !w.isDestroyed()) w.webContents.send('ov-pics', x); });
     if (mode === 'switch') w.showInactive(); else { w.show(); w.focus(); if (process.platform === 'win32') cmd({ focus: hwndOf(w) }); globalShortcut.register('Escape', ovHide); }
-    setTimeout(() => { if (!w.isDestroyed() && ovMode === mode) w.setBounds(d.bounds); }, 60); // a screen with another scale needs a second try
+    if (mode === 'overview') topWins.forEach(x => { if (!x.isDestroyed()) x.moveTop(); }); // the dock and the menu bar stay in front of it
+    setTimeout(() => { if (!w.isDestroyed() && ovMode === mode) w.setBounds(b); }, 60); // a screen with another scale needs a second try
     logLine('overlay: ' + mode);
   } catch (e) { logLine('overlay FAILED ' + (e && e.stack || e)); }
 }
-let wpThumb = { at: 0, u: '' };
-async function wallpaperThumb() { if (Date.now() - wpThumb.at > 60e3) { try { wpThumb = { at: Date.now(), u: thumb(fs.readFileSync(await wallpaperPath()), 640) || '' }; } catch { wpThumb = { at: Date.now(), u: '' }; } } return wpThumb.u; }
 let swOpening = false;
 async function swStep(dir) { // Win+Tab: open on the app used before this one, then move on
   if (swOpening) return;
@@ -899,12 +859,15 @@ ipcMain.on('ov-act', (_, a) => {
   else if (k === 'launch') launchItem(a.it);
   else if (k === 'file' && typeof a.p === 'string' && fs.existsSync(a.p)) shell.openPath(a.p);
   else if (k === 'web' && a.q) shell.openExternal('https://www.google.com/search?q=' + encodeURIComponent(String(a.q).slice(0, 500)));
+  else if (k === 'settings') openSettings(a.p);
+  else if (k === 'power') power(String(a.a));
+  else if (k === 'theme') macTheme(nativeTheme.shouldUseDarkColors ? 'light' : 'dark');
   else if (k === 'copy') require('electron').clipboard.writeText(String(a.t || '').slice(0, 200));
 });
 // hot corner: the pointer pushed into the top-left corner of a screen opens (or closes) Overview
 let hotAt = 0, hotIn = false;
 setInterval(() => {
-  if (!app.isReady() || !macOn('hot') || editing) return;
+  if (!app.isReady() || !macOn('hot')) return;
   const p = screen.getCursorScreenPoint(), d = screen.getDisplayNearestPoint(p), inC = p.x <= d.bounds.x + 1 && p.y <= d.bounds.y + 1;
   if (!inC) { hotIn = false; hotAt = 0; return; }
   if (hotIn) return; if (!hotAt) { hotAt = Date.now(); return; }

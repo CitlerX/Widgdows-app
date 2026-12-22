@@ -3,12 +3,13 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; style-src 'self' 'unsafe-inline'">
 <title>Notch</title>
 <style>
+html{--ease:linear(0,.075,.226,.389,.535,.656,.751,.823,.876,.915,.943,.962,.976,.986,.992,.997,1)}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;overflow:hidden;background:transparent;user-select:none;color:#fff;font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif}
-#nt{--bg:#000;--cw:200px;--ch:34px;--ew:660px;--eh:240px;--ac:#7fb2ff;position:absolute;top:0;left:50%;width:var(--cw);height:var(--ch);transform:translateX(-50%);background:var(--bg);border-radius:0 0 20px 20px;
-  transition:width .45s cubic-bezier(.2,.9,.3,1),height .45s cubic-bezier(.2,.9,.3,1),transform .45s cubic-bezier(.2,.9,.3,1),border-radius .45s,top .45s}
+#nt{--bg:#000;--cw:200px;--ch:34px;--ew:660px;--eh:240px;--ac:#7fb2ff;position:absolute;top:0;left:50%;width:var(--cw);height:var(--ch);transform:translateX(-50%);transform-origin:50% 0;background:var(--bg);border-radius:0 0 20px 20px;transition:transform .34s var(--ease)}
 #nt.float{top:10px;border-radius:999px}
 #nt.hidden{transform:translate(-50%,-130%)}
+#nt.now{transition:none}
 #nt.open{width:var(--ew);height:var(--eh);border-radius:0 0 26px 26px}
 #nt.open.flush::before,#nt.open.flush::after{display:none}
 #nt.float.open{border-radius:32px}
@@ -19,6 +20,7 @@ html,body{height:100%;overflow:hidden;background:transparent;user-select:none;co
 .cv,.ov{position:absolute;inset:0;transition:opacity .25s}
 .cv{display:flex;align-items:center;justify-content:center;gap:14px;padding:0 18px;white-space:nowrap}
 .ov{opacity:0;pointer-events:none;padding:14px 20px 16px;display:flex;flex-direction:column;gap:12px}
+.ov:has(.pc){padding:0}
 #nt.open .cv{opacity:0}#nt.open .ov{opacity:1;pointer-events:auto}
 .ic{display:flex;align-items:center;gap:7px;min-width:0}
 .ic b{font-size:14px;font-weight:600}.ic small{font-size:11px;opacity:.65}
@@ -40,7 +42,7 @@ html,body{height:100%;overflow:hidden;background:transparent;user-select:none;co
 .art{width:84px;height:84px;border-radius:20px;background:#1c1f26 center/cover;display:flex;align-items:center;justify-content:center;font-size:30px;color:#4a505c;flex:none}
 .mt{display:flex;flex-direction:column;gap:2px;min-width:0}.mt b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}.mt span{font-size:12px;color:#9aa3b0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}
 .pgb{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:10px;color:#9aa3b0}.pgb i{width:150px;height:3px;background:rgba(255,255,255,.15);border-radius:3px;overflow:hidden}.pgb u{display:block;height:100%;background:#fff}
-.ctl{display:flex;gap:6px;margin-top:8px}.ctl button{background:rgba(255,255,255,.14);box-shadow:inset 0 1px .5px rgba(255,255,255,.4);border:0;border-radius:50%;width:30px;height:30px;color:#fff;font-size:13px;cursor:pointer}.ctl button:hover{background:rgba(255,255,255,.22)}
+.ctl{display:flex;gap:6px;margin-top:8px}.ctl button{background:rgba(255,255,255,.14);border:0;border-radius:50%;width:30px;height:30px;color:#fff;font-size:13px;cursor:pointer}.ctl button:hover{background:rgba(255,255,255,.22)}
 .wk{flex-direction:column;gap:6px;flex:2;align-items:stretch}.mo{font-size:26px;font-weight:700;letter-spacing:-.02em}
 .ds{display:flex;gap:4px;justify-content:space-between}.dy{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 7px;border-radius:14px;min-width:32px}
 .dy small{font-size:10px;color:#9aa3b0;text-transform:uppercase}.dy b{font-size:14px}.dy.td{background:var(--ac);color:#000}.dy.td small{color:#000}
@@ -57,7 +59,7 @@ html,body{height:100%;overflow:hidden;background:transparent;user-select:none;co
 .pr{display:flex;align-items:center;gap:10px}.pa{width:38px;height:38px;border-radius:8px;background:#1c1f26 center/cover;display:flex;align-items:center;justify-content:center;color:#4a505c;flex:none}
 .pm2{display:flex;flex-direction:column;min-width:0;flex:1}.pm2 b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pm2 span{font-size:11px;color:#8d939e}
 .pc .pgb{margin:0}.pc .pgb i{flex:1;width:auto;height:4px}.pc .pgb u{background:#fff}.pc .pgb small{font-size:9px}
-.pk{display:flex;justify-content:space-between;align-items:center;padding:0 14px}.pk button{background:none;border:0;color:#fff;width:34px;height:26px;border-radius:50%;cursor:pointer;opacity:.9;display:flex;align-items:center;justify-content:center}.pk button svg{width:15px;height:15px}.pk button:hover{background:rgba(255,255,255,.14)}.pk .mn svg{width:19px;height:19px}
+.pk{display:flex;justify-content:center;gap:18px;align-items:center;padding:0 14px}.pk button{background:none;border:0;color:#fff;width:34px;height:26px;border-radius:50%;cursor:pointer;opacity:.9;display:flex;align-items:center;justify-content:center}.pk button svg{width:15px;height:15px}.pk button:hover{background:rgba(255,255,255,.14)}.pk .mn svg{width:19px;height:19px}
 #nt.open .eq u{background:#fff}
 </style></head><body>
 <div id="nt" class="hidden flush"><div class="ntc"><div class="cv" id="cv"></div><div class="ov" id="ov"></div></div></div>

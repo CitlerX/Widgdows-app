@@ -8,8 +8,8 @@ const bright = n => +cp.execFileSync('powershell', ['-NoProfile', '-ExecutionPol
   const b0 = bright('os-before'); console.log('screen before Widgdows: ' + b0);
   const app = await _electron.launch({ executablePath: require(path.join(__dirname, '..', 'node_modules', 'electron')), args: [path.join(__dirname, '..')], env: { ...process.env, APPDATA: cfg } });
   await wait(4000);
-  const ed = app.windows().find(p => p.url().includes('mode=app')); if (await ed.locator('#welcome [data-w="skip"]').count()) await ed.locator('#welcome [data-w="skip"]').click();
-  await ed.evaluate("L = [at(mk('island', 0, 0), 300, 12), at(mk('player', 0, 0), 300, 200), at(mk('clock', 0, 0), 700, 200), at(mk('dock', 0, 0), 200, 600)]; render(); save(); api.setSettings({ glass: 'acrylic' });");
+  const ed = app.windows().find(p => p.url().includes('mode=app')); if (await ed.locator('#welcome [data-w="skip"]').count()) await ed.locator('#welcome [data-w="skip"]').click(); // Windows keeps one data folder for all the tests
+  await ed.evaluate("L = [mk('island', 300, 12), mk('player', 300, 200), mk('clock', 700, 200), mk('dock', 200, 600)]; render(); save(); api.setSettings({ glass: 'acrylic' });");
   await wait(3000); await ed.evaluate('api.hideEditor ? api.hideEditor() : 0').catch(() => {});
   const b1 = bright('os-idle'); console.log('screen with Widgdows: ' + b1);
   for (const p of app.windows()) await p.evaluate(() => { if (typeof S !== 'undefined') S.media = { title: 'Song', artist: 'Band', playing: true, dur: 200, pos: 5, at: Date.now() }; }).catch(() => {});

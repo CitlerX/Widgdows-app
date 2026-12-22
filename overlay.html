@@ -5,79 +5,46 @@
 <link rel="stylesheet" href="glass.css">
 <style>
 *{box-sizing:border-box;margin:0}
-html,body{height:100%;overflow:hidden;background:transparent;font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:#f5f5f7;user-select:none}
-body>section{position:absolute;inset:0;display:none}
+html,body{height:100%;overflow:hidden;background:transparent;user-select:none;font:13px/18px var(--font);color:var(--tx)}
+section{position:absolute;inset:0;display:none}
 body[data-m=overview] #ov,body[data-m=apps] #lp,body[data-m=search] #sr,body[data-m=switch] #sw{display:block}
-/* the desktop behind Overview and Apps, out of focus */
-.bk{position:absolute;inset:-60px;background:#1b1d22 var(--wall,none) center/cover no-repeat;filter:blur(26px) saturate(1.5) brightness(.6);animation:fade .2s ease-out}
-@keyframes fade{from{opacity:0}}
-@keyframes pop{from{opacity:0;transform:scale(.94)}}
-@keyframes up{from{opacity:0;transform:translateY(10px) scale(.98)}}
-.ph{display:flex;align-items:center;justify-content:center;border-radius:22%;background:linear-gradient(160deg,#f0606e,#b81a33);color:#fff;font-weight:600}
-/* Overview */
-#ovg{position:absolute;inset:80px 60px 70px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:34px 40px}
-.win{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;animation:pop .22s cubic-bezier(.2,.8,.3,1) both}
-.win .pic{position:relative;border-radius:18px;overflow:hidden;background:rgba(255,255,255,.08);box-shadow:0 18px 50px rgba(0,0,0,.4),0 0 0 5px rgba(255,255,255,.12),0 0 0 6px rgba(255,255,255,.3);transition:box-shadow .12s,transform .12s;display:flex;align-items:center;justify-content:center}
-.win .pic>img.t{width:100%;height:100%;object-fit:cover;display:block}
-.win .pic>.big{width:28%;aspect-ratio:1}
-.win .pic>.big img{width:100%;height:100%;object-fit:contain}
-.win .ic{position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);width:40px;height:40px}
-.win .ic img,.win .ic .ph{width:100%;height:100%;object-fit:contain;font-size:18px}
-.win .lab{margin-top:14px;max-width:100%;padding:4px 12px;border-radius:999px;font-size:13px;background:rgba(20,14,22,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .12s}
-.win:hover .pic,.win.sel .pic{box-shadow:0 18px 50px rgba(0,0,0,.45),0 0 0 5px var(--ac,#f04453)}
-.win:hover .lab,.win.sel .lab{opacity:1}
-.win .x{position:absolute;left:-9px;top:-9px;width:24px;height:24px;border-radius:50%;background:rgba(40,32,44,.9);box-shadow:var(--lg-rim);display:none;align-items:center;justify-content:center;font-size:14px;line-height:1;z-index:2}
-.win:hover .x{display:flex}.win .x:hover{background:#ff453a}
-.min{position:absolute;right:8px;top:8px;font-size:11px;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.5)}
-#ovn{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:20px;opacity:.75}
-.hint{position:absolute;left:0;right:0;bottom:26px;text-align:center;font-size:12px;opacity:.55}
-/* Apps (full-screen app pages) */
-#lpq{position:absolute;left:50%;top:44px;transform:translateX(-50%);width:340px;height:42px;border-radius:999px;border:0;box-shadow:var(--lg-rim),var(--lg-drop);background:rgba(255,255,255,.14);color:inherit;font:inherit;font-size:15px;padding:0 18px 0 42px;outline:none;
-  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-opacity='.7' stroke-width='2.4' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='m20 20-4-4'/></svg>");background-repeat:no-repeat;background-size:16px;background-position:17px center}
-#lpq:focus{background-color:rgba(255,255,255,.2)}
-#lpp{position:absolute;inset:110px 8% 90px;display:grid;grid-template-columns:repeat(var(--cols,7),1fr);grid-template-rows:repeat(var(--rows,5),1fr);gap:8px 20px;animation:zin .3s cubic-bezier(.2,.9,.3,1)}
-@keyframes zin{from{opacity:0;transform:scale(1.08)}}
-body[data-m=apps] #lpq,body[data-m=apps] #lpd{animation:fade .3s ease-out}
-.app{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;border-radius:28px;cursor:pointer}
-.app .im{width:min(84px,9vh);aspect-ratio:1;transition:transform .1s}
-.app .im img,.app .im .ph{width:100%;height:100%;object-fit:contain;font-size:30px}
-.app span{max-width:100%;font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
-.app:hover .im{transform:scale(1.06)}.app:active .im{filter:brightness(.7)}
-.app.sel{background:rgba(255,255,255,.14);box-shadow:var(--lg-rim)}
-#lpd{position:absolute;left:0;right:0;bottom:46px;display:flex;justify-content:center;gap:9px}
-#lpd i{width:8px;height:8px;border-radius:4px;transition:width .25s var(--lg-spring);background:rgba(255,255,255,.35);cursor:pointer}#lpd i.on{background:#fff;width:24px}
-#lpn{position:absolute;left:0;right:0;top:45%;text-align:center;font-size:18px;opacity:.7;display:none}
+.box{position:absolute;overflow:hidden;animation:pop-in var(--spring)}body.out .box{opacity:0;transition:opacity .15s ease-out}
+img{display:block}.im{flex:none}.im>*{width:100%;height:100%;object-fit:contain}
+img[data-p]:not([src]){visibility:hidden}
+.ph{display:flex;align-items:center;justify-content:center;border-radius:22.5%;background:color-mix(in srgb,currentColor 14%,transparent);font-weight:600}
+.q{display:block;width:100%;border:0;outline:0;background:none;color:var(--tx)}.q::placeholder{color:var(--tx3)}
+/* Overview: your windows side by side on the real wallpaper */
+#ov{background:#20242e var(--wp,none) center/cover}
+.win{position:absolute;left:0;top:0;transform-origin:0 0}
+.pic{position:absolute;inset:0;border-radius:10px;overflow:hidden;background:var(--solid);box-shadow:0 0 0 .5px var(--out),0 14px 36px rgb(0 0 0/.36);display:flex;align-items:center;justify-content:center}
+.pic>.t{width:100%;height:100%;object-fit:cover}.pic>.im{width:64px;height:64px}.pic .ph{font-size:26px}
+.win::after{content:'';position:absolute;inset:-4px;border-radius:14px;box-shadow:0 0 0 3px var(--acc);opacity:0;transition:opacity .09s}.win:hover::after,.win.sel::after{opacity:1}
+.lab{position:absolute;left:50%;top:calc(100% + 9px);transform:translateX(-50%);display:flex;align-items:center;gap:7px;max-width:max(100%,180px);height:28px;padding:0 11px 0 6px;border-radius:8px;background:var(--solid);box-shadow:var(--rim)}.lab .im{width:18px;height:18px;font-size:10px}.lab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.win .x{position:absolute;left:-10px;top:-10px;z-index:1;width:24px;height:24px;border:0;border-radius:50%;background:var(--solid);color:var(--tx);box-shadow:var(--rim);font:16px/22px system-ui;opacity:0}.win:hover .x{opacity:1}.win .x:hover{background:var(--bad);color:#fff}
+#ovn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff;text-shadow:0 1px 6px rgb(0 0 0/.5)}#ovn:empty{display:none}
+/* Apps */
+#lpb{inset:30px 40px 50px;border-radius:20px;display:flex;flex-direction:column;box-shadow:var(--rim),var(--sh)}
+#lpq{flex:none;height:52px;padding:0 20px;font:17px/24px var(--head)}
+#lpc{flex:none;display:flex;gap:4px;padding:0 14px 10px;overflow:auto;scrollbar-width:none}.chip{flex:none;height:26px;padding:0 11px;border:0;border-radius:13px;background:none;color:var(--tx);font:13px var(--font)}.chip:hover{background:var(--hover)}.chip.on{background:var(--acc);color:#fff}
+#lpp{flex:1;min-height:0;overflow:auto;padding:4px 14px 14px;border-top:1px solid var(--line)}
+#lpp h3{margin:12px 6px 4px;font-size:12px;font-weight:600;color:var(--tx2)}#lpp h3:first-child{margin-top:8px}.g{display:grid;grid-template-columns:repeat(7,1fr)}
+.app{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;padding:11px 4px 9px;border-radius:14px}.app .im{width:52px;height:52px;font-size:22px}.app span{max-width:100%;font-size:12px;line-height:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+.app:hover{background:var(--hover)}.app.sel{background:var(--acc);color:#fff}.app:active .im{filter:brightness(.75)}.none{padding:60px 0;text-align:center;color:var(--tx2)}
 /* Search */
-#srb{position:absolute;left:0;right:0;margin:0 auto;top:24%;width:min(680px,80vw);border-radius:32px;overflow:hidden;animation:up .16s ease-out}
-#srq{width:100%;height:64px;border:0;outline:none;background:transparent url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-opacity='.65' stroke-width='2.2' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='m20 20-4-4'/></svg>") no-repeat 24px center/22px;color:inherit;font:inherit;font-size:22px;font-weight:400;padding:0 24px 0 60px}
-#srr{max-height:440px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding:8px}
-#srr:empty{display:none}
-.row{display:flex;align-items:center;gap:12px;padding:8px 14px;border-radius:22px;cursor:pointer;font-size:14px;min-width:0}
-.row .ri{width:30px;height:30px;flex:none;display:flex;align-items:center;justify-content:center}
-.row .ri img,.row .ri .ph{width:100%;height:100%;object-fit:contain;font-size:14px}
-.row b{font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row small{margin-left:auto;opacity:.55;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%;padding-left:10px}
-.row.sel{background:var(--ac,#d92038);color:#fff;box-shadow:inset 0 1px .5px rgba(255,255,255,.4)}.row.sel small{opacity:.8}
-.grp{font-size:11px;font-weight:600;opacity:.65;padding:10px 14px 4px}
-/* colour themes (Settings → Desktop & Dock) */
-body[data-th=grey]{--thm:rgba(46,46,50,.68);--ac:#76767c}body[data-th=burgundy]{--thm:rgba(62,16,25,.7);--ac:#cf2636}body[data-th=black]{--thm:rgba(6,6,7,.9);--ac:#d92038}
-body[data-th=light]{--thm:rgba(250,250,252,.72);--ac:#0a6fe0;color:#1c1c1e}
-body[data-th=burgundy] .bk{background-color:#2a070c}body[data-th=black] .bk{background:#000}body[data-th=light] .bk{filter:blur(34px) saturate(1.2) brightness(1.05)}
-body[data-th=light] #srq{color:#1c1c1e}body[data-th=light] .row.sel{color:#fff}
-/* App switcher */
-#swb{position:absolute;inset:0;margin:auto;width:fit-content;height:fit-content;display:flex;gap:6px;padding:16px;border-radius:40px;max-width:92vw;overflow:hidden;animation:pop .12s ease-out}
-.sa{position:relative;width:112px;height:112px;border-radius:26px;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer}
-.sa .im{width:84px;height:84px}.sa .im img,.sa .im .ph{width:100%;height:100%;object-fit:contain;font-size:34px}
-.sa.sel{background:rgba(255,255,255,.2);box-shadow:var(--lg-rim)}
-.sa span{position:absolute;left:50%;bottom:-30px;transform:translateX(-50%);font-size:13px;white-space:nowrap;display:none}
-#swb{padding-bottom:40px}.sa.sel span{display:block;bottom:-28px}
+#srb{left:40px;right:40px;top:30px;border-radius:20px;max-height:calc(100% - 80px);display:flex;flex-direction:column}
+#srq{flex:none;height:56px;padding:0 22px;font:22px/30px var(--head)}
+#srr{overflow:auto;padding:6px;border-top:1px solid var(--line);scrollbar-width:none}#srr:empty{display:none}
+.row{display:flex;align-items:center;gap:11px;height:40px;padding:0 12px;border-radius:14px;min-width:0}.row .im{width:26px;height:26px;font-size:12px;display:flex;align-items:center;justify-content:center}.row .im svg{width:20px;height:20px}.row b{font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row small{margin-left:auto;flex:none;max-width:45%;padding-left:14px;font-size:12px;color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row.sel{background:var(--acc);color:#fff}.row.sel small{color:rgb(255 255 255/.8)}
+/* Switcher */
+#swb{left:40px;right:40px;top:30px;height:136px;border-radius:26px;animation:none}#sws{position:absolute;left:16px;top:12px;width:88px;height:88px;border-radius:18px;background:var(--track);transition:transform var(--spring)}
+#swr{position:absolute;left:16px;top:12px;display:flex}.sa{width:88px;height:88px;display:flex;align-items:center;justify-content:center}.sa .im{width:64px;height:64px;font-size:26px}
+#swn{position:absolute;left:14px;right:14px;bottom:10px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style></head>
 <body>
-<section id="ov"><div class="bk"></div><div id="ovg"></div><div id="ovn">No open windows</div><div class="hint">Click a window to go to it · Esc goes back</div></section>
-<section id="lp"><div class="bk"></div><input id="lpq" placeholder="Search" spellcheck="false"><div id="lpp"></div><div id="lpn">No apps found</div><div id="lpd"></div></section>
-<section id="sr"><div id="srb"><input id="srq" placeholder="Search" spellcheck="false"><div id="srr"></div></div></section>
-<section id="sw"><div id="swb"></div></section>
-<script src="glass.js"></script>
-<script src="calc.js"></script>
-<script src="overlay.js"></script>
+<section id="ov"><div id="ovg"></div><div id="ovn"></div></section>
+<section id="lp"><div id="lpb" class="box gl"><input id="lpq" class="q" spellcheck="false"><div id="lpc"></div><div id="lpp"></div></div></section>
+<section id="sr"><div id="srb" class="box gl"><input id="srq" class="q" spellcheck="false"><div id="srr"></div></div></section>
+<section id="sw"><div id="swb" class="box gl"><div id="sws"></div><div id="swr"></div><div id="swn"></div></div></section>
+<script src="glass.js"></script><script src="icons.js"></script><script src="calc.js"></script><script src="overlay.js"></script>
 </body></html>

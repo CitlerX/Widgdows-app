@@ -1,76 +1,71 @@
-/* Liquid Glass: the material every Widgdows surface is made of. The browser can blur what is behind an element but not bend it,
-   so each piece of glass gets its own lens: an SVG filter whose displacement map is a rounded, convex rim. Loaded before the page's own script. */
+/* Shared by every Widgdows window: the glass, the accent colour, and patch(), which changes only what differs when something is drawn again.
+   Glass is a picture of the wallpaper that is blurred ONCE and kept small, so moving, opening and redrawing things on it costs nothing. */
 const LG = (() => {
-  const NS = 'http://www.w3.org/2000/svg', PAD = 40, root = document.documentElement.style; // PAD: how far the picture behind reaches past the glass (see glass.css)
-  let defs = null, n = 0, img = null, W = innerWidth, H = innerHeight, tiny = null, sheets = [];
-  const box = () => { if (!defs) { const s = document.createElementNS(NS, 'svg'); s.setAttribute('width', 0); s.setAttribute('height', 0); s.setAttribute('aria-hidden', 'true'); s.style.position = 'absolute'; defs = s.appendChild(document.createElementNS(NS, 'defs')); document.body.appendChild(s); } return defs; };
-  // red = how far to look sideways, green = up/down, 128 = straight through. Strongest at the edge, nothing past the rim (width b)
-  function map(w, h, r, b) {
-    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), d = g.createImageData(w, h), p = d.data, hx = w / 2, hy = h / 2; r = Math.min(Math.max(r, b), hx, hy);
-    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) {
-      const px = x + .5 - hx, py = y + .5 - hy, qx = Math.abs(px) - hx + r, qy = Math.abs(py) - hy + r, l = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)), t = (r - l - Math.min(Math.max(qx, qy), 0)) / b;
-      let nx = 0, ny = 0;
-      if (t < 1) { const m = (1 - Math.max(t, 0)) ** 2.4; if (qx > 0 && qy > 0) { nx = qx / l * m; ny = qy / l * m; } else if (qx > qy) nx = m; else ny = m; }
-      p[i] = 128 - Math.sign(px) * nx * 127; p[i + 1] = 128 - Math.sign(py) * ny * 127; p[i + 2] = 128; p[i + 3] = 255;
-    }
-    g.putImageData(d, 0, 0); return c.toDataURL();
+  const root = document.documentElement.style, BLUR = 30, K = 4; // K: the blurred copy is a quarter of the size
+  let img = null, W = innerWidth, H = innerHeight, tiny = null;
+  // draws a cut of picture i (in screen px: where it lies and how big it is) blurred, as a small jpeg
+  function bake(i, x, y, w, h, bw, bh) {
+    const c = document.createElement('canvas'), g = c.getContext('2d'), m = BLUR * 2; c.width = Math.max(1, Math.round(bw / K)); c.height = Math.max(1, Math.round(bh / K));
+    g.filter = `blur(${BLUR / K}px) saturate(1.7)`; g.drawImage(i, (x - m) / K, (y - m) / K, (w + 2 * m) / K, (h + 2 * m) / K); // a little bigger, or the edges fade out
+    return c.toDataURL('image/jpeg', .85);
   }
-  // gives el its lens as --lens
-  function lens(el, w, h, r) {
-    w = Math.round(w); h = Math.round(h); if (w < 4 || h < 4) return;
-    const b = Math.round(Math.min(34, Math.min(w, h) * .32)), k = [w, h, r].join(); if (el._lk === k) return; el._lk = k;
-    if (el._lens) el._lens.remove(); [...box().children].forEach(f => { if (!f._el.isConnected) f.remove(); });
-    const f = document.createElementNS(NS, 'filter'), id = 'lg' + (++n), s = b * 3; f._el = el; el._lens = f; f.id = id;
-    for (const [a, v] of Object.entries({ filterUnits: 'userSpaceOnUse', x: 0, y: 0, width: w + 2 * PAD, height: h + 2 * PAD, 'color-interpolation-filters': 'sRGB' })) f.setAttribute(a, v);
-    const ch = (i, m, k2) => `<feDisplacementMap in="SourceGraphic" in2="m" scale="${(s * k2).toFixed(1)}" xChannelSelector="R" yChannelSelector="G"/><feColorMatrix values="${m} 0 0 0 1 0" result="c${i}"/>`; // red, green and blue bend a little differently, like in real glass
-    f.innerHTML = `<feFlood flood-color="#808080" result="f"/><feImage href="${map(w, h, r, b)}" x="${PAD}" y="${PAD}" width="${w}" height="${h}" preserveAspectRatio="none" result="i"/><feMerge result="m"><feMergeNode in="f"/><feMergeNode in="i"/></feMerge>`
-      + ch(0, '1 0 0 0 0 0 0 0 0 0 0 0 0 0 0', .9) + ch(1, '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0', 1) + ch(2, '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0', 1.1) + '<feBlend in="c0" in2="c1" mode="screen"/><feBlend in2="c2" mode="screen"/>';
-    defs.appendChild(f); el.style.setProperty('--lens', `url(#${id})`);
-  }
-  const radius = el => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
-  // menus over other apps: a sheet of glass right under the menu, showing the screen as it was when the menu opened
-  function pop(el) { const g = sheet(el); el.classList.add('lgp'); return shoot(g); }
-  function sheet(el) {
-    const g = document.createElement('div'); g.className = 'lgb'; el.before(g);
-    new ResizeObserver((_, ro) => { if (!el.isConnected) { g.remove(); ro.disconnect(); } else place(); }).observe(el);
-    const place = () => {
-      const r = radius(el), w = el.offsetWidth, h = el.offsetHeight; g.style.display = w ? '' : 'none'; if (!w) return;
-      Object.assign(g.style, { left: el.offsetLeft + 'px', top: el.offsetTop + 'px', width: w + 'px', height: h + 'px', borderRadius: r + 'px', zIndex: getComputedStyle(el).zIndex });
-      g.style.setProperty('--gx', -el.offsetLeft + 'px'); g.style.setProperty('--gy', -el.offsetTop + 'px'); g.style.setProperty('--lr', r + 'px'); lens(g, w, h, r);
-    };
-    g._place = place; return g;
-  }
-  // panels in an app window: the same wallpaper as the window's background (.lgw::before in glass.css), bent at the rim
-  const panel = (...els) => { els.forEach(el => { const g = sheet(el); g.classList.add('lgs'); el.classList.add('glp'); el.style.backdropFilter = 'none'; sheets.push(g); }); backs(); addEventListener('resize', () => { backs(); sheets.forEach(g => g._place()); }); };
-  function backs() { const w = innerWidth + 60, h = innerHeight + 60, k = img && Math.max(w / img.naturalWidth, h / img.naturalHeight);
-    sheets.forEach(g => { g.classList.toggle('on', !!img); if (img) for (const [p, v] of [['--wpw', img.naturalWidth * k], ['--wph', img.naturalHeight * k], ['--wpx', (innerWidth - img.naturalWidth * k) / 2], ['--wpy', (innerHeight - img.naturalHeight * k) / 2]]) g.style.setProperty(p, v + 'px'); }); }
-  async function shoot(g) {
-    g.classList.remove('on', 'shot'); g.style.removeProperty('--wp'); const s = api.behind ? await api.behind().catch(() => null) : null, light = document.body.matches('.th-light,[data-th=light]');
-    if (s) { for (const [k, v] of [['--wp', `url("${s.u}")`], ['--wpw', s.w + 'px'], ['--wph', s.h + 'px'], ['--wpx', -s.x + 'px'], ['--wpy', -s.y + 'px']]) g.style.setProperty(k, v);
-      const i = new Image(); i.src = s.u; await i.decode().catch(() => {}); if (i.naturalWidth) g.style.setProperty('--dim', veil(under(i, s, g), light)); }
-    else g.style.setProperty('--dim', veil(lum(g.offsetLeft, g.offsetTop, g.offsetWidth, g.offsetHeight), light));
-    g.classList.add('on'); g.classList.toggle('shot', !!s || !!img); return g;
-  }
-  function under(i, s, g) { // how bright the picture is under this menu
-    const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d'), k = i.naturalWidth / s.w; x.drawImage(i, (g.offsetLeft + s.x) * k, (g.offsetTop + s.y) * k, Math.max(8, g.offsetWidth * k), Math.max(8, g.offsetHeight * k), 0, 0, 8, 8);
-    const p = x.getImageData(0, 0, 8, 8).data; let t = 0, n = 0; for (let o = 0; o < p.length; o += 4) if (p[o + 3]) { t += p[o] * .3 + p[o + 1] * .59 + p[o + 2] * .11; n++; } return n ? t / n / 255 : 0;
-  }
-  // the wallpaper, placed like Windows places it ("Fill"), and a tiny copy to know how bright it is under a widget
+  const place = () => { const k = Math.max(W / img.naturalWidth, H / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k; return [(W - w) / 2, (H - h) / 2, w, h]; }; // like Windows' own "Fill"
   function fit() {
-    if (!img) { tiny = null; return; } const k = Math.max(W / img.naturalWidth, H / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k, x = (W - w) / 2, y = (H - h) / 2;
-    root.setProperty('--wpw', w + 'px'); root.setProperty('--wph', h + 'px'); root.setProperty('--wpx', x + 'px'); root.setProperty('--wpy', y + 'px');
-    const c = document.createElement('canvas'); c.width = 64; c.height = 36; const g = c.getContext('2d'); g.drawImage(img, x / W * 64, y / H * 36, w / W * 64, h / H * 36); tiny = g.getImageData(0, 0, 64, 36).data;
-    const l = []; for (let o = 0; o < tiny.length; o += 4) l.push(tiny[o] * .3 + tiny[o + 1] * .59 + tiny[o + 2] * .11); l.sort((a, b) => a - b); // app windows: dim a bright wallpaper until white text is readable on it
-    root.setProperty('--lgd', Math.max(.4, Math.min(.75, .42 * 255 / (l[Math.floor(l.length * .9)] || 1))).toFixed(2));
+    root.setProperty('--sw', W + 'px'); root.setProperty('--sh2', H + 'px');
+    if (!img) { tiny = null; root.setProperty('--wpb', 'none'); return; }
+    const [x, y, w, h] = place(), c = document.createElement('canvas'); c.width = 64; c.height = 36;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, x / W * 64, y / H * 36, w / W * 64, h / H * 36); tiny = g.getImageData(0, 0, 64, 36).data;
+    root.setProperty('--wpb', `url("${bake(img, x, y, w, h, W, H)}")`);
   }
-  async function wall(u) { const i = new Image(); if (u) { i.src = u; await i.decode().catch(() => {}); } img = i.naturalWidth ? i : null; fit(); backs(); }
+  async function wall(u) { const i = new Image(); if (u) { i.src = u; await i.decode().catch(() => {}); } img = i.naturalWidth ? i : null; fit(); }
   function size(w, h) { if (w === W && h === H) return; W = w; H = h; fit(); }
-  function lum(x, y, w, h) { // 0 = black, 1 = white
+  function lum(x, y, w, h) { // how bright the wallpaper is there: 0 = black, 1 = white
     if (!tiny) return 0; const cl = (v, m) => Math.max(0, Math.min(m, v)), x0 = cl(Math.floor(x / W * 64), 63), x1 = cl(Math.ceil((x + w) / W * 64), 64), y0 = cl(Math.floor(y / H * 36), 35), y1 = cl(Math.ceil((y + h) / H * 36), 36); let s = 0, c = 0;
     for (let j = y0; j < Math.max(y1, y0 + 1); j++) for (let i = x0; i < Math.max(x1, x0 + 1); i++, c++) { const o = (j * 64 + i) * 4; s += tiny[o] * .3 + tiny[o + 1] * .59 + tiny[o + 2] * .11; }
     return s / c / 255;
   }
-  // a veil between the wallpaper and the text, only as strong as this spot needs
-  const veil = (l, dark) => dark ? `rgba(255,255,255,${Math.max(0, Math.min(.62, (.8 - l) * .8)).toFixed(2)})` : `rgba(10,8,14,${Math.max(0, Math.min(.58, (l - .22) * .85)).toFixed(2)})`;
-  return { lens, panel, pop, shoot, wall, size, lum, veil };
+  // lines a piece of glass up with the wallpaper. ox/oy: where the page itself lies on the screen
+  const line = (el, x, y) => { el.style.setProperty('--gx', -x + 'px'); el.style.setProperty('--gy', -y + 'px'); };
+  /* glass over another app's window: one picture of the screen without us in it (IPC 'behind', Windows only), cut to this element. */
+  async function shoot(el) {
+    const s = api.behind ? await api.behind().catch(() => null) : null; if (!s || !el.isConnected) return;
+    const i = new Image(); i.src = s.u; await i.decode().catch(() => {}); if (!i.naturalWidth || !el.isConnected || !el.offsetWidth) return;
+    el.style.setProperty('--bh', `url("${bake(i, -s.x - el.offsetLeft, -s.y - el.offsetTop, s.w, s.h, el.offsetWidth, el.offsetHeight)}")`); el.classList.add('shot');
+  }
+  const ACC = { blue: ['#0a84ff', '#0a6cff'], graphite: ['#8e8e93', '#77777c'], burgundy: ['#c2283f', '#a81f35'], green: ['#2fb350', '#28963f'], orange: ['#f08a1c', '#dd7500'], purple: ['#a05ae6', '#8a3fd6'] };
+  let acc = 'blue'; const light = matchMedia('(prefers-color-scheme: light)');
+  function accent(k) { if (k !== undefined) acc = ACC[k] ? k : 'blue'; root.setProperty('--acc', ACC[acc][light.matches ? 1 : 0]); }
+  light.addEventListener('change', () => accent());
+  return { wall, size, lum, line, shoot, accent, ACC, light: () => light.matches };
+})();
+/* Draws html into el by changing only what is different, so pictures don't reload, scroll positions stay and running animations go on.
+   What code has set on an element since (a transform, a class) stays too: attributes are compared with the html they came from. */
+const patch = (() => {
+  const box = document.createElement('template'), key = n => n.nodeType === 1 ? n.getAttribute('data-k') : null;
+  const src = n => n._src || (n._src = Object.fromEntries([...n.attributes].map(a => [a.name, a.value])));
+  const adopt = n => { if (n.nodeType === 1) { src(n); n.childNodes.forEach(adopt); } return n; };
+  function same(a, b) { return a.nodeType === b.nodeType && a.nodeName === b.nodeName && key(a) === key(b) && a.nodeName !== 'IFRAME'; }
+  function attrs(o, n) {
+    const was = src(o), now = {}; for (const a of n.attributes) { now[a.name] = a.value; if (was[a.name] !== a.value) { if (a.name === 'class') classes(o, was.class, a.value); else if (a.name === 'style') styles(o, was.style, a.value); else o.setAttribute(a.name, a.value); if (a.name === 'value' && document.activeElement !== o) o.value = a.value; } }
+    for (const k in was) if (!(k in now)) { if (k === 'class') classes(o, was.class, ''); else if (k === 'style') styles(o, was.style, ''); else o.removeAttribute(k); }
+    if (o.nodeName === 'INPUT' && 'checked' in now !== o.checked) o.checked = 'checked' in now;
+    o._src = now;
+  }
+  const words = s => (s || '').split(/\s+/).filter(Boolean);
+  function classes(o, was, now) { const a = words(was), b = words(now); o.classList.remove(...a.filter(x => !b.includes(x))); o.classList.add(...b.filter(x => !a.includes(x))); }
+  const probe = document.createElement('i');
+  function styles(o, was, now) { probe.style.cssText = was || ''; const old = [...probe.style]; probe.style.cssText = now; const nw = [...probe.style]; old.forEach(p => { if (!nw.includes(p)) o.style.removeProperty(p); }); nw.forEach(p => o.style.setProperty(p, probe.style.getPropertyValue(p), probe.style.getPropertyPriority(p))); }
+  function kids(o, n) {
+    const keyed = new Map(); o.childNodes.forEach(c => { const k = key(c); if (k) keyed.set(k, c); });
+    let at = o.firstChild;
+    for (const b of [...n.childNodes]) {
+      const k = key(b); let a = k ? keyed.get(k) : at && !key(at) ? at : null;
+      if (a && k && a !== at) o.insertBefore(a, at);
+      if (a && (same(a, b) || a.isEqualNode(b))) { keyed.delete(k); if (a === at) at = at.nextSibling; one(a, b); }
+      else { const c = adopt(b); if (a) { keyed.delete(k); if (a === at) at = at.nextSibling; a.replaceWith(c); } else o.insertBefore(c, at); }
+    }
+    while (at) { const x = at.nextSibling; at.remove(); at = x; }
+  }
+  function one(a, b) { if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; } if (a.nodeName === 'IFRAME') return; attrs(a, b); kids(a, b); }
+  return (el, html) => { box.innerHTML = html; kids(el, box.content); };
 })();
