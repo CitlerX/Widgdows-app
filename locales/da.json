@@ -231,6 +231,7 @@
  "n.ew": "Bredde (åben)",
  "n.eh": "Højde (åben)",
  "n.x": "Placering (vandret)",
+ "n.player": "Vis kun musikafspilleren, når den åbner",
  "n.flush": "Sammenvokset med skærmkanten (som en notch)",
  "n.compact": "Når den er lukket",
  "n.nook": "Indhold når den er åben",
@@ -755,5 +756,11 @@
  "opt.glass": "Glas",
  "opt.frosted": "Frostet",
  "opt.solid": "Fast",
+ "p.layouts": "Layouts",
+ "p.layname": "Layoutets navn",
+ "p.savelay": "Gem det nuværende layout",
+ "p.layout": "Mit layout",
+ "tb.front": "Hold altid docken foran programmer",
+ "tb.center": "Hold docken midt på skærmen (træk den op eller ned for at flytte den)",
  "wel.nocturne": "Nocturne (prik-ur, urskive, ansigt, afspiller)"
 }

@@ -70,6 +70,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   assert.strictEqual(now.types, was.types, 'no widget lost by a save from the desktop'); assert.strictEqual(now.l.find(w => w.type === 'todo').o.items, 'x done');
   assert.strictEqual(await ed.evaluate("L.find(w => w.type === 'todo').o.items"), 'x done', 'the editor has the change too');
   await top.evaluate("L.find(w => w.type === 'dock').o.items.reverse(); save();"); await wait(900);
+  // battery ring in whole percent, file names with ' and #, and which open window belongs to a pinned Store app
+  assert.deepStrictEqual(await ed.evaluate("[(S.bat = { level: .85 }, EXTRA_TYPES.macbatt.html().includes('85%')), fileUrl(\"C:\\\\it's #1.jpg\")]"), [true, 'file:///C:/it%27s%20%231.jpg']);
+  assert.deepStrictEqual(await ed.evaluate(`(() => { const old = S.wins; S.wins = [{ hwnd: 1, name: 'ApplicationFrameHost', title: 'Calculator', path: 'C:\\\\Windows\\\\System32\\\\ApplicationFrameHost.exe' }, { hwnd: 2, name: 'Notepad', title: 'a.txt', path: 'C:\\\\Program Files\\\\WindowsApps\\\\Microsoft.WindowsNotepad_11.2_x64__8wekyb3d8bbwe\\\\Notepad\\\\Notepad.exe' }];
+    const r = [['Calculator', 'Microsoft.WindowsCalculator_8wekyb3d8bbwe!App'], ['Notepad', 'Microsoft.WindowsNotepad_8wekyb3d8bbwe!App'], ['Photos', 'Microsoft.Windows.Photos_8wekyb3d8bbwe!App']].map(([name, uwp]) => (uwpWin({ name, uwp }) || {}).hwnd || 0); S.wins = old; return r; })()`), [1, 2, 0]);
   // colour theme: the menu bar takes the Burgundy colours
   await top.evaluate(() => api.setSettings({ uitheme: 'burgundy' })); await wait(1200);
   assert.ok(await top.evaluate(() => document.body.classList.contains('th-burgundy')));
@@ -80,8 +84,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   assert.ok(db.height === 48 && Math.abs(db.width - vw[0]) <= 1 && Math.abs(db.y + 48 - vw[1]) <= 1, JSON.stringify(db));
   // dock magnification: the icon under the pointer is the biggest
   const its = top.locator('.w.dk .it:visible'); const n = await its.count(); assert.ok(n >= 3, 'dock icons ' + n);
-  const b = await its.nth(1).boundingBox(); await top.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await top.mouse.move(b.x + b.width / 2 + 1, b.y + b.height / 2); await wait(500);
-  const sc = await its.evaluateAll(es => es.map(e => e.style.transform)); assert.ok(/scale\(1\.5/.test(sc[1]) && sc.some((s, i) => i !== 1 && /scale\(1\.[0-4]/.test(s)), sc.join(' '));
+  const b = await its.nth(1).boundingBox(); let sc = [];
+  for (let i = 0; i < 4 && !/scale\(1\.5/.test(sc[1]); i++) { await top.mouse.move(b.x + b.width / 2 + i % 2, b.y + b.height / 2); await top.mouse.move(b.x + b.width / 2 + 1 - i % 2, b.y + b.height / 2); await wait(500); sc = await its.evaluateAll(es => es.map(e => e.style.transform)); } // the dock redraws (a new minute, a new icon) and is flat until the next move
+  assert.ok(/scale\(1\.5/.test(sc[1]) && sc.some((s, i) => i !== 1 && /scale\(1\.[0-4]/.test(s)), sc.join(' '));
   await top.screenshot({ path: path.join(out, 'app-dock.png') });
   await top.mouse.move(5, 300);
   if (process.platform === 'win32') { // real windows: Overview shows Notepad as a live picture, the switcher lists it, the Win-key helper starts

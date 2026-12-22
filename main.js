@@ -131,6 +131,7 @@ setInterval(() => topWins.forEach(w => { if (!w.isDestroyed()) w.setAlwaysOnTop(
 setInterval(() => [...wins.values(), ...(dockShown ? topWins.values() : [])].forEach(w => { // Win+D (show desktop) minimises windows: bring the widgets back
   if (w.isDestroyed()) return; if (w.isMinimized()) w.restore(); if (!w.isVisible()) w.showInactive(); }), 1000);
 function syncWindows() { // called at start and when screens are connected, removed or changed
+  if (quitting) return; // the windows are already gone
   const ds = screen.getAllDisplays();
   for (const [id, w] of wins) if (!ds.find(d => d.id === id)) { w.destroy(); wins.delete(id); const t = topWins.get(id); if (t) t.destroy(); topWins.delete(id); }
   ds.forEach((d, i) => { const w = wins.get(d.id); if (w) { w.setBounds(d.bounds); const t = topWins.get(d.id); if (t) t.setBounds(d.bounds); } else createWin(d, i + 1); });
@@ -138,6 +139,7 @@ function syncWindows() { // called at start and when screens are connected, remo
 }
 
 /* ===== Helper processes ===== */
+const respawn = (p, start) => p.on('exit', c => { if (quitting) return; logLine(start.name + ' script exited ' + c + ', starting it again'); setTimeout(() => { if (!quitting) start(); }, 15000); }); // a helper that dies must not leave its part dead until the next restart
 function startMedia() {
   if (process.platform !== 'win32') return;
   mediaProc = spawn('powershell', psArgs('media.ps1'));
@@ -151,7 +153,7 @@ function startMedia() {
     const lines = buf.split(/\r?\n/); buf = lines.pop();
     for (const l of lines) { try { onMedia(JSON.parse(l)); mediaAt = Date.now(); } catch {} }
   });
-  mediaProc.on('error', () => {});
+  mediaProc.on('error', () => {}); respawn(mediaProc, startMedia);
 }
 function startWindows() { // open program windows for the dock's running apps
   if (process.platform !== 'win32') return;
@@ -162,15 +164,15 @@ function startWindows() { // open program windows for the dock's running apps
     const lines = buf.split(/\r?\n/); buf = lines.pop();
     for (const l of lines) { try { const a = JSON.parse(l); const z = a.find && a.find(x => x.name === '__z__'); if (z && z.z) z.z = [].concat(z.z).map(r => { const d = screen.screenToDipRect(null, { x: r.l, y: r.t, width: r.r - r.l, height: r.b - r.t }); return { h: r.h, l: d.x, t: d.y, r: d.x + d.width, b: d.y + d.height, m: r.m, o: r.o }; }); lastWins = Array.isArray(a) ? a : []; all('wins', a); winsAt = Date.now(); } catch {} }
   });
-  winProc.on('error', () => {});
+  winProc.on('error', () => {}); respawn(winProc, startWindows);
 }
 function startTaskbar() { // lives as long as Widgdows runs and restores the taskbar when it closes
   if (process.platform !== 'win32') return;
   tbProc = spawn('powershell', psArgs('taskbar.ps1'), { stdio: ['pipe', 'pipe', 'ignore'] });
   tbProc.stdout.on('data', d => { if (String(d).includes('ready')) tbReady = true; });
-  tbProc.on('error', () => {}); tbProc.stdin.on('error', () => {});
-  setInterval(() => { if (tbCfg && !tbCfg.restore) tbSend(tbCfg); }, 1000); // Windows re-shows the taskbar now and then (fullscreen video, Explorer restarts)
+  tbProc.on('error', () => {}); tbProc.stdin.on('error', () => {}); respawn(tbProc, startTaskbar);
 }
+setInterval(() => { if (tbCfg && !tbCfg.restore) tbSend(tbCfg); }, 1000); // Windows re-shows the taskbar now and then (fullscreen video, Explorer restarts)
 function cmd(c) { try { tbProc.stdin.write(JSON.stringify(c) + '\n'); } catch {} }
 function tbSend(c) { tbCfg = c; const sf = screen.getPrimaryDisplay().scaleFactor || 1; cmd(c && !c.restore ? { ...c, reserve: Math.round((c.reserve ?? 96) * sf), top: Math.round((c.top || 0) * sf) } : c); } // reserve: the dock keeps its own strip, so maximized windows stop above it
 function startStats() {
@@ -424,7 +426,7 @@ ipcMain.handle('mac-info', async () => {
     const m = /^\s*SSID\s*:\s*(.+)$/m.exec(String(o || '')); res(m ? m[1].trim() : ''); }));
   const c = os.cpus();
   return { user: os.userInfo().username, host: os.hostname(), os: `Windows ${os.release()}`, cpu: c[0] ? c[0].model.trim() : '', cores: c.length, ram: Math.round(os.totalmem() / 1073741824), wifi,
-    theme: process.platform === 'win32' ? await regRead() : {}, version: app.getVersion(), settings: settingsOf(), autostart: app.getLoginItemSettings().openAtLogin, langs: Object.fromEntries(Object.entries(readLocales()).map(([k, v]) => [k, v._name || k])) };
+    theme: process.platform === 'win32' ? await regRead() : {}, version: app.getVersion(), settings: settingsOf(), autostart: app.getLoginItemSettings({ args: ['--hidden'] }).openAtLogin, langs: Object.fromEntries(Object.entries(readLocales()).map(([k, v]) => [k, v._name || k])) };
 });
 ipcMain.on('mac-theme', (_, mode) => { if (process.platform !== 'win32') return; if (mode === 'light' || mode === 'dark') { const v = mode === 'light' ? 1 : 0; regPersonalize('AppsUseLightTheme', v); regPersonalize('SystemUsesLightTheme', v); } });
 ipcMain.on('mac-transp', (_, on) => { if (process.platform === 'win32') regPersonalize('EnableTransparency', on ? 1 : 0); });
@@ -514,6 +516,8 @@ ipcMain.handle('icon', (_, p) => { if (!p) return ''; if (iconCache.has(p)) retu
    file still there, remembers the path as bad and never asks for its icon again (the letter is shown instead). */
 const iconPending = () => path.join(app.getPath('userData'), 'icon.pending'), iconBadFile = () => path.join(app.getPath('userData'), 'icon.bad.json');
 let iconBad = new Set();
+const iconDone = () => { try { fs.unlinkSync(iconPending()); } catch {} }; // quitting in the middle of a lookup is not a crash
+app.on('will-quit', iconDone); app.on('browser-window-created', (_, w) => w.on('session-end', () => { quitting = true; iconDone(); }));
 function iconGuardInit() {
   try { iconBad = new Set(JSON.parse(fs.readFileSync(iconBadFile(), 'utf8'))); } catch {}
   try { const p = fs.readFileSync(iconPending(), 'utf8'); if (p) { iconBad.add(p); fs.writeFileSync(iconBadFile(), JSON.stringify([...iconBad])); logLine('icon crash guard: ' + p + ' will no longer be loaded'); } fs.unlinkSync(iconPending()); } catch {}
@@ -642,7 +646,7 @@ ipcMain.on('open-data', () => shell.openPath(app.getPath('userData')));
 ipcMain.handle('diag', async () => ({
   version: app.getVersion(), win11: parseInt(os.release().split('.')[2] || '0') >= 22000,
   ps: process.platform === 'win32', taskbar: tbReady, media: mediaAt > 0, wins: winsAt > 0,
-  winkey: winkeyOn, notch: !!notchWin && !notchWin.isDestroyed(), autostart: app.getLoginItemSettings().openAtLogin, gallery: galleryCfg().browse, login: !!loadToken()
+  winkey: winkeyOn, notch: !!notchWin && !notchWin.isDestroyed(), autostart: app.getLoginItemSettings({ args: ['--hidden'] }).openAtLogin, gallery: galleryCfg().browse, login: !!loadToken()
 }));
 
 /* ===== Gallery (GitHub as storage) ===== */

@@ -34,7 +34,6 @@ const WOTD = [['serendipity', 'finding something good without looking for it'], 
   ['ineffable', 'too great to be put into words'], ['limerence', 'the state of being infatuated'], ['epiphany', 'a sudden moment of understanding'], ['incandescent', 'glowing with heat; brilliant'], ['meraki', 'doing something with soul and love'],
   ['susurrus', 'a soft whispering sound'], ['euphoria', 'intense happiness'], ['labyrinth', 'a complicated maze'], ['tranquil', 'free from disturbance'], ['effervescent', 'bubbly and lively'], ['cynosure', 'the centre of attention']];
 const WOFF = {};
-const dk = d => d.toISOString().slice(0, 10);
 const habLines = o => String(o.habits || '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 6);
 
 Object.assign(EXTRA_TYPES, {
@@ -50,7 +49,7 @@ Object.assign(EXTRA_TYPES, {
   habit: { w: 300, h: 180, o: { habits: 'Workout\nRead\nNo sugar', done: {} }, f: [['habits', 'area', 'f.habits']],
     html: (o, w) => { const hs = habLines(o); if (!hs.length) return `<div class="in"><small>${t('w.todoempty')}</small></div>`; const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
       return `<div class="hab"><div class="hr hh"><span></span>${days.map(d => `<small>${esc(d.toLocaleDateString(loc(), { weekday: 'narrow' }))}</small>`).join('')}</div>${hs.map((hb, i) => { const set = new Set(((o.done || {})[hb]) || []);
-        return `<div class="hr"><span>${esc(hb)}</span>${days.map((d, j) => `<i class="${set.has(dk(d)) ? 'on' : ''}${j === 6 ? ' td' : ''}" data-act="hab:${w.id}:${i}:${dk(d)}"></i>`).join('')}</div>`; }).join('')}</div>`; } },
+        return `<div class="hr"><span>${esc(hb)}</span>${days.map((d, j) => `<i class="${set.has(dayKey(d)) ? 'on' : ''}${j === 6 ? ' td' : ''}" data-act="hab:${w.id}:${i}:${dayKey(d)}"></i>`).join('')}</div>`; }).join('')}</div>`; } },
   goal: { w: 260, h: 140, o: { label: 'Project', from: '2026-12-01', to: '2026-12-31' }, f: [['label', 'text', 'f.label'], ['from', 'date', 'f.from2'], ['to', 'date', 'f.to2']],
     html: o => { const a = Date.parse(o.from), b = Date.parse(o.to) + 864e5; if (!(b > a)) return `<div class="in"><small>${t('w.goalset')}</small></div>`;
       const p = Math.max(0, Math.min(100, (Date.now() - a) / (b - a) * 100)), left = Math.max(0, Math.ceil((b - Date.now()) / 864e5));
@@ -95,7 +94,7 @@ const wxKind = c => c === 0 ? 'clear' : c <= 3 ? 'cloudy' : c <= 48 ? 'fog' : c 
 const macRing = (p, col, icon, lab) => { const v = Math.max(0, Math.min(100, p || 0)), c = 2 * Math.PI * 40;
   return `<div class="mr"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-opacity=".15" stroke-width="9"/><circle cx="50" cy="50" r="40" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${c * v / 100} ${c}" transform="rotate(-90 50 50)"/></svg><i>${GI(icon, '100%')}</i><small>${lab}</small></div>`; };
 Object.assign(EXTRA_TYPES, {
-  macclock: { w: 170, h: 170, o: { label: '' }, f: [['label', 'text', 'f.label']], html: o => { const d = new Date(), h = d.getHours() % 12, m = d.getMinutes(), s = d.getSeconds(), night = d.getHours() < 6 || d.getHours() >= 18;
+  macclock: { w: 170, h: 170, o: { label: '', tz: '' }, f: [['label', 'text', 'f.label'], ['tz', 'text', 'f.tz']], html: o => { let d = new Date(); if (o.tz) try { d = new Date(d.toLocaleString('en-US', { timeZone: o.tz })); } catch {} const h = d.getHours() % 12, m = d.getMinutes(), s = d.getSeconds(), night = d.getHours() < 6 || d.getHours() >= 18;
     const nums = [...Array(12)].map((_, i) => { const a = (i + 1) * Math.PI / 6; return `<text x="${50 + 36 * Math.sin(a)}" y="${50 - 36 * Math.cos(a) + 4.2}">${i + 1}</text>`; }).join('');
     const hand = (deg, len, wd, col) => `<line x1="50" y1="50" x2="${50 + len * Math.sin(deg * Math.PI / 180)}" y2="${50 - len * Math.cos(deg * Math.PI / 180)}" stroke="${col}" stroke-width="${wd}" stroke-linecap="round"/>`;
     return `<div class="mclk${night ? ' n' : ''}"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" class="face"/>${[...Array(60)].map((_, i) => i % 5 ? '' : '').join('')}<g class="nums">${nums}</g>
@@ -105,7 +104,7 @@ Object.assign(EXTRA_TYPES, {
     return `<div class="mcal"><div class="ml"><small>${esc(d.toLocaleDateString(loc(), { weekday: 'long' }))}</small><b>${d.getDate()}</b><span>${t('w.noevents')}</span></div>
       <div class="mg"><em>${esc(d.toLocaleDateString(loc(), { month: 'long' }))}</em><div>${wd.map(x => `<i class="h">${x}</i>`).join('')}${'<i></i>'.repeat(first)}${[...Array(days)].map((_, i) => `<i class="${i + 1 === d.getDate() ? 'td' : ''}">${i + 1}</i>`).join('')}</div></div></div>`; } },
   macbatt: { w: 330, h: 160, o: {}, html: () => { const g = feed('gpu', '', 2000), gu = g && !g.error ? g.util : 0, b = S.bat;
-    return `<div class="mbat">${b && b.level != null ? macRing(b.level * 100, b.level <= .2 ? '#ff453a' : '#30d158', 'battery', Math.round(b.level * 100) + '%') : macRing(S.disk ? S.disk.pct : 0, '#0a84ff', 'disk', 'Disk ' + (S.disk ? S.disk.pct : 0) + '%')}
+    return `<div class="mbat">${b && b.level != null ? macRing(Math.round(b.level * 100), b.level <= .2 ? '#ff453a' : '#30d158', 'battery', Math.round(b.level * 100) + '%') : macRing(S.disk ? S.disk.pct : 0, '#0a84ff', 'disk', 'Disk ' + (S.disk ? S.disk.pct : 0) + '%')}
       ${macRing(S.cpu, '#30d158', 'cpu', 'CPU ' + (S.cpu || 0) + '%')}${macRing(S.ram, '#ff9f0a', 'ram', 'RAM ' + (S.ram || 0) + '%')}${macRing(gu, '#bf5af2', 'monitor', 'GPU ' + gu + '%')}</div>`; } },
   macremind: { w: 330, h: 200, o: { title: 'Reminders', items: 'Buy milk\nCall the dentist\nx Pay the rent\nBook flights' }, f: [['title', 'text', 'f.label'], ['items', 'area', 'f.todo']],
     html: (o, w) => { const ls = String(o.items || '').split('\n').map(s => s.trim()).filter(Boolean), open = ls.filter(l => !/^x\s/i.test(l)).length;
@@ -178,7 +177,7 @@ Object.assign(EXTRA_TYPES, {
 /* ===== 0.15.4: days since ===== */
 Object.assign(EXTRA_TYPES, {
   since: { w: 240, h: 140, o: { label: 'Days since we met', date: '2025-06-01' }, f: [['label', 'text', 'f.label'], ['date', 'date', 'f.date']], html: o => { const a = Date.parse(o.date); if (!a) return `<div class="in"><small>${t('w.goalset')}</small></div>`;
-    const d = Math.floor((Date.now() - a) / 864e5); return `<div class="in"><small>${esc(o.label || '')}</small>${big(d.toLocaleString(loc()), 40)}<small>${t('w.days')}</small></div>`; } }
+    const d = -dayDiff(o.date); return `<div class="in"><small>${esc(o.label || '')}</small>${big(d.toLocaleString(loc()), 40)}<small>${t('w.days')}</small></div>`; } }
 });
 
 /* ===== 0.15.7: several countdowns in one list, a focus statement ===== */

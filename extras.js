@@ -209,7 +209,7 @@ PANELS.app = b => {
 
 
 /* ===== Notch: settings ===== */
-const NOTCH_DEF = { on: true, mode: 'autohide', w: 200, h: 34, ew: 660, eh: 240, x: 0, flush: true,
+const NOTCH_DEF = { on: true, mode: 'autohide', w: 200, h: 34, ew: 400, eh: 112, x: 0, flush: false, player: true,
   compact: [{ k: 'media' }, { k: 'clock' }], nook: [{ k: 'media' }, { k: 'week' }, { k: 'status', list: ['battery', 'network', 'cpu'] }], tray: [] };
 const N_COMPACT = ['media', 'clock', 'battery', 'cpu', 'ram', 'network', 'uptime', 'text', 'count', 'timer'], N_NOOK = ['media', 'week', 'status', 'text', 'count', 'timer'], N_STAT = ['battery', 'network', 'cpu', 'ram', 'uptime'];
 let nsT = 0;
@@ -230,7 +230,8 @@ PANELS.notch = b => {
     <label><input type="checkbox" data-nb="on" style="width:auto" ${n.on ? 'checked' : ''}> ${t('n.on')}</label>
     <label>${t('n.mode')}</label><select data-nv="mode"><option value="autohide"${n.mode === 'autohide' ? ' selected' : ''}>${t('n.auto')}</option><option value="always"${n.mode === 'always' ? ' selected' : ''}>${t('n.always')}</option></select>
     <label><input type="checkbox" data-nb="flush" style="width:auto" ${n.flush ? 'checked' : ''}> ${t('n.flush')}</label>
-    ${rng('w', 'n.cw', 100, 400, 5)}${rng('h', 'n.ch', 24, 70, 1)}${rng('ew', 'n.ew', 420, 1000, 10)}${rng('eh', 'n.eh', 160, 460, 10)}${rng('x', 'n.x', -800, 800, 10)}
+    <label><input type="checkbox" data-nb="player" style="width:auto" ${n.player ? 'checked' : ''}> ${t('n.player')}</label>
+    ${rng('w', 'n.cw', 100, 400, 5)}${rng('h', 'n.ch', 24, 70, 1)}${rng('ew', 'n.ew', 400, 1000, 10)}${rng('eh', 'n.eh', 112, 460, 4)}${rng('x', 'n.x', -800, 800, 10)}
     <b style="display:block;margin-top:14px">${t('n.compact')}</b>${list('compact', N_COMPACT)}
     <b style="display:block;margin-top:14px">${t('n.nook')}</b>${list('nook', N_NOOK)}
     <b style="display:block;margin-top:14px">${t('n.tray')}</b>
@@ -239,6 +240,7 @@ PANELS.notch = b => {
   b.oninput = e => {
     const x = e.target;
     if (x.dataset.nv) { const k = x.dataset.nv, v = x.type === 'range' ? +x.value : x.value; nSet({ [k]: v }); if (x.type === 'range') x.previousElementSibling.querySelector('span').textContent = v; }
+    else if (x.dataset.nb === 'player') { nSet(x.checked ? { player: true, ew: 400, eh: 112 } : { player: false, ew: 660, eh: 240 }); PANELS.notch(b); } // each view has its own size
     else if (x.dataset.nb) nSet({ [x.dataset.nb]: x.checked });
     else if (x.dataset.nf) { const [key, i, f] = x.dataset.nf.split(':'), arr = nGet()[key].map(o => ({ ...o })); arr[+i][f] = x.type === 'number' ? +x.value : x.value; nSet({ [key]: arr }); }
     else if (x.dataset.ns) { const [key, i, f] = x.dataset.ns.split(':'), arr = nGet()[key].map(o => ({ ...o })), l = new Set(arr[+i].list || []); x.checked ? l.add(f) : l.delete(f); arr[+i].list = N_STAT.filter(s => l.has(s)); nSet({ [key]: arr }); }

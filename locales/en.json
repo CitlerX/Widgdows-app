@@ -231,6 +231,7 @@
  "n.ew": "Width (open)",
  "n.eh": "Height (open)",
  "n.x": "Position (horizontal)",
+ "n.player": "Only show the music player when it opens",
  "n.flush": "Attached to the screen edge (like a notch)",
  "n.compact": "When closed",
  "n.nook": "Content when open",
