@@ -86,6 +86,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   if (process.platform === 'win32') { // real windows: Overview shows Notepad as a live picture, the switcher lists it, the Win-key helper starts
     const np = require('child_process').spawn('notepad.exe', [], { detached: true }); await wait(6000);
     assert.ok(await top.evaluate("S.wins.some(w => /notepad/i.test(w.name + w.title))"), 'the dock gets the list of open windows');
+    const ic = await top.evaluate(async () => { const i = new Image(); i.src = await api.icon('C:\\Windows\\explorer.exe'); await i.decode(); return i.width; }); assert.ok(ic >= 96, 'sharp icons: ' + ic);
     await top.evaluate(() => api.ovOpen('overview')); await wait(2500);
     const wl = await ov.locator('.win').allTextContents(); console.log('overview windows: ' + JSON.stringify(wl));
     assert.ok(wl.some(x => /notepad|editor/i.test(x)), 'Notepad in Overview');
@@ -96,7 +97,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     assert.strictEqual(await ov.evaluate(() => document.body.dataset.m), 'switch'); assert.ok(await ov.locator('.sa').count() >= 1);
     await ov.screenshot({ path: path.join(out, 'win-switch.png') });
     await ov.locator('.sa').first().click(); await wait(500);
-    const log = fs.readFileSync(path.join(await app.evaluate(({ app }) => app.getPath('userData')), 'debug.log'), 'utf8'); assert.ok(!/winkey exited/.test(log), 'Win-key helper still running');
+    const log = fs.readFileSync(path.join(await app.evaluate(({ app }) => app.getPath('userData')), 'debug.log'), 'utf8'); assert.ok(!/winkey exited/.test(log), 'Win-key helper still running'); console.log(log.split('\n').filter(l => /solid corners/.test(l)).slice(0, 12).join('\n'));
     try { np.kill(); } catch {}
   }
   assert.deepStrictEqual(errors, []);

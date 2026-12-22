@@ -44,6 +44,15 @@ jobs:
       - name: Screen does not go black (Windows)
         if: runner.os == 'Windows'
         run: node test/black.test.js shots
+      - name: TEMP perf and pictures
+        if: always() && runner.os == 'Windows'
+        shell: powershell
+        run: |
+          node test/perf.js
+          Add-Type -AssemblyName System.Drawing
+          Get-ChildItem shots -Filter *.png | Where-Object { $_.Name -match 'os-|win-|app-apps|app-dock|app-menu|app-controls|ed-desktop' } | ForEach-Object {
+            $b = [Drawing.Image]::FromFile($_.FullName); $w = [int]($b.Width * .9); $h = [int]($b.Height * .9); $n = New-Object Drawing.Bitmap $w, $h; $g = [Drawing.Graphics]::FromImage($n); $g.Clear([Drawing.Color]::SlateGray); $g.DrawImage($b, 0, 0, $w, $h)
+            $m = New-Object IO.MemoryStream; $n.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg); $s = [Convert]::ToBase64String($m.ToArray()); Write-Host "PIC-BEGIN $($_.Name)"; for ($i = 0; $i -lt $s.Length; $i += 4000) { Write-Host ("PIC " + $s.Substring($i, [Math]::Min(4000, $s.Length - $i))) }; Write-Host "PIC-END" }
       - name: Build the Windows app
         if: runner.os == 'Windows'
         run: npx electron-builder --win dir --publish never
