@@ -41,7 +41,7 @@ function cell(i, key, compact) {
     case 'network': return `<span class="ic"><i class="dot${S.online ? ' on' : ''}"></i><small>${t(S.online ? 'nt.online' : 'nt.offline')}</small></span>`;
     case 'uptime': return `<span class="ic"><small>${t('i.uptime')}</small><b>${Math.floor(S.up / 3600)}h ${Math.floor(S.up % 3600 / 60)}m</b></span>`;
     case 'text': return `<span class="ic"><b>${esc(i.text)}</b></span>`;
-    case 'count': return `<span class="ic"><b>${i.date ? Math.max(0, Math.ceil((new Date(i.date) - d) / 864e5)) : 0}</b><small>${esc(i.label)}</small></span>`;
+    case 'count': return `<span class="ic"><b>${i.date ? Math.max(0, dayDiff(i.date)) : 0}</b><small>${esc(i.label)}</small></span>`;
     case 'timer': { const s = tmr(key, i); return `<span class="ic" data-a="timer:${key}" style="cursor:pointer"><b>${mmss(s.left)}</b><small>${s.run ? GI('pause') : GI('play')}</small></span>`; }
     default: return '';
   }
