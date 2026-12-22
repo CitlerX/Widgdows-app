@@ -454,13 +454,15 @@ const isGeneric = async img => { // the plain "blank program" icon Windows gives
   return genericPng.length > 0 && Buffer.compare(img.toPNG(), genericPng) === 0;
 };
 let iconQ = Promise.resolve(); // icons are fetched one at a time: Windows' icon extraction is not safe to run many at once, and the last log line then names the culprit if it ever fails
-ipcMain.handle('icon', (_, p) => { if (!p) return ''; if (iconCache.has(p)) return iconCache.get(p); const r = iconQ.then(() => iconLoad(p)).catch(() => ''); iconQ = r.then(() => {}, () => {}); return r; });
+const iconGet = p => { if (!p) return ''; if (iconCache.has(p)) return iconCache.get(p); const r = iconQ.then(() => iconLoad(p)).catch(() => ''); iconQ = r.then(() => {}, () => {}); return r; };
+ipcMain.handle('icon', (_, p) => iconGet(p));
+if (process.platform === 'win32') app.whenReady().then(() => setTimeout(async () => { for (const a of await scanApps().catch(() => [])) { if (quitting) return; if (a.path) await iconGet(a.path); } }, 20000)); // ready before Apps is opened the first time
 /* Crash guard: before each icon lookup the path is written to a small file. If Windows' icon code ever kills the app on one file, the next start finds that
    file still there, remembers the path as bad and never asks for its icon again (the letter is shown instead). */
 const iconPending = () => path.join(app.getPath('userData'), 'icon.pending'), iconBadFile = () => path.join(app.getPath('userData'), 'icon.bad.json');
 let iconBad = new Set();
 const iconDone = () => { try { fs.unlinkSync(iconPending()); } catch {} }; // quitting in the middle of a lookup is not a crash
-app.on('will-quit', iconDone); app.on('browser-window-created', (_, w) => w.on('session-end', () => { quitting = true; iconDone(); }));
+app.on('will-quit', () => { iconDone(); icEnd(); }); app.on('browser-window-created', (_, w) => w.on('session-end', () => { quitting = true; iconDone(); }));
 function iconGuardInit() {
   try { iconBad = new Set(JSON.parse(fs.readFileSync(iconBadFile(), 'utf8'))); } catch {}
   try { const p = fs.readFileSync(iconPending(), 'utf8'); if (p) { iconBad.add(p); fs.writeFileSync(iconBadFile(), JSON.stringify([...iconBad])); logLine('icon crash guard: ' + p + ' will no longer be loaded'); } fs.unlinkSync(iconPending()); } catch {}
@@ -468,22 +470,23 @@ function iconGuardInit() {
 async function iconLoad(p) {
   if (iconCache.has(p)) return iconCache.get(p);
   if (iconBad.has(p)) { iconCache.set(p, ''); return ''; }
+  const f = process.platform === 'win32' && !/^uwp:/.test(p) ? iconFile(p) : ''; if (f && fs.existsSync(f)) { const u = 'data:image/png;base64,' + fs.readFileSync(f).toString('base64'); iconCache.set(p, u); return u; }
   logLine('icon ' + p); try { fs.writeFileSync(iconPending(), p); } catch {}
-  try { return await iconLoad2(p); } finally { try { fs.unlinkSync(iconPending()); } catch {} }
+  try { return await iconLoad2(p, f); } finally { try { fs.unlinkSync(iconPending()); } catch {} }
 }
-/* getFileIcon stops at 48 px, which looks soft in the dock. The shell's 256 px picture is sharp, except for old programs that only have a small icon:
-   Windows then puts that small one in an empty 256 px frame, so those keep the ordinary icon. */
-async function iconSharp(src) {
-  if (process.platform !== 'win32') return null;
-  const img = await nativeImage.createThumbnailFromPath(src, { width: 256, height: 256 }).catch(() => null); if (!img || img.isEmpty()) return null;
-  const { width: w, height: h } = img.getSize(1), b = img.toBitmap({ scaleFactor: 1 }); let x0 = w, x1 = -1, y0 = h, y1 = -1, solid = 0;
-  for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (b[(y * w + x) * 4 + 3] > 16) { solid++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  const fill = Math.max(x1 - x0, y1 - y0) / Math.max(w, h), edge = [0, w - 1, (h - 1) * w, h * w - 1].filter(i => b[i * 4 + 3] > 16).length;
-  logLine(`icon ${path.basename(src)}: ${w}x${h}, fills ${Math.round(fill * 100)}%, ${edge} solid corners`);
-  if (w < 96 || fill < .55 || !solid) return null;
-  return w > 128 ? img.resize({ width: 128, height: Math.round(h * 128 / w), quality: 'best' }) : img;
+/* getFileIcon stops at 48 px, which looks soft in the dock. icon.ps1 gets the shell's 256 px picture. It answers in order, one line for each path. */
+let icProc = null, icWait = [], icIdle = null;
+const icEnd = () => { const p = icProc; icProc = null; icWait.splice(0).forEach(f => f('')); if (p) try { p.kill(); } catch {} };
+function iconSharp(src) {
+  if (process.platform !== 'win32' || /[\r\n]/.test(src)) return '';
+  if (!icProc) { const pr = icProc = spawn('powershell', psArgs('icon.ps1'), { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true }); let buf = ''; const end = () => { if (icProc === pr) icEnd(); }; pr.on('exit', end); pr.on('error', end); pr.stdin.on('error', () => {});
+    pr.stdout.on('data', d => { buf += d; for (let i; (i = buf.indexOf('\n')) >= 0; buf = buf.slice(i + 1)) { const f = icWait.shift(); if (f) f(buf.slice(0, i).trim()); } }); }
+  clearTimeout(icIdle); icIdle = setTimeout(icEnd, 30000); // not needed all the time; a file that hangs it gives the ordinary icon
+  return new Promise(ok => { icWait.push(ok); icProc.stdin.write(src + '\n'); });
 }
-async function iconLoad2(p) {
+// icons are kept on disk, so Apps and the dock have them at once the next time
+const iconFile = p => { let m = 0; try { m = fs.statSync(p).mtimeMs; } catch {} return path.join(app.getPath('userData'), 'icons', require('crypto').createHash('sha1').update(p + '|' + m).digest('hex') + '.png'); };
+async function iconLoad2(p, keep) {
   if (/^uwp:/.test(p)) { const u = await uwpIcon(p.slice(4)); iconCache.set(p, u || ''); return u || ''; }
   const good = img => img && !img.isEmpty();
   const tries = [];
@@ -493,7 +496,7 @@ async function iconLoad2(p) {
     try {
       let img = /\.ico$/i.test(src) ? nativeImage.createFromPath(src) : await app.getFileIcon(src, { size: 'large' }).catch(() => null);
       if (!good(img)) img = await app.getFileIcon(src, { size: 'normal' }).catch(() => null);
-      if (good(img) && !(await isGeneric(img))) { const u = ((!/\.ico$/i.test(src) && await iconSharp(src).catch(() => null)) || img).toDataURL(); iconCache.set(p, u); return u; }
+      if (good(img) && !(await isGeneric(img))) { const big = /\.ico$/i.test(src) ? '' : await iconSharp(src), u = big ? 'data:image/png;base64,' + big : img.toDataURL(); iconCache.set(p, u); if (big && keep) { fs.mkdirSync(path.dirname(keep), { recursive: true }); fs.writeFileSync(keep, Buffer.from(big, 'base64')); } return u; }
     } catch {}
   }
   iconCache.set(p, ''); return '';

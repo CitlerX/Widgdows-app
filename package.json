@@ -56,6 +56,7 @@
       "widgets4.js",
       "macos.js",
       "bin.ps1",
+      "icon.ps1",
       "desk.ps1",
       "glass.ps1",
       "assets/**",

@@ -6,7 +6,8 @@ const say = (name, o) => console.log('PERF ' + name.padEnd(16) + JSON.stringify(
 (async () => {
   const app = await _electron.launch({ executablePath: require(path.join(__dirname, '..', 'node_modules', 'electron')), args: ['--no-sandbox', path.join(__dirname, '..')], env: { ...process.env, XDG_CONFIG_HOME: cfg, APPDATA: cfg } });
   await wait(4500); const page = q => app.windows().find(p => p.url().includes(q));
-  const ed = page('mode=app'); await ed.locator('#welcome [data-w="widgdows"]').click(); await wait(500); await ed.evaluate('useLayout(STARTERS.liquid())'); await wait(3000);
+  const ed = page('mode=app'); if (await ed.locator('#welcome [data-w="widgdows"]').count()) await ed.locator('#welcome [data-w="widgdows"]').click(); // Windows keeps one data folder for all the tests
+  await wait(500); await ed.evaluate('useLayout(STARTERS.liquid())'); await wait(3000);
   const top = page('layer=top'), desk = app.windows().find(p => /index\.html\?d=/.test(p.url()) && !/layer=top|mode=app/.test(p.url())), notch = page('notch.html');
   // runs a scene while counting frames, style/layout work and nodes that were thrown away
   async function scene(name, p, act) {
