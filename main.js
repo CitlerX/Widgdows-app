@@ -447,7 +447,13 @@ function screenEntry(c, id) {
 }
 ipcMain.handle('load', async (_, id) => { const c = readCfg(); return { widgets: (screenEntry(c, id) || {}).widgets || null, taskbar: c.taskbar || null, settings: { ...DEF_SET, ...(c.settings || {}) }, sys: await sysInfo() }; });
 const toOverlay = (id, widgets) => [wins.get(Number(id)), topWins.get(Number(id))].forEach(w => { if (w && !w.isDestroyed()) w.webContents.send('layout', { id: String(id), widgets }); });
-ipcMain.handle('save', (_, id, widgets) => { const c = readCfg(); const key = skey(id); for (const [i, v] of Object.entries(c.screens)) if (i !== String(id) && v && key && v.key === key) delete c.screens[i]; c.screens[id] = { widgets, key, at: Date.now() }; writeCfg(c); toOverlay(id, widgets); });
+ipcMain.handle('save', (_, id, widgets, layer) => { const c = readCfg(); const key = skey(id);
+  if (layer) { // a desktop window only holds its own layer: keep the other layer's widgets, and give the editor the result so its next save doesn't undo this one
+    const have = new Set(widgets.map(w => w.id)), rest = ((screenEntry(c, id) || {}).widgets || []).filter(w => !!w.top !== (layer === 'top') && !have.has(w.id));
+    widgets = layer === 'top' ? [...rest, ...widgets] : [...widgets, ...rest];
+    if (appWin && !appWin.isDestroyed()) appWin.webContents.send('layout', { id: String(id), widgets });
+  }
+  for (const [i, v] of Object.entries(c.screens)) if (i !== String(id) && v && key && v.key === key) delete c.screens[i]; c.screens[id] = { widgets, key, at: Date.now() }; writeCfg(c); toOverlay(id, widgets); });
 ipcMain.on('layout-live', (_, id, widgets) => toOverlay(id, widgets)); // instant update while you drag
 ipcMain.handle('screens', () => screen.getAllDisplays().map((d, i) => ({ id: String(d.id), n: i + 1, w: d.bounds.width, h: d.bounds.height, primary: d.id === screen.getPrimaryDisplay().id })));
 ipcMain.handle('pick-image', async e => {

@@ -89,7 +89,7 @@ while ($true) {
     $list = @($list | Where-Object { $_.name -ne 'explorer' })
     try { foreach ($ln in ([W2.FS]::Explorer() -split "`n")) { if ($ln -match '^(\d+)\t(.*)$') { $list += [pscustomobject]@{ hwnd = [int64]$Matches[1]; name = 'explorer'; title = $Matches[2]; path = (Join-Path $env:windir 'explorer.exe'); vis = $true } } } } catch { Log ('explorer list failed: ' + $_) }
     $fs = $false; $info = ''
-    try { $info = [W2.FS]::Check(); $fs = $info.StartsWith('fs ') -and -not ($SelfPid -gt 0 -and $info -match ('pid=' + $SelfPid + '$')) } # Widgdows' own full-screen overlays (Overview, Apps) are not a full-screen app catch { $info = 'check failed: ' + $_ }
+    try { $info = [W2.FS]::Check(); $fs = $info.StartsWith('fs ') -and -not ($SelfPid -gt 0 -and $info -match ('pid=' + $SelfPid + '$')) } catch { $info = 'check failed: ' + $_ } # Widgdows' own full-screen overlays (Overview, Apps) are not a full-screen app
     if ($info -ne $lastInfo) { Log ('foreground: ' + $info + ' => fullscreen=' + $fs); $lastInfo = $info }
     $desk = ($info.StartsWith('shell ') -or $info -eq 'none' -or ($SelfPid -gt 0 -and $info -match ('pid=' + $SelfPid + '$')))
     $z = @(); try { foreach ($ln in ([W2.FS]::Zlist($SelfPid) -split "`n")) { $p = $ln.Trim().Split(','); if ($p.Count -ge 6) { $z += [pscustomobject]@{ h = [int64]$p[0]; l = [int]$p[1]; t = [int]$p[2]; r = [int]$p[3]; b = [int]$p[4]; m = ($p[5] -eq '1'); o = ($p.Count -ge 7 -and $p[6] -eq '1') } } } } catch { Log ('zlist failed: ' + $_) }

@@ -62,6 +62,14 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   assert.deepStrictEqual(await cf.evaluate('[typeof render, err]'), ['function', ''], 'canvas code runs');
   assert.strictEqual(await cf.evaluate('typeof api'), 'undefined', 'no Widgdows api in the sandbox');
   await desk.screenshot({ path: path.join(out, 'app-face-canvas.png') });
+  // a click on a desktop widget and a new dock order both save without deleting the other layer's widgets, and the editor takes them over
+  const kinds = async () => { const l = (await ed.evaluate('api.load(Q.d)')).widgets; return { types: l.map(w => w.type).sort().join(), l }; };
+  await ed.evaluate("L.push(at(mk('todo', 0, 0), 120, 420)); render(); save();"); await wait(1200); const was = await kinds();
+  await desk.evaluate("L.find(w => w.type === 'todo').o.items = 'x done'; save();"); await wait(900);
+  await top.evaluate("L.find(w => w.type === 'dock').o.items.reverse(); save();"); await wait(900); const now = await kinds();
+  assert.strictEqual(now.types, was.types, 'no widget lost by a save from the desktop'); assert.strictEqual(now.l.find(w => w.type === 'todo').o.items, 'x done');
+  assert.strictEqual(await ed.evaluate("L.find(w => w.type === 'todo').o.items"), 'x done', 'the editor has the change too');
+  await top.evaluate("L.find(w => w.type === 'dock').o.items.reverse(); save();"); await wait(900);
   // colour theme: the menu bar takes the Burgundy colours
   await top.evaluate(() => api.setSettings({ uitheme: 'burgundy' })); await wait(1200);
   assert.ok(await top.evaluate(() => document.body.classList.contains('th-burgundy')));
@@ -78,6 +86,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await top.mouse.move(5, 300);
   if (process.platform === 'win32') { // real windows: Overview shows Notepad as a live picture, the switcher lists it, the Win-key helper starts
     const np = require('child_process').spawn('notepad.exe', [], { detached: true }); await wait(6000);
+    assert.ok(await top.evaluate("S.wins.some(w => /notepad/i.test(w.name + w.title))"), 'the dock gets the list of open windows');
     await top.evaluate(() => api.ovOpen('overview')); await wait(2500);
     const wl = await ov.locator('.win').allTextContents(); console.log('overview windows: ' + JSON.stringify(wl));
     assert.ok(wl.some(x => /notepad|editor/i.test(x)), 'Notepad in Overview');

@@ -1,7 +1,7 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 contextBridge.exposeInMainWorld('api', {
   load: id => ipcRenderer.invoke('load', id),
-  save: (id, widgets) => ipcRenderer.invoke('save', id, widgets),
+  save: (id, widgets, layer) => ipcRenderer.invoke('save', id, widgets, layer),
   pickImage: () => ipcRenderer.invoke('pick-image'),
   pickApp: () => ipcRenderer.invoke('pick-app'),
   icon: p => ipcRenderer.invoke('icon', p),
