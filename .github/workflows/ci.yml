@@ -22,6 +22,16 @@ jobs:
       - name: Check the JavaScript parses
         shell: bash
         run: for f in *.js test/*.js; do node --check "$f" || exit 1; done
+      - name: Check the PowerShell scripts parse (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $bad = 0
+          Get-ChildItem -Recurse -Filter *.ps1 | Where-Object { $_.FullName -notmatch 'node_modules' } | ForEach-Object {
+            $e = $null; [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$e)
+            foreach ($x in $e) { $bad++; Write-Host "$($_.Name):$($x.Extent.StartLineNumber) $($x.Message)" }
+          }
+          exit $bad
       - name: Overlays (Linux)
         if: runner.os == 'Linux'
         run: xvfb-run -a -s "-screen 0 1440x900x24" node test/overlay.test.js shots

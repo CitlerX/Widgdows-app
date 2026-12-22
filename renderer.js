@@ -376,7 +376,7 @@ function render() {
   for (const id in els) if (!ids.has(id)) { els[id].remove(); delete els[id]; delete cache[id]; }
   build(L, $('#stage'), true); fill(); drawSel();
 }
-const save = () => { clearTimeout(saveT); saveT = setTimeout(() => api.save(Q.d, L), 300); live(); };
+const save = () => { clearTimeout(saveT); saveT = setTimeout(() => api.save(Q.d, L, APP ? '' : LAYER === 'top' ? 'top' : 'desk'), 300); live(); };
 const restyle = w => { style(els[w.id], w); drawSel(); };
 const drop = ws => walk(ws, w => { if (els[w.id]) els[w.id].remove(); delete els[w.id]; delete cache[w.id]; });
 
@@ -815,7 +815,7 @@ $('#done').onclick = () => api.setEdit(false);
 $('#quit').onclick = () => api.quit();
 $('#stage').addEventListener('pointerdown', e => { if (edit && e.target.id === 'stage') setSel([]); });
 api.on('edit', v => { if (APP) return; edit = v; document.body.classList.toggle('edit', v); if (!v) sel = []; drawSel(); panel(); });
-api.on('layout', d => { if (!APP && String(d.id) === String(Q.d)) { L = mine(norm(d.widgets || [])); render(); } }); // the overlay follows the editor live
+api.on('layout', d => { if (String(d.id) !== String(Q.d) || dragging) return; L = mine(norm(d.widgets || [])); render(); if (APP) panel(); }); // the overlay follows the editor live, and the editor follows changes made on the desktop
 api.on('stats', d => Object.assign(S, d));
 // Red / yellow / green buttons on every program window (drawn over the top-right corner, covering the Windows buttons)
 function drawDots() {
