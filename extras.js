@@ -269,7 +269,7 @@ PANELS.start = b => {
     <label>${t('sm.height')}: <b>${(SET.start || {}).h || 430}</b></label><input type="range" data-sn="h" min="320" max="800" step="10" value="${(SET.start || {}).h || 430}">
     <label>${t('sm.gap')}: <b>${(SET.start || {}).gap ?? 100}</b></label><input type="range" data-sn="gap" min="0" max="300" step="5" value="${(SET.start || {}).gap ?? 100}">
     <label>${t('sm.op')}: <b>${(SET.start || {}).op ?? 50}</b></label><input type="range" data-sn="op" min="10" max="95" step="1" value="${(SET.start || {}).op ?? 50}">
-    <label>${t('sm.round')}: <b>${(SET.start || {}).r ?? 22}</b></label><input type="range" data-sn="r" min="0" max="40" step="1" value="${(SET.start || {}).r ?? 22}">
+    <label>${t('sm.round')}: <b>${(SET.start || {}).r ?? 28}</b></label><input type="range" data-sn="r" min="0" max="40" step="1" value="${(SET.start || {}).r ?? 28}">
     <h4 style="margin:14px 0 4px">${t('sm.colors')}</h4><div class="swr">${START_SW.map(([n, bg, ac, c]) => `<span data-ssw="${n}" title="${t('sm.sw.' + n)}" style="background:linear-gradient(135deg,${bg} 55%,${ac} 55%)"></span>`).join('')}</div>
     <div class="row3"><label>${t('sm.bg')}<input type="color" data-sc="bg" value="${(SET.start || {}).bg || '#28282e'}"></label><label>${t('sm.ac')}<input type="color" data-sc="ac" value="${(SET.start || {}).ac || '#7fb2ff'}"></label><label>${t('sm.tx')}<input type="color" data-sc="c" value="${(SET.start || {}).c || '#f2f3f5'}"></label></div>
     <label>${t('sm.pic')}</label><div class="pg"><button class="g" data-gl="wallpaper">${t('gl.wall')}</button><button class="g" data-gl="screen">${t('gl.screen')}</button><button class="g" data-gl="file">${t('gl.file')}</button></div>

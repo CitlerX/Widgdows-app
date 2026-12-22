@@ -15,7 +15,7 @@ function mbmOpen(k, anchor) {
   const m = document.createElement('div'); m.id = 'mbm'; document.body.appendChild(m);
   const r = anchor.getBoundingClientRect(); m.style.left = Math.max(6, Math.min(innerWidth - 270, r.left)) + 'px'; m.style.top = (r.bottom + 4) + 'px';
   const draw = () => { m.innerHTML = mbmItems(k).map((x, i) => x[0] === '-' ? '<hr>' : `<div class="mi${x[3] ? ' off' : ''}" data-mi="${i}">${esc(MBM.sure === String(i) ? t('mb.sure') : t(x[0]))}</div>`).join(''); };
-  draw();
+  draw(); LG.pop(m);
   m.addEventListener('click', e => { e.stopPropagation(); const el = e.target.closest('[data-mi]'); if (!el || el.classList.contains('off')) return; const it = mbmItems(k)[+el.dataset.mi];
     if (it[2] && MBM.sure !== el.dataset.mi) { MBM.sure = el.dataset.mi; draw(); return; } // restart, shut down and log out ask once more
     mbmClose(); it[1](); });
@@ -64,7 +64,7 @@ addEventListener('click', e => {
    full size a moment later: follow it, or the dock and anything placed from the bottom edge sits too high */
 addEventListener('resize', () => {
   if (APP || (SW === innerWidth && SH === innerHeight)) return;
-  SW = innerWidth; SH = innerHeight; L.forEach(w => { if (els[w.id]) style(els[w.id], w); }); fill();
+  SW = innerWidth; SH = innerHeight; LG.size(SW, SH); L.forEach(w => { if (els[w.id]) style(els[w.id], w); }); fill();
 });
 
 /* The face widget looks at the pointer; the canvas widget gets its code once its sandboxed page is ready */
@@ -82,8 +82,8 @@ addEventListener('message', e => {
 
 /* Colour themes for Widgdows' own parts (menu bar, dock, menus, Quick Settings): Grey, Burgundy, True Black, Light */
 let thNow = null;
-setInterval(() => { const th = (typeof SET !== 'undefined' && SET.uitheme != null) ? SET.uitheme : 'burgundy'; document.body.classList.toggle('dotnum', typeof SET === 'undefined' || SET.mac_dot !== false); if (th === thNow) return; thNow = th;
-  document.body.classList.remove('th-grey', 'th-burgundy', 'th-black', 'th-light'); if (th) document.body.classList.add('th-' + th); }, 500);
+setInterval(() => { const th = (typeof SET !== 'undefined' && SET.uitheme != null) ? SET.uitheme : 'glass'; document.body.classList.toggle('dotnum', typeof SET === 'undefined' || SET.mac_dot !== false); if (th === thNow) return; thNow = th;
+  document.body.classList.remove('th-glass', 'th-grey', 'th-burgundy', 'th-black', 'th-light'); if (th) document.body.classList.add('th-' + th); L.forEach(w => { if (els[w.id] && (w.type === 'dock' || w.type === 'menubar')) style(els[w.id], w); }); }, 500);
 
 /* Live waveform: what Windows plays (loopback capture, sound only) moves the island's bars and the wave in its player.
    Without a capture (other OS, or refused) the wave is drawn from a gentle made-up signal while music plays. */

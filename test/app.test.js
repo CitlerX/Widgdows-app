@@ -2,25 +2,34 @@
 const { _electron } = require('playwright'), assert = require('assert'), path = require('path'), fs = require('fs'), os = require('os');
 const out = process.argv[2] || path.join(__dirname, 'shots'); fs.mkdirSync(out, { recursive: true });
 const cfg = fs.mkdtempSync(path.join(os.tmpdir(), 'wd-'));
+fs.mkdirSync(path.join(cfg, 'Widgdows'), { recursive: true }); fs.copyFileSync(path.join(__dirname, '..', 'assets', 'samples', 'landscape.jpg'), path.join(cfg, 'Widgdows', 'glass.jpg')); // the picture behind the glass
 const wait = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   const app = await _electron.launch({ executablePath: require(path.join(__dirname, '..', 'node_modules', 'electron')), args: ['--no-sandbox', path.join(__dirname, '..')], env: { ...process.env, XDG_CONFIG_HOME: cfg, APPDATA: cfg } });
   const errors = []; app.on('window', p => p.on('pageerror', e => errors.push(p.url().split('/').pop() + ': ' + e.message)));
   await wait(4000); app.windows().forEach(p => p.on('pageerror', e => errors.push(p.url().split('/').pop() + ': ' + e.message)));
   const page = q => app.windows().find(p => p.url().includes(q));
-  const ed = page('mode=app'); if (await ed.locator('#welcome [data-w="skip"]').count()) await ed.locator('#welcome [data-w="skip"]').click();
+  const ed = page('mode=app'); await ed.screenshot({ path: path.join(out, 'ed-welcome.png') }); if (await ed.locator('#welcome [data-w="skip"]').count()) await ed.locator('#welcome [data-w="skip"]').click();
   await ed.evaluate('L = STARTERS.macsimple(); replaceTaskbar(); render(); save();'); await wait(2500); // the "macOS simple" layout from Presets
   const top = page('layer=top'); assert.ok(top, 'top layer');
   assert.ok(await ed.evaluate("STARTERS.nocturne().some(x => x.type === 'menubar' && x.o.look === 'pills')"), 'Nocturne layout with a pill menu bar');
   assert.strictEqual(await top.evaluate(() => getComputedStyle(document.body).position), 'static', 'the desktop layer body keeps its size (no stray class styles)');
   await top.waitForSelector('.mbar', { timeout: 10000 }); await top.screenshot({ path: path.join(out, 'app-top.png') });
+  // Liquid Glass: the dock has its own lens, and a menu gets a sheet of glass exactly under it that goes away with the menu
+  assert.ok(await top.evaluate(() => { const d = document.querySelector('.w.dk'), m = /#(lg\d+)/.exec(d.style.getPropertyValue('--lens')); return d.classList.contains('glass') && m && document.getElementById(m[1]).querySelector('feImage'); }), 'dock lens');
+  if (process.platform === 'win32') { // Windows really leaves our own window out of the picture taken for the glass
+    const px = await top.evaluate(async () => { const m = document.createElement('div'); m.style.cssText = 'position:fixed;left:100px;top:200px;width:300px;height:300px;background:#f0f;z-index:99'; document.body.append(m); await new Promise(r => setTimeout(r, 600));
+      const s = await api.behind(); m.remove(); if (!s) return null; const i = new Image(); i.src = s.u; await i.decode(); const c = document.createElement('canvas'); c.width = s.w; c.height = s.h; const g = c.getContext('2d'); g.drawImage(i, 0, 0, s.w, s.h); return [...g.getImageData(250 + s.x, 350 + s.y, 1, 1).data, s.w, innerWidth]; });
+    console.log('behind: ' + JSON.stringify(px)); assert.ok(px, 'a picture of what is behind'); assert.ok(!(px[0] > 200 && px[1] < 60 && px[2] > 200), 'our own window is in the picture'); assert.strictEqual(px[4], px[5]);
+  }
   const titles = await top.locator('.mbar .mh').allTextContents(); assert.deepStrictEqual(titles.slice(2), ['Window', 'Apps', 'Files']);
   // system menu: opens, asks again before shutting down, closes
   await top.locator('.mbar [data-act="mbm:system"]').click(); await top.waitForSelector('#mbm');
   const items = await top.locator('#mbm .mi').allTextContents(); assert.ok(items.includes('Lock Screen') && items.includes('Shut Down…'), items.join('|'));
+  await wait(500); const [mb, gb] = [await top.locator('#mbm').boundingBox(), await top.locator('.lgb.on').boundingBox()]; assert.ok(Math.abs(mb.x - gb.x) < 1 && Math.abs(mb.y - gb.y) < 1 && Math.abs(mb.width - gb.width) < 1 && Math.abs(mb.height - gb.height) < 1, 'glass under the menu ' + JSON.stringify([mb, gb]));
   await top.screenshot({ path: path.join(out, 'app-menu.png') });
   await top.locator('#mbm .mi', { hasText: 'Shut Down…' }).click(); assert.ok(await top.locator('#mbm .mi', { hasText: 'Click again to confirm' }).count() === 1);
-  await top.locator('.mbar [data-act="mbm:system"]').click(); assert.strictEqual(await top.locator('#mbm').count(), 0);
+  await top.locator('.mbar [data-act="mbm:system"]').click(); assert.strictEqual(await top.locator('#mbm').count(), 0); await wait(200); assert.strictEqual(await top.locator('.lgb').count(), 0, 'glass gone with the menu');
   // Quick Settings: one button for Wi-Fi, Bluetooth, Dark Mode, Night light, Focus, sound and brightness
   await top.locator('.mbar [data-act="qs"]').click(); await top.waitForSelector('#qsp'); assert.strictEqual(await top.locator('#qsp .qt2').count(), 5);
   assert.ok((await top.locator('#qsp .qt2').allTextContents()).includes('Dark Mode')); await top.screenshot({ path: path.join(out, 'app-controls.png') });
@@ -39,6 +48,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await ov.keyboard.type('7*6'); await wait(300); assert.ok((await ov.locator('.row.sel').textContent()).includes('42'));
   await ov.screenshot({ path: path.join(out, 'app-search.png') });
   await ov.keyboard.press('Escape'); await wait(400);
+  // the editor: every section opens, and turning a layout into glass keeps the old one under Presets
+  assert.strictEqual(await ed.locator('#rail button').count(), 9); await ed.evaluate(() => { document.querySelector('#tour').style.display = 'none'; });
+  for (const k of ['style', 'colors', 'gallery', 'notch', 'start', 'taskbar', 'help', 'app', 'presets']) { await ed.locator(`#rail [data-tab=${k}]`).click(); assert.strictEqual(await ed.locator('#rail .on').getAttribute('data-tab'), k); assert.ok(await ed.locator('#tb').innerHTML(), k); }
+  const n0 = await ed.evaluate('L.length'); await ed.locator('#mkliquid').click(); await wait(600);
+  assert.deepStrictEqual(await ed.evaluate("[L.length, L.every(w => w.s.fin === 'liquid'), UP.at(-1).layout.length]"), [n0, true, n0]); await ed.screenshot({ path: path.join(out, 'ed-presets.png') });
   // face and canvas widgets on the desktop; the canvas code runs in its sandbox
   await ed.evaluate("L.push(at(mk('face', 0, 0), 120, 140), at(mk('canvas', 0, 0), 400, 140), at(mk('watch', 0, 0), 700, 140)); render(); save();"); await wait(2500);
   const desk = app.windows().find(p => /index\.html\?d=/.test(p.url()) && !p.url().includes('layer=top') && !p.url().includes('mode=app'));

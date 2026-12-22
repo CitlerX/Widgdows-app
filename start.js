@@ -55,11 +55,14 @@ async function load() {
   const th = d.theme, r = document.documentElement.style;
   if (th) { r.setProperty('--bg', th.bg); r.setProperty('--c', th.c); r.setProperty('--ac', th.accent); }
   r.setProperty('--sw', screen.width + 'px'); r.setProperty('--sh', screen.height + 'px'); r.setProperty('--sx', -(screenX - (screen.availLeft || 0)) + 'px'); r.setProperty('--sy', -(screenY - (screen.availTop || 0)) + 'px');
-  if (api.glass && !(d.look || {}).nowp) api.glass().then(u => { if (u) r.setProperty('--wp', `url("${u}")`); }); else r.setProperty('--wp', 'none');
-  const K = d.look || {}; r.setProperty('--op', (K.op ?? 50) / 100); r.setProperty('--rad', (K.r ?? 22) + 'px');
+  r.setProperty('--wp', 'none');
+  if (!(d.look || {}).nowp) api.behind().catch(() => null).then(async s => { // what is really behind the menu; if Windows won't say, the wallpaper
+    if (s) { r.setProperty('--sw', s.w + 'px'); r.setProperty('--sh', s.h + 'px'); r.setProperty('--sx', -s.x - 8 + 'px'); r.setProperty('--sy', -s.y - 8 + 'px'); }
+    const u = s ? s.u : await api.glass(); if (u) r.setProperty('--wp', `url("${u}")`); });
+  const K = d.look || {}; r.setProperty('--op', (K.op ?? 50) / 100); r.setProperty('--rad', (K.r ?? 28) + 'px');
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(' ');
   ['--mbg', '--mtint'].forEach(p => r.removeProperty(p)); if (K.bg) r.setProperty('--mbg', rgb(K.bg)); if (K.tint || K.bg) r.setProperty('--mtint', rgb(K.tint || K.bg)); if (K.ac) r.setProperty('--ac', K.ac); if (K.c) r.setProperty('--c', K.c);
-  const mn = document.getElementById('menu'); if (mn) mn.className = K.fin || '';
+  const mn = document.getElementById('menu'); if (mn) { mn.className = K.fin || ''; LG.lens(mn, mn.offsetWidth, mn.offsetHeight, K.r ?? 28); }
   if (!lookInit) { lookInit = true; view = K.view || 'grid'; }
   document.querySelector('.bot').style.display = K.power === false ? 'none' : '';
   closeFolder(); render(); $('#q').focus();

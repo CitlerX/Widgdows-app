@@ -15,6 +15,7 @@ function loadIcons(root) { // no real icon: the first letter on a coloured tile,
   });
 }
 const act = a => api.ovAct(a);
+const glass = { search: LG.pop($('#srb')), switch: LG.pop($('#swb')) }; // the glass under Search and the app switcher
 const hide = () => act({ k: 'hide' });
 
 /* ---------- Overview ---------- */
@@ -44,14 +45,14 @@ function flyIn() {
     el.querySelectorAll('.ic').forEach(x => run(x, [{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], { duration: 420 })); });
 }
 function closeAnim() {
-  const m = document.body.dataset.m, out = { duration: 240, easing: 'cubic-bezier(.4,0,.6,1)' };
+  document.querySelectorAll('.lgb').forEach(g => g.classList.remove('on')); const m = document.body.dataset.m, out = { duration: 240, easing: 'cubic-bezier(.4,0,.6,1)' };
   if (m === 'overview') {
     run($('#ov .bk'), [{ opacity: 1 }, { opacity: 0 }], out); run($('#ov .hint'), [{ opacity: 1 }, { opacity: 0 }], out);
     document.querySelectorAll('#ovg .win').forEach(el => { const w = D.wins[+el.dataset.i], pic = el.querySelector('.pic');
       el.querySelectorAll('.ic').forEach(x => run(x, [{ opacity: 1 }, { opacity: 0 }], { ...out, duration: 120 }));
       if (w && w.rect && !w.min) { pic.style.transformOrigin = '0 0'; run(pic, [{ transform: 'none' }, { transform: fromRect(pic, w.rect) }], out); } else run(el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.9)' }], out); });
   } else if (m === 'apps') run($('#lp'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.06)' }], out);
-  else if (m === 'search') run($('#srb'), [{ opacity: 1, transform: 'translateX(-50%)' }, { opacity: 0, transform: 'translateX(-50%) scale(.97)' }], { ...out, duration: 160 });
+  else if (m === 'search') run($('#srb'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { ...out, duration: 160 });
   else if (m === 'switch') run($('#swb'), [{ opacity: 1 }, { opacity: 0 }], { ...out, duration: 120 });
 }
 $('#ov').addEventListener('click', e => {
@@ -146,6 +147,7 @@ api.on('ov-open', d => {
   if (D.mode === 'apps') { $('#lpq').value = ''; lpPage = 0; lpSel = 0; drawApps(); setTimeout(() => $('#lpq').focus(), 30); }
   if (D.mode === 'search') { $('#srq').value = ''; srRows = []; srFiles = []; filesQ = ''; drawSearch([]); setTimeout(() => $('#srq').focus(), 30); }
   if (D.mode === 'switch') drawSwitch();
+  if (glass[D.mode]) glass[D.mode].then(LG.shoot);
 });
 api.on('ov-sel', i => { D.sel = i; drawSwitch(); });
 let closeT = 0;

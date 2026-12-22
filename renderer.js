@@ -320,6 +320,7 @@ function mkEl(w, top) {
   if (top) e.addEventListener('pointerdown', ev => startDrag(ev, w));
   return e;
 }
+const isDark = c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(String(c).slice(i, i + 2), 16) || 0); return r * .3 + g * .59 + b * .11 < 110; };
 function style(e, w) {
   e.classList.toggle('dk', w.type === 'dock'); e.classList.toggle('wsz', w.type === 'dock' && winSize() && !APP);
   const s = w.s, sh = SHAPES[s.shape] || {}, E = eff(s), G = geo(w);
@@ -330,9 +331,14 @@ function style(e, w) {
     background: s.grad ? `linear-gradient(${s.ga}deg,${rgba(E.bg, s.a)},${rgba(E.bg2, s.a)})` : rgba(E.bg, s.a),
     border: s.bw ? `${s.bw}px solid ${E.bc}` : '0',
     boxShadow: s.a > 0.05 ? '0 8px 28px rgba(0,0,0,.3),inset 0 0 0 1px rgba(255,255,255,.07)' : 'none' });
-  const gl = !!(s.glass && WP) && (L.includes(w) || PV.includes(w) || GV.includes(w)); // frosted glass: blurred copy of the background behind the widget
+  const th = SET.uitheme ?? 'glass', own = th && (w.type === 'dock' || w.type === 'menubar'), liq = s.fin === 'liquid' || own; // the dock and menu bar take the colour theme, so they are always glass
+  const gl = !!((s.glass || liq) && WP) && (L.includes(w) || PV.includes(w) || GV.includes(w)); // glass: a copy of the background behind the widget, bent at the rim (glass.js)
   e.classList.toggle('glass', gl);
-  if (gl) { e.style.background = 'transparent'; e.style.backdropFilter = ''; e.style.setProperty('--gt', rgba(E.bg, s.a)); e.style.setProperty('--gx', -G.x + 'px'); e.style.setProperty('--gy', -G.y + 'px'); }
+  if (gl) { e.style.background = 'transparent'; e.style.backdropFilter = ''; e.style.setProperty('--gt', rgba(E.bg, s.a)); e.style.setProperty('--gx', -G.x + 'px'); e.style.setProperty('--gy', -G.y + 'px');
+    const rr = e.classList.contains('wsz') ? 0 : sh.br ? (sh.br.endsWith('%') ? parseFloat(sh.br) / 100 * Math.min(G.w, G.h) : sh.br === '999px' ? Math.min(G.w, G.h) / 2 : 0) : Math.min(s.r, Math.min(G.w, G.h) / 2);
+    e.style.setProperty('--lr', sh.br && !rr ? sh.br : rr + 'px'); e.style.setProperty('--lgb', liq ? '2px' : '16px');
+    e.style.setProperty('--dim', liq ? LG.veil(LG.lum(G.x, G.y, G.w, G.h), own ? th === 'light' : isDark(E.c)) : 'transparent');
+    if (L.includes(w) && !sh.cp && !s.rot && w.type !== 'menubar') LG.lens(e, G.w, G.h, rr); }
   e.className = e.className.replace(/\bfin-\S+/g, '').trim(); if (s.fin) e.classList.add('fin-' + s.fin);
   e.style.setProperty('--fbg', E.bg); e.style.setProperty('--fs', s.fs); E.ac ? e.style.setProperty('--ac', E.ac) : e.style.removeProperty('--ac'); e.classList.toggle('dockw', w.type === 'dock');
   if (w.type === 'group') { // uniform scaling: text gets bigger but is never stretched
@@ -353,7 +359,7 @@ function moreSync() {
   let p = document.getElementById('mpopx');
   const a = moreOpen && document.querySelector('[data-act=more]');
   if (!a) { if (p) p.remove(); if (moreOpen && !document.querySelector('[data-act=more]')) moreOpen = false; return; }
-  if (!p) { p = document.createElement('div'); p.id = 'mpopx'; document.body.appendChild(p);
+  if (!p) { p = document.createElement('div'); p.id = 'mpopx'; document.body.appendChild(p); LG.pop(p);
     p.addEventListener('mouseleave', () => { clearTimeout(p._t); p._t = setTimeout(() => { moreOpen = false; moreSync(); api.hit(false); L.forEach(x => { if (x.type === 'dock') cache[x.id] = null; }); }, 2500); });
     p.addEventListener('mouseenter', () => clearTimeout(p._t)); }
   const r = a.getBoundingClientRect(), W = 260;
@@ -480,12 +486,15 @@ function dateField(k, lab, v) {
     + `<select data-dt="${k}" data-p="m">${months.map((n, i) => `<option value="${i + 1}"${i + 1 === mo ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`
     + `<input type="number" data-dt="${k}" data-p="y" min="1900" max="2200" value="${y}"></div>`;
 }
+function railDrop() { const a = $('#rail .on'), d = $('#rail .drop'); if (a && d) d.style.cssText = `top:${a.offsetTop}px;height:${a.offsetHeight}px`; } // the drop of glass under the chosen section slides to it
 function panel() {
   if (!APP) return;
   if (tab !== 'presets') PV = [];
   const p = $('#insp');
-  p.innerHTML = `<div class="tabs">${['style', 'presets', 'colors', 'gallery', 'notch', 'start', 'taskbar', 'help', 'app'].map(k => `<button class="${k === tab ? 'on' : ''}" data-tab="${k}">${t('tab.' + k)}</button>`).join('')}</div><div id="tb"></div>`;
-  p.querySelectorAll('[data-tab]').forEach(x => x.onclick = () => { tab = x.dataset.tab; panel(); });
+  const rail = $('#rail'), I = { style: 'edit', presets: 'layout', colors: 'theme', gallery: 'globe', notch: 'monitor', start: 'apps', taskbar: 'dock', help: 'info', app: 'gear' };
+  if (rail.dataset.lang !== LANG) { rail.dataset.lang = LANG; rail.innerHTML = '<i class="drop"></i>' + Object.keys(I).map(k => `<button data-tab="${k}">${GI(I[k], '20')}<span>${esc(t('tab.' + k))}</span></button>`).join(''); rail.onclick = e => { const x = e.target.closest('[data-tab]'); if (x) { tab = x.dataset.tab; panel(); $('#insp').scrollTop = 0; } }; }
+  rail.querySelectorAll('[data-tab]').forEach(x => { const on = x.dataset.tab === tab; x.classList.toggle('on', on); on ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'); });
+  railDrop(); p.innerHTML = '<div id="tb"></div>';
   ({ style: pStyle, presets: pPresets, taskbar: pTaskbar, app: pApp, ...PANELS })[tab]($('#tb'));
 }
 const newIsl = k => k === 'text' ? { k, text: t('def.text') } : k === 'count' ? { k, label: t('def.count'), date: (new Date().getFullYear() + 1) + '-01-01' } : k === 'timer' ? { k, min: 25 } : { k };
@@ -587,7 +596,7 @@ function pStyle(b) {
   };
 }
 
-const LAYOUT_NAMES = { nocturne: 'wel.nocturne', crimson: 'wel.crimson', focus: 'wel.focus', dash: 'wel.dash', music: 'wel.music', mine: 'wel.mine', neon: 'wel.neon', live: 'wel.live', studio: 'wel.studio', retro: 'wel.retro', gamer: 'wel.gamer', cozy: 'wel.cozy', school: 'wel.school', macos: 'wel.macos', macsimple: 'wel.macsimple', lock: 'wel.lock', monitor: 'wel.monitor', daylight: 'wel.daylight', control: 'wel.control', clear: 'wel.clear', bento: 'wel.bento', island: 'wel.island', min: 'wel.min', full: 'wel.full' };
+const LAYOUT_NAMES = { liquid: 'lay.liquid', nocturne: 'wel.nocturne', crimson: 'wel.crimson', focus: 'wel.focus', dash: 'wel.dash', music: 'wel.music', mine: 'wel.mine', neon: 'wel.neon', live: 'wel.live', studio: 'wel.studio', retro: 'wel.retro', gamer: 'wel.gamer', cozy: 'wel.cozy', school: 'wel.school', macos: 'wel.macos', macsimple: 'wel.macsimple', lock: 'wel.lock', monitor: 'wel.monitor', daylight: 'wel.daylight', control: 'wel.control', clear: 'wel.clear', bento: 'wel.bento', island: 'wel.island', min: 'wel.min', full: 'wel.full' };
 const UPL = () => UP.map((u, i) => ({ ...u, i })).filter(u => u.layout);
 function pPresets(b) {
   const one = sel.length === 1, cur = () => L.find(x => x.id === sel[0]);
@@ -595,6 +604,7 @@ function pPresets(b) {
   const LP = {}; Object.keys(LAYOUT_NAMES).forEach(k => { LP[k] = STARTERS[k](); PV.push(...LP[k]); });
   const card = (fn, attr, label, extra = '') => { const w = fn(); w.x = 0; w.y = 0; PV.push(w); return `<div class="pvc" ${attr}><div class="pvb" data-pv="${w.id}"></div><span>${esc(label)}</span>${extra}</div>`; };
   b.innerHTML = `<p class="mut">${t('pv.hint')}</p>
+    <button id="mkliquid" style="width:100%">${t('lg.make')}</button>
     <b>${t('p.layouts')}</b>
     <div class="pvg">${Object.keys(LAYOUT_NAMES).map(k => `<div class="pvc" data-ls="${k}"><div class="pvb lay" data-lp="${k}"></div><span>${esc(t(LAYOUT_NAMES[k]))}</span></div>`).join('')}</div>
     <label>${t('p.layname')}</label><input id="plname">
@@ -625,8 +635,9 @@ function pPresets(b) {
   b.onclick = async e => {
     const ud = e.target.closest('[data-ud]'); if (ud) { UP.splice(+ud.dataset.ud, 1); api.setPresets(UP); return pPresets(b); }
     const lud = e.target.closest('[data-lud]'); if (lud) { UP.splice(+lud.dataset.lud, 1); api.setPresets(UP); return pPresets(b); }
-    const ls = e.target.closest('[data-ls]'); if (ls) { if (['nocturne', 'bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'mine', 'neon', 'live', 'studio', 'retro', 'gamer', 'cozy', 'school', 'macos', 'macsimple', 'lock', 'monitor', 'daylight', 'control', 'clear'].includes(ls.dataset.ls)) replaceTaskbar(); L = STARTERS[ls.dataset.ls](); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); return; }
+    const ls = e.target.closest('[data-ls]'); if (ls) { if (['liquid', 'nocturne', 'bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'mine', 'neon', 'live', 'studio', 'retro', 'gamer', 'cozy', 'school', 'macos', 'macsimple', 'lock', 'monitor', 'daylight', 'control', 'clear'].includes(ls.dataset.ls)) replaceTaskbar(); L = STARTERS[ls.dataset.ls](); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); return; }
     const lu = e.target.closest('[data-lu]'); if (lu) { const u = UP[+lu.dataset.lu]; if (u) { L = reID(structuredClone(u.layout)); render(); save(); } return; }
+    if (e.target.closest('#mkliquid')) { makeLiquid(); return pPresets(b); }
     if (e.target.closest('#pslay')) { const nm = $('#plname').value.trim() || t('p.layout'); UP.push({ name: nm, layout: structuredClone(L) }); api.setPresets(UP); return pPresets(b); }
     const c = e.target.closest('.pvc');
     if (c) { const d = c.dataset; if (d.pw) addNew(WIDGET_PRESETS[d.pw](), true); else if (d.pt) addNew(mk(d.pt, 0, 0), true); else if (d.up) addNew(reID(structuredClone(UP[+d.up].widget)), true); return; }
@@ -736,6 +747,7 @@ function pack(parts, style) { // parts: [type, dx, dy, w, h, options?] relative 
   return norm([...ws, dk, isl0()]);
 }
 const NEON = { bg: '#05010f', a: 0.78, blur: 0, r: 16, bw: 2, bc: '#00f0ff', c: '#d6fbff' }, PAPER = { bg: '#f4efe6', a: 0.95, blur: 0, r: 6, c: '#2a2622' }, SOFT = { bg: '#101820', a: 0.5, blur: 24, r: 28, c: '#eef4ff' }, SUN = { grad: true, bg: '#ff7a59', bg2: '#a83279', ga: 135, a: 0.92, r: 26, blur: 0, c: '#ffffff' };
+const LIQUID = { bg: '#ffffff', a: 0.08, blur: 0, r: 30, c: '#ffffff', shape: 'rect', fin: 'liquid', glass: true };
 STARTERS.focus = () => pack([['clock', -300, -220, 600, 260], ['weather', -300, 60, 290, 150], ['date', 10, 60, 290, 150], ['greeting', -300, 230, 600, 120]], SOFT);
 STARTERS.dash = () => pack([['cpu', -520, -260, 240, 200], ['ram', -260, -260, 240, 200], ['disk', 0, -260, 240, 200], ['battery', 260, -260, 260, 200], ['calendar', -520, -40, 300, 300], ['weekbar', -200, -40, 420, 140], ['uptime', -200, 120, 200, 140], ['volume', 20, 120, 200, 140], ['dayprogress', 240, -40, 280, 140], ['yearprogress', 240, 120, 280, 140]], { bg: '#10141c', a: 0.7, blur: 14, r: 18, c: '#e8f0ff' });
 STARTERS.music = () => pack([['vinyl', -520, -250, 440, 440], ['player', -50, -250, 560, 190], ['lyrics', -50, -40, 560, 230], ['media', -520, 210, 440, 120], ['clock', -50, 220, 560, 120]], SUN);
@@ -767,6 +779,13 @@ STARTERS.control = () => pack([['typodate', -540, -270, 380, 200], ['qtoggles', 
 STARTERS.clear = () => pack([['lockclock', -300, -300, 600, 210], ['typodate', -560, 140, 330, 170], ['dayring', -200, 170, 400, 140], ['since', 230, 170, 240, 140], ['worldlist', 260, -320, 300, 200]], { bg: '#000000', a: 0, blur: 0, r: 22, c: '#ffffff', shape: 'rect', fin: '' });
 STARTERS.macsimple = () => { const k = pack([['maccal', -400, -150, 360, 175], ['macweather', -20, -150, 175, 175], ['image', 175, -150, 225, 175, { src: 'sample:landscape' }], ['macclock', -400, 45, 175, 175], ['macremind', -205, 45, 360, 175], ['macnotes', 175, 45, 225, 175]], { bg: '#ffffff', a: 0.12, blur: 18, r: 26, c: '#ffffff', shape: 'rect', fin: 'liquid' });
   const mb = mk('menubar', 0, 0); mb.x = 0; mb.y = 0; mb.w = SW; mb.h = 32; k.forEach(x => { if (x.type === 'island') x.y = 0; }); return norm([mb, ...k]); };
+STARTERS.liquid = () => { // clear glass that bends the wallpaper, evenly spaced around the middle of the screen
+  const k = pack([['lockclock', -420, -270, 540, 210], ['macweather', 140, -270, 210, 210], ['analog', 370, -270, 210, 210], ['player', -420, -40, 370, 170], ['maccal', -30, -40, 380, 170], ['macbatt', 370, -40, 210, 170], ['macremind', -420, 150, 370, 170], ['cpugraph', -30, 150, 380, 170], ['date', 370, 150, 210, 170]], LIQUID);
+  k.forEach(x => { if (x.type !== 'dock' && x.type !== 'island') x.x -= 80; });
+  const mb = mk('menubar', 0, 0); mb.x = 0; mb.y = 0; mb.w = SW; mb.h = 32; k.forEach(x => { if (x.type === 'island') x.y = 0; }); return norm([mb, ...k]); };
+function makeLiquid() { // your own layout, every widget turned into clear glass; the old look is kept under Presets
+  UP.push({ name: t('lg.before'), layout: structuredClone(L) }); api.setPresets(UP);
+  walk(L, w => { if (w.type === 'group') return; w.s = { ...w.s, ...LIQUID, r: Math.max(w.s.r, 20), shape: w.s.shape, grad: false, bw: 0, theme: false }; }); render(); save(); toast(t('lg.done')); }
 STARTERS.nocturne = () => { // 0.20 look: near-black glass, burgundy light, dot-matrix clock, take-apart watch, face, player
   const k = pack([['lockclock', -420, -230, 520, 200], ['watch', 120, -230, 200, 200], ['face', 340, -230, 200, 200], ['player', -420, -10, 360, 160], ['canvas', -40, -10, 360, 160], ['date', 340, -10, 200, 160]], { bg: '#120e10', a: 0.72, blur: 24, r: 28, c: '#ffffff', shape: 'rect' });
   const mb = mk('menubar', 0, 0); mb.x = 0; mb.y = 0; mb.w = SW; mb.h = 34; mb.o.look = 'pills'; mb.o.mat = 'frosted'; k.forEach(x => { if (x.type === 'island') x.y = 0; if (x.type === 'watch' || x.type === 'face') x.s = { ...x.s, ...EXTRA_TYPES[x.type].s }; }); return norm([mb, ...k]); };
@@ -805,10 +824,10 @@ function showTour(step = 0) {
 function showWelcome() {
   const el = $('#welcome'); el.style.display = 'flex';
   el.innerHTML = `<div class="wc"><img src="assets/icon.png" width="64" height="64" alt=""><h2>${t('wel.title')}</h2><p class="mut">${t('wel.sub')}</p>
-    <div class="pg">${[['crimson', 'wel.crimson'], ['bento', 'wel.bento'], ['island', 'wel.island'], ['min', 'wel.min'], ['full', 'wel.full'], ['skip', 'wel.skip']].map(([k, l]) => `<button class="${k === 'skip' ? 'g' : ''}" data-w="${k}">${t(l)}</button>`).join('')}</div></div>`;
+    <div class="pg">${[['liquid', 'lay.liquid'], ['crimson', 'wel.crimson'], ['bento', 'wel.bento'], ['island', 'wel.island'], ['min', 'wel.min'], ['full', 'wel.full'], ['skip', 'wel.skip']].map(([k, l]) => `<button class="${k === 'liquid' ? '' : 'g'}" data-w="${k}">${t(l)}</button>`).join('')}</div></div>`;
   el.onclick = e => {
     const x = e.target.closest('button'); if (!x) return;
-    L = x.dataset.w === 'skip' ? [] : STARTERS[x.dataset.w](); if (['bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'mine', 'neon', 'live', 'studio', 'retro', 'gamer', 'cozy', 'school', 'macos', 'macsimple', 'lock', 'monitor', 'daylight', 'control', 'clear'].includes(x.dataset.w)) replaceTaskbar(); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); el.style.display = 'none'; toast(t('wel.tip')); setTimeout(() => showTour(), 400);
+    L = x.dataset.w === 'skip' ? [] : STARTERS[x.dataset.w](); if (['liquid', 'bento', 'island', 'full', 'crimson', 'focus', 'dash', 'music', 'mine', 'neon', 'live', 'studio', 'retro', 'gamer', 'cozy', 'school', 'macos', 'macsimple', 'lock', 'monitor', 'daylight', 'control', 'clear'].includes(x.dataset.w)) replaceTaskbar(); render(); save(); L.filter(y => y.type === 'apps').forEach(y => fillApps(y)); el.style.display = 'none'; toast(t('wel.tip')); setTimeout(() => showTour(), 400);
   };
 }
 
@@ -902,7 +921,7 @@ addEventListener('contextmenu', e => {
   m.innerHTML = `<b>${esc(d.name || '')}</b>` + items.map(([k, lab, ic], i) => `${k === 'admin' || k === 'min' ? '<hr>' : ''}<div class="cxi${k === 'close' ? ' red' : ''}" data-cxa="${k}">${GI(ic, '15')}<span>${esc(lab)}</span></div>`).join('');
   document.body.appendChild(m); const W = m.offsetWidth, H = m.offsetHeight;
   m.style.left = Math.max(6, Math.min(innerWidth - W - 6, e.clientX - W / 2)) + 'px'; m.style.top = Math.max(6, Math.min(innerHeight - H - 6, e.clientY - H - 10)) + 'px';
-  m.addEventListener('mouseleave', () => { clearTimeout(m._t); m._t = setTimeout(ctxClose, 1800); }); m.addEventListener('mouseenter', () => clearTimeout(m._t));
+  LG.pop(m); m.addEventListener('mouseleave', () => { clearTimeout(m._t); m._t = setTimeout(ctxClose, 1800); }); m.addEventListener('mouseenter', () => clearTimeout(m._t));
   m.addEventListener('click', ev => { ev.stopPropagation(); const a = (ev.target.closest('[data-cxa]') || {}).dataset; if (!a) return; const app = { name: d.name || '', path: d.path || '', uwp: d.uwp || '' };
     if (a.cxa === 'open') { if (hw && app.path) api.launch(app.path); else it.click(); }
     else if (a.cxa === 'pin') api.pinApp(app); else if (a.cxa === 'unpin') api.unpinApp(app);
@@ -943,7 +962,7 @@ function qsToggle(anchor) {
     else if (a.startsWith('media:')) { api.mediaKey(a.slice(6)); if (a === 'media:playpause' && S.media) S.media.playing = !S.media.playing; }
     else if (a.startsWith('set:')) { api.settingsOpen(a.slice(4)); qsClose(); return; }
     qsDraw(); });
-  qsDraw();
+  qsDraw(); LG.pop(p);
 }
 function qsDraw() {
   const p = $('#qsp'); if (!p || QS.drag) return; const v = S.vol || { v: 0, m: false, iv: -1, im: false }, d = QS.dev, br = QS.br;
@@ -968,8 +987,8 @@ function setWP(u) {
   WP = u || null; const r = document.documentElement.style;
   r.setProperty('--wp', WP ? `url("${WP}")` : 'none');
   if (!APP) { r.setProperty('--sw', innerWidth + 'px'); r.setProperty('--sh', innerHeight + 'px'); }
-  if (APP && WP) $('#screen').style.backgroundImage = `url("${WP}")`;
-  render();
+  document.body.classList.toggle('haswp', !!WP); if (APP && WP) $('#screen').style.backgroundImage = `url("${WP}")`;
+  LG.size(SW, SH); LG.wall(WP).then(render);
 }
 Promise.resolve(api.glass && api.glass()).then(setWP).catch(() => {});
 
@@ -1018,7 +1037,7 @@ function drawGallery() {
 
 /* ===== App window: preview of the screen, scaled to the window ===== */
 function fit() {
-  const c = $('#canvas'), z = Math.max(0.1, Math.min((c.clientWidth - 28) / SW, (c.clientHeight - 28) / SH)), s = $('#screen').style;
+  LG.size(SW, SH); railDrop(); const c = $('#canvas'), z = Math.max(0.1, Math.min((c.clientWidth - 28) / SW, (c.clientHeight - 28) / SH)), s = $('#screen').style;
   const r = document.documentElement.style; r.setProperty('--sw', SW + 'px'); r.setProperty('--sh', SH + 'px');
   ZOOM = z; s.setProperty('--sw', SW + 'px'); s.setProperty('--sh', SH + 'px'); s.setProperty('--z', z);
   s.setProperty('--ox', (c.clientWidth - SW * z) / 2 + 'px'); s.setProperty('--oy', (c.clientHeight - SH * z) / 2 + 'px');
@@ -1027,7 +1046,7 @@ async function startApp() {
   edit = true; document.body.classList.add('app', 'edit');
   SCR = await api.screens();
   const cur = SCR.find(s => s.id === String(Q.d)) || SCR[0]; if (cur) { SW = cur.w; SH = cur.h; }
-  fit(); addEventListener('resize', fit);
+  document.body.classList.add('lgw'); LG.panel($('#insp'), $('#rail')); ['#wg', '#toast'].forEach(q => $(q).classList.add('glp')); fit(); addEventListener('resize', fit);
   const sc = $('#scr');
   if (SCR.length > 1) { sc.style.display = ''; sc.innerHTML = SCR.map(s => `<option value="${s.id}"${s.id === String(Q.d) ? ' selected' : ''}>${t('scr')} ${s.n}${s.primary ? ' (main)' : ''} (${s.w}×${s.h})</option>`).join(''); sc.onchange = () => switchScreen(sc.value); }
   Promise.resolve(api.wallpaper(640)).then(u => { if (u && !WP) $('#screen').style.backgroundImage = `url(${u})`; }).catch(() => {});

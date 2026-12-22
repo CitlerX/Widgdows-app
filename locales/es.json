@@ -1,4 +1,8 @@
 {
+ "lay.liquid": "Liquid Glass",
+ "lg.make": "Convertir mi diseño en Liquid Glass",
+ "lg.before": "Mi diseño antes de Liquid Glass",
+ "lg.done": "Tu diseño ahora es de cristal. El aspecto anterior está guardado en Widgets.",
  "app.add": "Añadir widget",
  "app.done": "Listo",
  "app.quit": "Salir",

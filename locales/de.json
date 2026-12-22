@@ -1,4 +1,8 @@
 {
+ "lay.liquid": "Liquid Glass",
+ "lg.make": "Mein Layout in Liquid Glass verwandeln",
+ "lg.before": "Mein Layout vor Liquid Glass",
+ "lg.done": "Dein Layout ist jetzt aus Glas. Das alte Aussehen ist unter Widgets gespeichert.",
  "app.add": "Widget hinzufügen",
  "app.done": "Fertig",
  "app.quit": "App beenden",
