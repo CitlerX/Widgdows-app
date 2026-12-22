@@ -105,7 +105,7 @@ Object.assign(EXTRA_TYPES, {
     return `<div class="mcal"><div class="ml"><small>${esc(d.toLocaleDateString(loc(), { weekday: 'long' }))}</small><b>${d.getDate()}</b><span>${t('w.noevents')}</span></div>
       <div class="mg"><em>${esc(d.toLocaleDateString(loc(), { month: 'long' }))}</em><div>${wd.map(x => `<i class="h">${x}</i>`).join('')}${'<i></i>'.repeat(first)}${[...Array(days)].map((_, i) => `<i class="${i + 1 === d.getDate() ? 'td' : ''}">${i + 1}</i>`).join('')}</div></div></div>`; } },
   macbatt: { w: 330, h: 160, o: {}, html: () => { const g = feed('gpu', '', 2000), gu = g && !g.error ? g.util : 0, b = S.bat;
-    return `<div class="mbat">${b && b.level != null ? macRing(b.level, b.level <= 20 ? '#ff453a' : '#30d158', 'battery', b.level + '%') : macRing(S.disk ? S.disk.pct : 0, '#0a84ff', 'disk', 'Disk ' + (S.disk ? S.disk.pct : 0) + '%')}
+    return `<div class="mbat">${b && b.level != null ? macRing(b.level * 100, b.level <= .2 ? '#ff453a' : '#30d158', 'battery', Math.round(b.level * 100) + '%') : macRing(S.disk ? S.disk.pct : 0, '#0a84ff', 'disk', 'Disk ' + (S.disk ? S.disk.pct : 0) + '%')}
       ${macRing(S.cpu, '#30d158', 'cpu', 'CPU ' + (S.cpu || 0) + '%')}${macRing(S.ram, '#ff9f0a', 'ram', 'RAM ' + (S.ram || 0) + '%')}${macRing(gu, '#bf5af2', 'monitor', 'GPU ' + gu + '%')}</div>`; } },
   macremind: { w: 330, h: 200, o: { title: 'Reminders', items: 'Buy milk\nCall the dentist\nx Pay the rent\nBook flights' }, f: [['title', 'text', 'f.label'], ['items', 'area', 'f.todo']],
     html: (o, w) => { const ls = String(o.items || '').split('\n').map(s => s.trim()).filter(Boolean), open = ls.filter(l => !/^x\s/i.test(l)).length;

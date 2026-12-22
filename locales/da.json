@@ -1,4 +1,8 @@
 {
+ "lay.liquid": "Liquid Glass",
+ "lg.make": "Lav mit layout til Liquid Glass",
+ "lg.before": "Mit layout før Liquid Glass",
+ "lg.done": "Dit layout er nu glas. Det gamle udseende er gemt under Presets.",
  "app.add": "+ Tilføj widget",
  "app.done": "Færdig",
  "app.quit": "Afslut app",

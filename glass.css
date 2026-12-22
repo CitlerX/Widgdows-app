@@ -1,0 +1,26 @@
+/* Liquid Glass, shared by every Widgdows window. See glass.js for the lens. */
+:root{--lg-red:#d92038;--lg-redhi:#f04453;--lg-tint:rgba(24,18,26,.34);--lg-fill:rgba(255,255,255,.1);--lg-fill2:rgba(255,255,255,.17);--lg-tx:#fff;--lg-mut:rgba(255,255,255,.7);
+  --lg-rim:inset 1px 1px .5px rgba(255,255,255,.5),inset -1px -1px .5px rgba(255,255,255,.2),inset 0 0 0 .5px rgba(255,255,255,.14);
+  --lg-drop:0 18px 44px rgba(0,0,0,.3),0 2px 8px rgba(0,0,0,.16);--lg-spring:cubic-bezier(.3,1.35,.5,1)}
+/* a panel inside an app window */
+.glp{background:var(--lg-tint);backdrop-filter:blur(24px) saturate(1.5);box-shadow:var(--lg-rim),var(--lg-drop)}
+/* the app window's own background: your wallpaper, out of focus */
+.lgw::before{content:'';position:fixed;inset:-30px;z-index:-1;background:radial-gradient(70% 60% at 85% 10%,#7a1c33,transparent 70%),radial-gradient(60% 70% at 10% 90%,#2b3a63,transparent 70%),#1d1622}
+.lgw.haswp::before{background:var(--wp) center/cover;filter:blur(12px) saturate(1.35) brightness(var(--lgd,.62))}
+/* the bent copy of that wallpaper under a panel */
+.lgs{--lgb:15px;box-shadow:none}.lgs::before{filter:blur(var(--lgb)) saturate(1.6) brightness(var(--lgd,.62)) var(--lens,)}.lgs+*{position:relative;z-index:1}.lgs.on+*{background:rgba(28,20,30,.36)!important}
+/* glass over the desktop or other apps: a copy of the picture behind, bent by the lens. --gt tint, --dim veil for readable text, --lr corner */
+.w.glass::before,.lgb::before{content:'';position:absolute;inset:-40px;z-index:-1;pointer-events:none;will-change:transform;clip-path:inset(40px round var(--lr,0px));
+  background:linear-gradient(var(--gt,transparent) 0 0),linear-gradient(var(--dim,transparent) 0 0),var(--wp) no-repeat;background-size:auto,auto,var(--wpw,var(--sw)) var(--wph,var(--sh));
+  background-position:0 0,0 0,calc(var(--gx) + 40px + var(--wpx,0px)) calc(var(--gy) + 40px + var(--wpy,0px));filter:blur(var(--lgb,3px)) saturate(1.45) var(--lens,)}
+.w.glass{isolation:isolate;box-shadow:0 12px 32px rgba(0,0,0,.24),0 1px 5px rgba(0,0,0,.14),inset 0 0 22px rgba(255,255,255,.1)!important}
+.w.glass:not([class*="fin-"])::after,.w.glass.fin-liquid::after{content:'';position:absolute;inset:0;z-index:6;pointer-events:none;border-radius:inherit;padding:1.3px;
+  background:linear-gradient(135deg,rgba(255,255,255,.85),rgba(255,255,255,.16) 26%,rgba(255,255,255,.05) 50%,rgba(255,255,255,.14) 74%,rgba(255,255,255,.62));-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.w.glass.wsz::after{background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,.2)) top/100% 1px no-repeat;-webkit-mask:none;padding:0}
+.w.glass.fin-liquid .mwx{background:none}
+.w.glass.fin-liquid{background:transparent!important;backdrop-filter:none!important}
+.lgb{position:fixed;isolation:isolate;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .16s;--lgb:7px;box-shadow:var(--lg-drop)}.lgb.on{opacity:1}
+.lgp{--t:linear-gradient(var(--thm,rgba(26,20,28,.5)) 0 0);background:var(--t)!important;backdrop-filter:none!important;box-shadow:var(--lg-rim),var(--lg-drop)!important}
+.lgb:not(.shot)+.lgp{background:var(--t),var(--t),var(--t)!important} /* nothing to look through: a darker sheet, so text stays readable */
+@media (prefers-reduced-transparency:reduce){:root{--lg-tint:rgba(30,24,32,.95)}.glp{backdrop-filter:none}.lgp{background:#241c26!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

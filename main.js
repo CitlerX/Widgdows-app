@@ -186,7 +186,7 @@ function startStats() {
 /* ===== The app itself: one normal window, which is the editor. The overlay only shows widgets. ===== */
 function createApp() {
   const p = screen.getPrimaryDisplay();
-  appWin = new BrowserWindow({ width: 1280, height: 800, minWidth: 900, minHeight: 600, title: 'Widgdows Editor', icon: ICON, backgroundColor: '#00000000', backgroundMaterial: 'acrylic', roundedCorners: true, frame: false, // liquid-glass window (Windows 11 acrylic) with rounded corners; own title bar with traffic-light buttons
+  appWin = new BrowserWindow({ width: 1280, height: 800, minWidth: 900, minHeight: 600, title: 'Widgdows Editor', icon: ICON, backgroundColor: '#1d1622', roundedCorners: true, frame: false, // the page draws the glass itself (glass.js) instead of Windows' flat acrylic; own title bar with traffic-light buttons
     autoHideMenuBar: true, show: false, webPreferences: { preload: path.join(__dirname, 'preload.js') } });
   appWin.setMenuBarVisibility(false);
   appWin.webContents.on('page-title-updated', e => e.preventDefault()); // keeps the window title fixed so the helper script can recognise the editor and let it cover other windows' buttons
@@ -258,7 +258,7 @@ function syncNotch() {
 /* ===== Start menu (Windows key) ===== */
 const startCfg = () => ({ winKey: true, groups: [], ...(settingsOf().start || {}) });
 const clampN = (v, a, b, d) => Math.min(b, Math.max(a, Number.isFinite(+v) && v !== '' && v != null ? +v : d));
-const startLook = () => { const s = startCfg(); return { w: clampN(s.w, 480, 1100, 640), h: clampN(s.h, 320, 800, 430), align: ['left', 'center', 'right'].includes(s.align) ? s.align : 'center', view: s.view === 'list' ? 'list' : 'grid', power: s.power !== false, op: clampN(s.op, 10, 95, 50), r: clampN(s.r, 0, 40, 22), gap: clampN(s.gap, 0, 300, 100), ...Object.fromEntries(['bg', 'tint', 'ac', 'c'].map(k => [k, /^#[0-9a-f]{6}$/i.test(s[k] || '') ? s[k] : ''])), fin: ['liquid', 'frost', 'neon', 'gloss'].includes(s.fin) ? s.fin : '', nowp: !!s.nowp }; };
+const startLook = () => { const s = startCfg(); return { w: clampN(s.w, 480, 1100, 640), h: clampN(s.h, 320, 800, 430), align: ['left', 'center', 'right'].includes(s.align) ? s.align : 'center', view: s.view === 'list' ? 'list' : 'grid', power: s.power !== false, op: clampN(s.op, 10, 95, 50), r: clampN(s.r, 0, 40, 28), gap: clampN(s.gap, 0, 300, 100), ...Object.fromEntries(['bg', 'tint', 'ac', 'c'].map(k => [k, /^#[0-9a-f]{6}$/i.test(s[k] || '') ? s[k] : ''])), fin: ['liquid', 'frost', 'neon', 'gloss'].includes(s.fin) ? s.fin : '', nowp: !!s.nowp }; };
 function createStart() {
   startWin = new BrowserWindow({ width: startLook().w, height: startLook().h, show: false, frame: false, transparent: true, resizable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false, icon: ICON,
     webPreferences: { preload: path.join(__dirname, 'preload.js') } });
@@ -404,7 +404,7 @@ const MS = { wifi: 'ms-settings:network-wifi', bt: 'ms-settings:bluetooth', net:
   access: 'ms-settings:easeofaccess', mouse: 'ms-settings:mousetouchpad', keyboard: 'ms-settings:keyboard', date: 'ms-settings:dateandtime', lang: 'ms-settings:regionlanguage', storage: 'ms-settings:storagesense', accounts: 'ms-settings:yourinfo', home: 'ms-settings:' };
 function openMacSettings(pane) {
   if (!macWin || macWin.isDestroyed()) {
-    macWin = new BrowserWindow({ width: 980, height: 660, minWidth: 760, minHeight: 480, frame: false, show: false, backgroundColor: '#1e1e1e', title: 'Settings', icon: ICON, roundedCorners: true,
+    macWin = new BrowserWindow({ width: 980, height: 660, minWidth: 760, minHeight: 480, frame: false, show: false, backgroundColor: '#1d1622', title: 'Settings', icon: ICON, roundedCorners: true,
       webPreferences: { preload: path.join(__dirname, 'preload.js') } });
     macWin.on('page-title-updated', e => e.preventDefault());
     macWin.loadFile('macset.html', { query: { pane: String(pane || '') } }); macWin.once('ready-to-show', () => animShow(macWin)); hookAnim(macWin);
@@ -742,6 +742,16 @@ async function glassData() { // the picture behind "frosted glass": your own sna
   } catch { return null; }
 }
 ipcMain.handle('glass', () => glassData());
+/* What is on the screen behind a Widgdows menu, for its glass. DWM (Windows' compositor) blurs behind a window but never hands the picture over,
+   so the window asks DWM to leave it out of captures for a moment (WDA_EXCLUDEFROMCAPTURE) and takes one picture. Nothing is saved or kept. */
+ipcMain.handle('behind', async e => {
+  const w = BrowserWindow.fromWebContents(e.sender); if (process.platform !== 'win32' || !w || w.isDestroyed()) return null;
+  const b = w.getBounds(), d = screen.getDisplayMatching(b);
+  try { w.setContentProtection(true); await sleep(35);
+    const srcs = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: d.bounds.width, height: d.bounds.height } }), s = srcs.find(x => x.display_id === String(d.id)) || (srcs.length === 1 && srcs[0]);
+    return s && !s.thumbnail.isEmpty() ? { u: jpegUrl(s.thumbnail), w: d.bounds.width, h: d.bounds.height, x: b.x - d.bounds.x, y: b.y - d.bounds.y } : null;
+  } catch (err) { logLine('glass: no picture behind (' + (err && err.message) + ')'); return null; } finally { if (!w.isDestroyed()) w.setContentProtection(false); }
+});
 ipcMain.handle('glass-set', async (e, src) => {
   try {
     if (src === 'wallpaper') { try { fs.unlinkSync(glassFile()); } catch {} }
@@ -838,7 +848,7 @@ async function ovOpen(mode, extra) {
     const w = ovEnsure(); ovMode = mode; clearTimeout(ovHideT); ovHideT = null;
     if (w.webContents.isLoading()) await new Promise(r => w.webContents.once('did-finish-load', r));
     if (ovMode !== mode) return;
-    data.wall = await wallpaperThumb(); data.lang = settingsOf().lang; data.theme = settingsOf().uitheme ?? 'burgundy';
+    data.wall = await wallpaperThumb(); data.lang = settingsOf().lang; data.theme = settingsOf().uitheme ?? 'glass';
     w.setBounds(d.bounds); w.webContents.send('ov-open', data);
     if (mode === 'switch') w.showInactive(); else { w.show(); w.focus(); if (process.platform === 'win32') cmd({ focus: hwndOf(w) }); globalShortcut.register('Escape', ovHide); }
     setTimeout(() => { if (!w.isDestroyed() && ovMode === mode) w.setBounds(d.bounds); }, 60); // a screen with another scale needs a second try

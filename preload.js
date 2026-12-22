@@ -54,6 +54,7 @@ contextBridge.exposeInMainWorld('api', {
   pickFolder: () => ipcRenderer.invoke('pick-folder'),
   listImages: d => ipcRenderer.invoke('list-images', d),
   glass: () => ipcRenderer.invoke('glass'),
+  behind: () => ipcRenderer.invoke('behind'),
   glassSet: s => ipcRenderer.invoke('glass-set', s),
   startToggle: () => ipcRenderer.send('start-toggle'),
   openSpecial: w => ipcRenderer.send('open-special', w),

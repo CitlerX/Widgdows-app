@@ -32,11 +32,21 @@ The same desktop as Widgdows OS, on Windows. Each one can be turned off in **Set
 
 Not possible on Windows: replacing Windows' own notifications (they stay at the bottom right), Windows' virtual desktops in Overview, and the real Windows taskbar's system tray.
 
+## Liquid Glass (0.21)
+
+The whole app is drawn as clear glass that bends what is behind it at the rim.
+
+- **The editor** has floating panels over your own wallpaper: sections on the left, your screen in the middle, settings on the right.
+- **Turn your own layout into glass** with one button in **Presets**. Your old look is saved there first. **Liquid Glass** is also a new ready-made layout.
+- **Dock, menu bar, menus, Quick Settings, Search, Start menu and app switcher** are glass too. Menus show what is really behind them: Widgdows takes one picture of the screen as the menu opens (without itself in it), and keeps it only in memory.
+- **Text stays readable**: glass over a bright spot gets a little darker by itself.
+- Prefer another colour? **Settings → Desktop & Dock** has Liquid Glass, Grey, Burgundy, True Black and Light.
+
 ## Make it yours (0.18)
 
 - **Face**: a widget with dot-matrix eyes that blink and look at your pointer.
 - **Code your own (canvas)**: write `function render(ctx, frame)` and it draws about 60 times a second. It runs in a sandbox with no access to your files, Widgdows or the internet, so you can paste code an AI wrote for you.
-- **Colours**: Grey, Burgundy, True Black or Light for the menu bar, dock, menus, Quick Settings, Search and the app switcher (Settings → Desktop & Dock).
+- **Colours**: Liquid Glass, Grey, Burgundy, True Black or Light for the menu bar, dock, menus, Quick Settings, Search and the app switcher (Settings → Desktop & Dock).
 - **Alt+Space** opens Search too.
 
 ## Live widgets (0.10)
