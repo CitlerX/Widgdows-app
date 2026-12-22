@@ -49,7 +49,7 @@ const STYLE_PRESETS = {
   vinyl: { grad: true, bg: '#a3232b', bg2: '#4a0e13', ga: 145, a: 0.95, r: 26, c: '#ffe9d6', blur: 0 }
 };
 const rgba = (hex, a) => `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))},${a})`;
-const fileUrl = p => encodeURI('file:///' + p.replace(/\\/g, '/'));
+const fileUrl = p => encodeURI('file:///' + p.replace(/\\/g, '/')).replace(/[#?'()]/g, c => '%' + c.charCodeAt(0).toString(16)); // encodeURI leaves these, and they end the address or the CSS url('…')
 function loadFont(s) {
   if (!s.fontFile || !s.font || loaded[s.font] || typeof FontFace === 'undefined') return;
   loaded[s.font] = 1;
@@ -73,7 +73,7 @@ function tpl(o) {
   const D = { time: timeStr(d), hour: hm(d)[0], min: hm(d)[1], sec: z(d.getSeconds()), ampm: h12() ? (d.getHours() < 12 ? 'AM' : 'PM') : '',
     date: d.toLocaleDateString(loc(), { day: 'numeric', month: 'long' }), weekday: d.toLocaleDateString(loc(), { weekday: 'long' }),
     cpu: S.cpu, ram: S.ram, bat: S.bat ? Math.round(S.bat.level * 100) : 0, batstate: S.bat ? t(S.bat.charging ? 'w.charging' : 'w.onbat') : t('w.nobat'), charging: S.bat && S.bat.charging ? GI('bolt') : '',
-    title: esc(m.title), artist: esc(m.artist), label: esc(o.label), days: o.date ? Math.max(0, Math.ceil((new Date(o.date) - d) / 864e5)) : 0 };
+    title: esc(m.title), artist: esc(m.artist), label: esc(o.label), days: o.date ? Math.max(0, dayDiff(o.date)) : 0 };
   return String(o.html).replace(/\{\{(\w+)(?::(\w+))?\}\}/g, (_, a, b) =>
     a === 'ring' ? ringSvg(D[b] ?? 0, D[b] ?? 0) : a === 'bar' ? `<i class="bar"><u style="width:${D[b] ?? 0}%"></u></i>` : (D[a] ?? ''));
 }
@@ -117,9 +117,13 @@ function timerToggle(key) {
   if (s.run) { s.left = Math.max(0, s.end - Date.now()); s.run = false; } else { if (!s.left) s.left = (it.min || 25) * 60000; s.run = true; s.end = Date.now() + s.left; }
   cache[id] = null; fill();
 }
+// The open window of a Store app: its program lies in WindowsApps\<name>_<version>_<publisher>, and the id is <name>_<publisher>!App. Older ones all run inside ApplicationFrameHost, where only the title tells them apart.
+const uwpWin = i => (S.wins || []).find(r => { if (!r.hwnd) return false; if (/^ApplicationFrameHost$/i.test(r.name || '')) return !!i.name && (r.title || '').toLowerCase().endsWith(i.name.toLowerCase());
+  const m = /\\WindowsApps\\([^_\\]+)_[^\\]*_([^_\\]+)\\/i.exec(r.path || ''); return !!m && (m[1] + '_' + m[2]).toLowerCase() === i.uwp.split('!')[0].toLowerCase(); });
+const pinnedKeys = o => new Set(o.items.filter(i => (i.k || 'app') === 'app').map(i => { const r = i.uwp && uwpWin(i); return (r ? r.path || r.name : i.target || i.path || '').toLowerCase(); }));
 function dockCount(o) { // how many icons the dock has right now (the width follows the number of open apps)
   const run = new Map(); (S.wins || []).forEach(r => { const k = (r.path || r.name || '').toLowerCase(); if (k && r.vis !== false && !run.has(k)) run.set(k, r); });
-  const pinned = new Set(o.items.filter(i => (i.k || 'app') === 'app').map(i => (i.target || i.path).toLowerCase()));
+  const pinned = pinnedKeys(o);
   let n = 0, sep = 0;
   for (const i of o.items) { const k = i.k || 'app';
     if (k === 'app' || k === 'clock' || k === 'bell' || k === 'qs' || k === 'wd' || k === 'cpu' || k === 'ram' || k === 'recycle') n++; else if (k === 'battery') n += S.bat ? 1 : 0; else if (k === 'start' || k === 'more') n++; else if (k === 'lang') n += 2; else if (k === 'art') n += S.art ? 1 : 0; else if (k === 'vol') n += (S.volFlash > Date.now() && S.vol) ? 1 : 0;
@@ -199,7 +203,7 @@ const TYPES = {
     return m && m.title ? `<div class="in"><small>${t(m.playing ? 'w.playing' : 'w.paused')}</small>${big(esc(m.title), 14)}<small>${esc(m.artist)}</small></div>`
       : `<div class="in"><small>${t('w.stopped')}</small></div>`; } },
   count: { w: 200, h: 140, o: { label: '', date: '' }, f: [['label', 'text', 'f.label'], ['date', 'date', 'f.date']],
-    html: o => `<div class="in">${big(o.date ? Math.max(0, Math.ceil((new Date(o.date) - new Date()) / 864e5)) : 0, 46)}<small>${esc(o.label)}</small></div>` },
+    html: o => `<div class="in">${big(o.date ? Math.max(0, dayDiff(o.date)) : 0, 46)}<small>${esc(o.label)}</small></div>` },
   image: { w: 200, h: 200, o: { src: '', fit: 'cover', filter: '', hue: 0, tint: '#ff3b3b', tintA: 0, caption: '', folder: '', every: 10 },
     f: [['src', 'samples', 'f.sample'], ['src', 'file', 'f.src'], ['folder', 'folder', 'f.folder'], ['every', 'number', 'f.every'], ['fit', 'sel:cover,contain', 'f.fit'], ['filter', 'sel:,gray,dark,warm', 'f.filter'], ['hue', 'number', 'f.hue'], ['tint', 'color', 'f.tint'], ['tintA', 'number', 'f.tintA'], ['caption', 'text', 'f.caption']],
     html: (o, w) => { const p = slide(o) || o.src; if (!p) return `<div class="in"><small>${t('w.pickimg')}</small></div>`;
@@ -210,13 +214,13 @@ const TYPES = {
     html: o => {
       const run = new Map(); (S.wins || []).forEach(r => { const k = (r.path || r.name || '').toLowerCase(); if (k && r.vis !== false && !run.has(k)) run.set(k, r); });
       const runAll = new Map(); (S.wins || []).forEach(r => { const k = (r.path || r.name || '').toLowerCase(); if (k && r.hwnd && !runAll.has(k)) runAll.set(k, r); }); // minimised windows too: a pinned app focuses its window instead of opening a new one
-      const pinned = new Set(o.items.filter(i => (i.k || 'app') === 'app').map(i => (i.target || i.path).toLowerCase()));
+      const pinned = pinnedKeys(o);
       const pic = (src, name) => src ? `<img src="${src}">` : `<div class="ph">${esc((name || '?')[0])}</div>`;
       const ico = p => { if (p && !ICONS[p] && !pend[p]) { pend[p] = 1; api.icon(p).then(u => { ICONS[p] = u; }); } return ICONS[p]; };
       const ring = (v, txt, col) => `<div class="it mini">${ringSvg(v, txt, col)}</div>`;
       const one = (i, n) => {
         switch (i.k || 'app') {
-          case 'app': { const r = runAll.get((i.target || i.path).toLowerCase());
+          case 'app': { const r = i.uwp ? uwpWin(i) : runAll.get((i.target || i.path).toLowerCase());
             return `<div class="it" data-di="${n}" ${r ? `data-focus="${r.hwnd}"` : `data-launch="${esc(i.path)}"`} data-cx="pin" data-path="${esc(i.path || '')}" data-uwp="${esc(i.uwp || '')}" data-name="${esc(i.name || '')}" title="${esc(i.name)}">${pic(i.icon || ico(i.path || (i.uwp ? 'uwp:' + i.uwp : '')), i.name)}${r ? '<i class="dot"></i>' : ''}</div>`; }
           case 'more': return `<div class="it${moreOpen ? ' on' : ''}" data-act="more" title="Background apps"><div class="ph sg">${GI('up')}</div></div>`; // the list itself is #mpopx (outside the dock, so it is never redrawn)
           case 'running': return [...run].filter(([k]) => !pinned.has(k)).map(([, r]) => `<div class="it" data-focus="${r.hwnd}" data-cx="run" data-path="${esc(r.path || '')}" data-name="${esc(r.name || '')}" title="${esc(r.title)}">${pic(ico(r.path), r.name)}<i class="dot"></i></div>`).join('');
@@ -228,7 +232,7 @@ const TYPES = {
           case 'lang': { const [a, b] = hm(new Date()), lg = (loc() || 'en').slice(0, 2).toUpperCase(); return `<div class="it lng"><span class="lc"><b>${lg}</b><small>${esc(({ EN: 'English', DA: 'Dansk', DE: 'Deutsch', SV: 'Svenska', ES: 'Español' })[lg] || lg)}</small></span><span class="lt"><b>${a}</b><b>${b}</b></span></div>`; }
           case 'clock': { const [a, b] = hm(new Date()); return `<div class="it clk"><b>${a}</b><b>${b}</b></div>`; }
           case 'qs': if (hasMenubar()) return ''; return `<div class="it" data-act="qs" title="${t('qs.title')}"><div class="ph sg">${QS_ICON}</div></div>`;
-          case 'bell': if (hasMenubar()) return ''; return `<div class="it bel" data-act="notif" title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17h12l-1.6-2.4V10a4.4 4.4 0 0 0-8.8 0v4.6zM10 20a2 2 0 0 0 4 0"/></svg><i class="bd">1</i></div>`;
+          case 'bell': if (hasMenubar()) return ''; return `<div class="it bel" data-act="notif" title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17h12l-1.6-2.4V10a4.4 4.4 0 0 0-8.8 0v4.6zM10 20a2 2 0 0 0 4 0"/></svg></div>`;
           case 'battery': return S.bat ? ring(S.bat.level * 100, Math.round(S.bat.level * 100), 'var(--ac,#35e07a)') : '';
           case 'cpu': return ring(S.cpu, S.cpu, 'var(--ac,#7fb2ff)');
           case 'ram': return ring(S.ram, S.ram, 'var(--ac,#c79bff)');
@@ -258,7 +262,7 @@ const TYPES = {
           case 'cpu': return `<span class="ic"><small>CPU</small><b>${S.cpu}%</b></span>`;
           case 'ram': return `<span class="ic"><small>RAM</small><b>${S.ram}%</b></span>`;
           case 'text': return `<span class="ic"><b>${esc(i.text)}</b></span>`;
-          case 'count': return `<span class="ic"><b>${i.date ? Math.max(0, Math.ceil((new Date(i.date) - d) / 864e5)) : 0}</b><small>${esc(i.label)}</small></span>`;
+          case 'count': return `<span class="ic"><b>${i.date ? Math.max(0, dayDiff(i.date)) : 0}</b><small>${esc(i.label)}</small></span>`;
           case 'timer': { const key = w.id + ':' + n, s = tmr(key, i); return `<span class="ic tm" data-act="timer:${key}"><b>${mmss(s.left)}</b><small>${s.run ? GI('pause') : GI('play')}</small></span>`; }
           default: return '';
         }
@@ -755,7 +759,7 @@ STARTERS.school = () => { const da = LANG === 'da';
     ['notes', 55, 110, 300, 120, { text: da ? 'Husk idrætstøj onsdag' : 'Bring gym clothes on Wednesday' }],
     ['calendar', 370, -270, 200, 210], ['weather', 370, -45, 200, 140], ['wotd', 370, 110, 200, 120]], { ...SOFT, fin: 'frost' }); };
 STARTERS.macos = () => { const k = pack([['macclock', -540, -270, 180, 180], ['macweather', -345, -270, 180, 180], ['maccal', -150, -270, 360, 180], ['macbatt', 225, -270, 340, 180],
-  ['macremind', -540, -75, 375, 230], ['macnotes', -150, -75, 180, 230], ['player', 45, -75, 330, 140], ['macclock', 390, -75, 175, 175, { label: 'Tokyo' }], ['image', 45, 80, 330, 150, { src: 'sample:landscape' }], ['yeardots', -540, 170, 375, 95], ['quote', -150, 170, 180, 95]], { bg: '#ffffff', a: 0.14, blur: 18, r: 26, c: '#ffffff', shape: 'rect', fin: 'liquid' }); const mb = mk('menubar', 0, 0); mb.x = 0; mb.y = 0; mb.w = SW; mb.h = 32; k.forEach(x => { if (x.type === 'island') x.y = 0; else if (x.type !== 'dock') x.y += 16; }); return norm([mb, ...k]); };
+  ['macremind', -540, -75, 375, 230], ['macnotes', -150, -75, 180, 230], ['player', 45, -75, 330, 140], ['macclock', 390, -75, 175, 175, { label: 'Tokyo', tz: 'Asia/Tokyo' }], ['image', 45, 80, 330, 150, { src: 'sample:landscape' }], ['yeardots', -540, 170, 375, 95], ['quote', -150, 170, 180, 95]], { bg: '#ffffff', a: 0.14, blur: 18, r: 26, c: '#ffffff', shape: 'rect', fin: 'liquid' }); const mb = mk('menubar', 0, 0); mb.x = 0; mb.y = 0; mb.w = SW; mb.h = 32; k.forEach(x => { if (x.type === 'island') x.y = 0; else if (x.type !== 'dock') x.y += 16; }); return norm([mb, ...k]); };
 STARTERS.lock = () => pack([['lockclock', -280, -290, 560, 230], ['macweather', -540, -40, 180, 180], ['maccal', -345, -40, 360, 180], ['macbatt', 30, -40, 340, 180], ['macremind', -540, 155, 375, 170], ['macstocks', -150, 155, 340, 170], ['macnotes', 205, 155, 165, 170], ['newyear', 390, -40, 175, 180]], { bg: '#ffffff', a: 0.12, blur: 18, r: 26, c: '#ffffff', shape: 'rect', fin: 'liquid' });
 STARTERS.monitor = () => pack([['cpugraph', -540, -270, 420, 190], ['rings', -100, -270, 250, 250], ['gpu', 170, -270, 190, 120], ['ping', 170, -130, 190, 110], ['procs', 380, -270, 190, 250], ['macbatt', -540, -60, 420, 160], ['disk', -100, 0, 250, 120], ['ram', 170, 0, 190, 120], ['macstocks', 380, 0, 190, 200], ['clock', -540, 120, 420, 150], ['uptime', -100, 140, 460, 120]], { bg: '#121316', a: 0.9, blur: 0, r: 14, c: '#e9eef5', fin: 'carbon' });
 STARTERS.daylight = () => pack([['lockclock', -540, -280, 520, 200], ['worldlist', 0, -280, 300, 200], ['macweather', 320, -280, 200, 200], ['dayring', -540, -60, 420, 170], ['sunarc', -100, -60, 300, 170], ['maccal', 220, -60, 300, 170], ['macnotes', -540, 130, 200, 170], ['quote', -320, 130, 420, 170], ['newyear', 120, 130, 400, 170]], { bg: '#ffffff', a: 0.12, blur: 18, r: 26, c: '#ffffff', shape: 'rect', fin: 'liquid' });

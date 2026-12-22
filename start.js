@@ -71,7 +71,7 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('contextmenu', e => { // right-click an app in the start menu → pin it to the dock
   const a = e.target.closest('.big,.row,.pa'); if (!a) return; e.preventDefault();
-  api.pinApp({ path: a.dataset.path || '', uwp: a.dataset.uwp || '', name: a.dataset.name || '' }); hideStart();
+  api.pinApp({ path: a.dataset.path || '', uwp: a.dataset.uwp || '', name: a.dataset.name || '' }); api.startHide();
 });
 document.addEventListener('click', e => {
   const a = e.target.closest('.big,.row,.pa'); if (a) return launch(a);

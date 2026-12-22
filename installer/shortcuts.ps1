@@ -5,6 +5,6 @@ foreach ($dir in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFo
   $lnk = Join-Path $dir 'Widgdows.lnk'
   if ($Mode -eq 'add') {
     $s = $sh.CreateShortcut($lnk); $s.TargetPath = Join-Path $Dest 'Widgdows.exe'; $s.WorkingDirectory = $Dest
-    $s.IconLocation = (Join-Path $Dest 'resources\app.asar.unpacked\icon.ico') + ',0'; $s.Description = 'Widgdows'; $s.Save()
+    $s.Description = 'Widgdows'; $s.Save()
   } else { Remove-Item $lnk -ErrorAction SilentlyContinue }
 }

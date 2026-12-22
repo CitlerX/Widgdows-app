@@ -39,7 +39,7 @@ function calcKey(id, k) {
   if (s.r && s.r !== 'Err') s.e = isOp ? s.r : ''; else if (s.r === 'Err') s.e = '';
   s.r = ''; if (s.e.length < 40) s.e += k;
 }
-const todayKey = () => new Date().toISOString().slice(0, 10);
+const todayKey = () => dayKey(new Date());
 const QUOTES = [['Well begun is half done.', 'Aristotle'], ['The unexamined life is not worth living.', 'Socrates'], ['You have power over your mind, not outside events.', 'Marcus Aurelius'], ['We suffer more in imagination than in reality.', 'Seneca'],
   ['A journey of a thousand miles begins with a single step.', 'Lao Tzu'], ['Time is what we want most, but what we use worst.', 'William Penn'], ['Lost time is never found again.', 'Benjamin Franklin'], ['The only way out is through.', 'Robert Frost'],
   ['Simplicity is the ultimate sophistication.', 'Leonardo da Vinci'], ['What we think, we become.', 'Buddha'], ['Fall seven times, stand up eight.', 'Japanese proverb'], ['Do what you can, with what you have, where you are.', 'Theodore Roosevelt'],

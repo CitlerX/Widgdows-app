@@ -16,4 +16,7 @@ function calc(s) {
   const add = () => { let v = mul(); while (s[i] === '+' || s[i] === '-') { const o = s[i++], r = mul(); v = o === '+' ? v + r : v - r; } return v; };
   try { const v = add(); return i === s.length && Number.isFinite(v) ? +v.toPrecision(12) : null; } catch { return null; }
 }
-if (typeof module !== 'undefined') module.exports = calc;
+/* Dates as the user's own calendar sees them (new Date('2026-01-01') and toISOString() are UTC, a day off around midnight) */
+const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const dayDiff = (date, now = new Date()) => Math.round((new Date(String(date).slice(0, 10) + 'T00:00') - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5) || 0; // whole days from today to "yyyy-mm-dd"
+if (typeof module !== 'undefined') module.exports = Object.assign(calc, { dayKey, dayDiff });
