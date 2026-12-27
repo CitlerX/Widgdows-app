@@ -448,8 +448,9 @@ ipcMain.handle('weather', async (_, city) => {
   try {
     const g = await (await net.fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&name=' + encodeURIComponent(city))).json();
     const p = g.results && g.results[0]; if (!p) return null;
-    const f = await (await net.fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,weather_code,wind_speed_10m`)).json();
-    const d = { city: p.name, temp: Math.round(f.current.temperature_2m), code: f.current.weather_code, wind: Math.round(f.current.wind_speed_10m) };
+    const f = await (await net.fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=2`)).json();
+    const d = { city: p.name, temp: Math.round(f.current.temperature_2m), code: f.current.weather_code, wind: Math.round(f.current.wind_speed_10m), day: f.current.is_day !== 0, hi: Math.round(f.daily.temperature_2m_max[0]), lo: Math.round(f.daily.temperature_2m_min[0]) };
+    const i0 = f.hourly.time.findIndex(x => x > f.current.time); d.hours = i0 < 0 ? [] : f.hourly.time.slice(i0, i0 + 6).map((x, i) => ({ h: x.slice(11, 13), temp: Math.round(f.hourly.temperature_2m[i0 + i]), code: f.hourly.weather_code[i0 + i], day: f.hourly.is_day[i0 + i] !== 0 }));
     wxCache.set(city, { at: Date.now(), d }); return d;
   } catch { return null; }
 });
@@ -526,11 +527,28 @@ ipcMain.on('act', (_, a) => {
   if (a === 'recycle') spawn('explorer.exe', ['shell:RecycleBinFolder'], { detached: true, stdio: 'ignore' }).unref();
   if (a === 'editor') openApp();
   if (a === 'notif') shell.openExternal('ms-actioncenter:'); // the Windows notification centre
-  if (a === 'settings') openSettings('looks');
+  if (a === 'settings') openSettings('looks'); if (a === 'kb') openSettings('pc.lang');
 });
 const toEditor = (ch, it) => { if (!it) return; if (appWin && !appWin.isDestroyed()) return appWin.webContents.send(ch, it); createApp(); appWin.webContents.once('did-finish-load', () => setTimeout(() => appWin.webContents.send(ch, it), 1500)); };
 ipcMain.on('pin-app', (_, it) => toEditor('pin-app', it)); // right-click in the start menu or the dock → pin to the dock (the editor owns the layout)
 ipcMain.on('unpin-app', (_, it) => toEditor('unpin-app', it));
+ipcMain.on('dock-item', (_, it) => toEditor('dock-item', it));
+ipcMain.on('dock-icon', async (_, it) => { // your own picture for an app in the dock
+  const r = await dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'ico', 'exe'] }] }); if (r.canceled) return; const p = r.filePaths[0];
+  let u = ''; if (/\.(ico|exe)$/i.test(p)) u = await iconGet(p); else { const im = nativeImage.createFromPath(p); if (!im.isEmpty()) { const z = im.getSize(), k = 128 / Math.max(z.width, z.height); u = (k < 1 ? im.resize({ width: Math.round(z.width * k), height: Math.round(z.height * k), quality: 'best' }) : im).toDataURL(); } }
+  if (u) toEditor('dock-item', { ...it, set: { icon: u } }); });
+/* Open at login: a shortcut in Windows' own Startup folder, so Windows' settings show it too */
+const loginDir = () => path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup');
+const loginFind = p => { if (process.platform !== 'win32' || !p) return ''; const real = q => { if (/\.lnk$/i.test(q)) try { return shell.readShortcutLink(q).target; } catch {} return q; }, want = String(real(p)).toLowerCase();
+  try { return fs.readdirSync(loginDir()).filter(f => /\.lnk$/i.test(f)).map(f => path.join(loginDir(), f)).find(f => String(real(f)).toLowerCase() === want) || ''; } catch { return ''; } };
+ipcMain.handle('login-get', (_, p) => !!loginFind(String(p || '')));
+ipcMain.on('login-set', (_, a) => { const p = String((a || {}).path || ''), f = loginFind(p); try { if (f) return fs.unlinkSync(f); if (process.platform !== 'win32' || !fs.existsSync(p)) return;
+  const to = path.join(loginDir(), String(a.name || path.basename(p, path.extname(p))).replace(/[<>:"/\\|?*]/g, '') + '.lnk'); if (/\.lnk$/i.test(p)) fs.copyFileSync(p, to); else shell.writeShortcutLink(to, { target: p, cwd: path.dirname(p) }); } catch (e) { logLine('open at login: ' + e.message); } });
+ipcMain.on('typing', (e, v) => { const w = BrowserWindow.fromWebContents(e.sender); if (!w || own().includes(w)) return; w.setFocusable(!!v); w.setSkipTaskbar(true); if (v) w.focus(); else w.blur(); }); // the desktop layers never take the keyboard, except while you type a new name
+ipcMain.handle('downloads', () => { const dir = app.getPath('downloads'); try { return fs.readdirSync(dir, { withFileTypes: true }).filter(f => !/^\.|^desktop\.ini$|\.(crdownload|part|tmp)$/i.test(f.name)).map(f => { const p = path.join(dir, f.name); let at = 0; try { const s = fs.statSync(p); at = Math.max(s.birthtimeMs, s.mtimeMs); } catch {} return { name: f.name, path: p, dir: f.isDirectory(), at }; }).sort((a, b) => b.at - a.at).slice(0, 10); } catch { return []; } });
+ipcMain.handle('file-icon', async (_, p) => { p = String(p || ''); if (path.dirname(p) !== app.getPath('downloads')) return '';
+  if (/\.(png|jpe?g|webp|gif|bmp|mp4|mov|mkv|webm|pdf)$/i.test(p) && process.platform === 'win32') try { const i = await nativeImage.createThumbnailFromPath(p, { width: 96, height: 96 }); if (!i.isEmpty()) return i.toDataURL(); } catch {}
+  const b = await iconSharp(p); if (b) return 'data:image/png;base64,' + b; if (process.platform !== 'win32') return ''; const i = await app.getFileIcon(p, { size: 'large' }).catch(() => null); return i && !i.isEmpty() ? i.toDataURL() : ''; });
 ipcMain.on('run-admin', (_, p) => { p = String(p || ''); if (process.platform !== 'win32' || !p || !fs.existsSync(p)) return; logLine('run as admin: ' + path.basename(p));
   spawn('powershell', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', `Start-Process -Verb RunAs -FilePath '${p.replace(/'/g, "''")}'`], { windowsHide: true, stdio: 'ignore' }); }); // Windows shows its own UAC prompt
 ipcMain.on('show-file', (_, p) => { p = String(p || ''); if (p && fs.existsSync(p)) shell.showItemInFolder(p); });

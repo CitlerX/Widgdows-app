@@ -66,6 +66,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await ed.evaluate("(async () => { window.keepL = L; L = [mk('dock', 100, 700), mk('notes', 60, 60), mk('clock', 400, 60)]; L[1].o.text = 'mine'; render(); save(); SET.design = 0; await newDesign(); })()"); await wait(600);
   assert.deepStrictEqual(await ed.evaluate("[L.some(w => w.type === 'menubar'), L.find(w => w.type === 'notes').o.text, UP.at(-1).layout.length, SW === screen.width || SW > innerWidth]"), [true, 'mine', 3, true]);
   await ed.locator('#toast button').click(); await wait(300); assert.strictEqual(await ed.evaluate('L.length'), 3); await ed.evaluate('useLayout(keepL)'); await wait(1500);
+  // the ready-made 0.22 layout gets the 0.24 one, with the old one kept; a layout of your own only gets the smaller dock
+  const grid = ks => ed.evaluate("(async ks => { drop(L); L = [mk('menubar', 0, 0), ...ks.map((k, i) => mk(k, 60 + i * 200, 60)), mk('dock', 100, 700)]; L.at(-1).h = 64; render(); save(); const n = UP.length; SET.design = 1; await newDesign(); return [L.some(w => w.type === 'macworld'), L.find(w => w.type === 'dock').h, UP.length - n, SET.design]; })(" + JSON.stringify(ks) + ")");
+  assert.deepStrictEqual(await grid(['macclock', 'macweather', 'maccal', 'player']), [true, 48, 1, 2]); assert.deepStrictEqual(await grid(['macclock', 'notes']), [false, 48, 0, 2]); await ed.evaluate("document.querySelector('#toast').classList.remove('on'); useLayout(keepL)"); await wait(1500);
   // face and canvas widgets on the desktop; the canvas code runs in its sandbox
   await ed.evaluate("L.push(mk('face', 120, 140), mk('canvas', 400, 140), mk('watch', 700, 140)); render(); save();"); await wait(2500);
   const desk = app.windows().find(p => /index\.html\?d=/.test(p.url()) && !p.url().includes('layer=top') && !p.url().includes('mode=app'));
@@ -96,7 +99,15 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   for (let i = 0; i < 4 && !/scale\(1\.5/.test(sc[1]); i++) { await top.mouse.move(b.x + b.width / 2 + i % 2, b.y + b.height / 2); await top.mouse.move(b.x + b.width / 2 + 1 - i % 2, b.y + b.height / 2); await wait(500); sc = await its.evaluateAll(es => es.map(e => e.style.transform)); } // the dock redraws (a new minute, a new icon) and is flat until the next move
   assert.ok(/scale\(1\.5/.test(sc[1]) && sc.some((s, i) => i !== 1 && /scale\(1\.[0-4]/.test(s)), sc.join(' '));
   await top.screenshot({ path: path.join(out, 'app-dock.png') });
-  await top.mouse.move(5, 300);
+  // the dock's own shape rises over the grown icons, and is a plain rounded bar again afterwards
+  const shape = () => top.locator('.w.dk .plate path').getAttribute('d'), grown = await shape(); await top.mouse.move(5, 300); await wait(900); const flat = await shape(); assert.notStrictEqual(grown, flat, 'the shape follows the icons');
+  await ed.evaluate("setS('mac_zoom', 0)"); await wait(500); await top.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await top.mouse.move(b.x + b.width / 2 + 1, b.y + b.height / 2); await wait(400); assert.strictEqual(await shape(), flat, 'no zoom, no new shape'); await ed.evaluate("setS('mac_zoom', 50)"); await top.mouse.move(5, 300); await wait(400);
+  // Downloads fans out; the menu of an app has a submenu above the dock; an app can be given a name
+  await top.locator('.dk .it[data-k="downloads"]').click(); await wait(1200); assert.ok(await top.locator('.fi').count() >= 1, 'the fan'); await top.screenshot({ path: path.join(out, 'app-fan.png') }); await top.evaluate('popClose()'); await wait(300);
+  const it = top.locator('.dk .it[data-name="File Explorer"], .dk .it[data-name="Stifinder"]').first(); await it.click({ button: 'right' }); await wait(400); await top.locator('.pop.menu .mi:has(.ar)').hover(); await wait(500); const sb = top.locator('.pop.menu').nth(1), sr = await sb.boundingBox(), d2 = await top.locator('.w.dk').boundingBox();
+  assert.ok(sr.y + sr.height <= d2.y + 2, 'the submenu stays above the dock'); await top.screenshot({ path: path.join(out, 'app-submenu.png') });
+  const ren = await ed.evaluate("t('cx.rename')"); await sb.locator('.mi', { hasText: ren }).click(); await wait(500); await top.locator('.rnm input').fill('Files'); await top.locator('.rnm input').press('Enter'); await wait(900); assert.strictEqual(await top.locator('.dk .it[data-name="Files"]').count(), 1, 'renamed'); assert.strictEqual(await top.locator('.pop').count(), 0);
+  if (process.platform === 'win32') { let kb; for (let i = 0; i < 20 && !(kb = await top.evaluate('S.kb')); i++) await wait(300); console.log('keyboard: ' + kb); assert.match(kb || '', /^[A-Z]{2,3}$/, 'the keyboard language'); }
   if (process.platform === 'win32') { // real windows: Overview shows Notepad as a live picture, the switcher lists it, the Win-key helper starts
     const np = require('child_process').spawn('notepad.exe', [], { detached: true }); await wait(6000);
     assert.ok(await top.evaluate("S.wins.some(w => /notepad/i.test(w.name + w.title))"), 'the dock gets the list of open windows');
