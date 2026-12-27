@@ -674,7 +674,8 @@ ipcMain.on('start-launch', (_, it) => launchItem(it));
 ipcMain.on('start-toggle', () => toggleStart());
 ipcMain.on('power', (_, a) => power(a));
 function power(a) {
-  const run = { lock: ['rundll32.exe', ['user32.dll,LockWorkStation']], sleep: ['rundll32.exe', ['powrprof.dll,SetSuspendState', '0,1,0']], restart: ['shutdown', ['/r', '/t', '0']], logout: ['shutdown', ['/l']], shutdown: ['shutdown', ['/s', '/t', '0']] }[a];
+  // sleep: rundll32 can't pass the arguments on, so a PC with hibernation on hibernated; it is only the way out when Windows refuses plain sleep
+  const run = { lock: ['rundll32.exe', ['user32.dll,LockWorkStation']], sleep: ['powershell', ['-NoProfile', '-Command', "Add-Type -AssemblyName System.Windows.Forms; if (-not [System.Windows.Forms.Application]::SetSuspendState('Suspend', $false, $false)) { rundll32.exe powrprof.dll,SetSuspendState 0,1,0 }"]], restart: ['shutdown', ['/r', '/t', '0']], logout: ['shutdown', ['/l']], shutdown: ['shutdown', ['/s', '/t', '0']] }[a];
   if (run && process.platform === 'win32') execFile(run[0], run[1], { windowsHide: true }, () => {});
 }
 ipcMain.on('open-app', () => openApp());
