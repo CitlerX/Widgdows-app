@@ -128,13 +128,13 @@ function dockCount(o) { // how many icons and lines the dock has right now (the 
   const l = dockLines(a.filter(x => x.sep || x.n)); return { n: l.reduce((s, x) => s + (x.sep ? 0 : x.n), 0), sep: l.filter(x => x.sep).length };
 }
 const winSize = () => T.winsize === true; // the dock as wide as the screen and 48 px high, like the Windows taskbar
-const MBH = 28; // menu bar height
+const MBH = 26, DGAP = 6; // menu bar height, and the air under the dock
 function geo(w) {
   if (w.type === 'menubar') return { x: 0, y: 0, w: SW, h: MBH };
   if (w.type === 'dock' && winSize()) return { x: 0, y: SH - 48, w: SW, h: 48 };
   if (w.type === 'dock') { // the dock is as wide as its icons, around a fixed centre
-    const c = dockCount(w.o), W = Math.round(Math.max(w.h, (c.n * 13 + c.sep * 4 + 3) * w.h / 16));
-    return { x: Math.round((SW - W) / 2), y: SH - w.h - 8, w: W, h: w.h };
+    const c = dockCount(w.o), W = Math.round(Math.max(w.h, (c.n * 14 + c.sep * 5 + 3) * w.h / 16));
+    return { x: Math.round((SW - W) / 2), y: SH - w.h - DGAP, w: W, h: w.h };
   }
   return { x: w.x, y: w.y, w: w.w, h: w.h };
 }
@@ -209,20 +209,20 @@ const TYPES = {
       return `<div class="img" style="background-image:url('${imgUrl(p)}');background-size:${o.fit === 'contain' ? 'contain' : 'cover'};background-repeat:no-repeat;filter:${(FILT[o.filter] || '') + (o.hue ? ` hue-rotate(${+o.hue || 0}deg)` : '') || 'none'}"></div>${o.tint && +o.tintA > 0 ? `<div class="img" style="background:${esc(o.tint)};opacity:${Math.min(100, +o.tintA) / 100};mix-blend-mode:color"></div>` : ''}${o.caption ? `<div class="cap">${esc(o.caption)}</div>` : ''}`; } },
   text: { w: 240, h: 100, o: { text: '' }, f: [['text', 'area', 'f.text']],
     html: o => `<div class="in" style="white-space:pre-wrap">${big(esc(o.text), 20)}</div>` },
-  dock: { w: 560, h: 64, o: { items: [{ k: 'start' }, { k: 'app', name: 'File Explorer', path: 'C:\\Windows\\explorer.exe' }, { k: 'sep' }, { k: 'running' }, { k: 'sep' }, { k: 'downloads' }, { k: 'recycle' }] }, f: [['items', 'apps', 'd.items']],
+  dock: { w: 560, h: 48, o: { items: [{ k: 'start' }, { k: 'app', name: 'File Explorer', path: 'C:\\Windows\\explorer.exe' }, { k: 'sep' }, { k: 'running' }, { k: 'sep' }, { k: 'downloads' }, { k: 'recycle' }] }, f: [['items', 'apps', 'd.items']],
     html: o => { // every item is a cell; .ii inside it is what magnification makes bigger (macos.js)
       const run = runApps(), runAll = runApps(true), pinned = pinnedKeys(o); // runAll has minimised windows too: a pinned app focuses its window instead of opening a new one
       const pic = (src, name) => src ? `<img src="${src}" alt="">` : `<div class="ph">${esc((name || '?')[0].toUpperCase())}</div>`;
-      const it = (key, name, attrs, inner, dot) => `<div class="it" data-k="${esc(key)}" data-name="${esc(name)}" ${attrs}><div class="ii">${inner}</div>${dot ? '<i class="dot"></i>' : ''}</div>`;
+      const it = (key, name, attrs, inner, dot) => `<div class="it" data-k="${esc(key)}" data-name="${esc(name)}" ${attrs}><div class="ii">${inner}</div>${dot ? `<i class="dot${dot === 2 ? ' on' : ''}"></i>` : ''}</div>`, front = r => r && (r.hwnd === S.fgHwnd ? 2 : 1); // a short line under open apps, a long one under the app in front
       const one = (i, n) => {
         const k = i.k || 'app';
         switch (k) {
           case 'app': { const r = i.uwp ? uwpWin(i) : runAll.get((i.target || i.path || '').toLowerCase());
-            return it('a:' + (i.uwp || i.path), i.name, `data-di="${n}" ${r ? `data-focus="${r.hwnd}"` : i.uwp ? '' : `data-launch="${esc(i.path)}"`} data-cx="pin" data-path="${esc(i.path || '')}" data-uwp="${esc(i.uwp || '')}"`, pic(i.icon || icon(i.path || (i.uwp ? 'uwp:' + i.uwp : '')), i.name), r); }
-          case 'running': return [...run].filter(([x]) => !pinned.has(x)).map(([x, r]) => it('r:' + x, appName(r), `data-focus="${r.hwnd}" data-cx="run" data-path="${esc(r.path || '')}"`, pic(icon(r.path), appName(r)), true)).join('');
+            return it('a:' + (i.uwp || i.path), i.name, `data-di="${n}" ${r ? `data-focus="${r.hwnd}"` : i.uwp ? '' : `data-launch="${esc(i.path)}"`} data-cx="pin" data-path="${esc(i.path || '')}" data-uwp="${esc(i.uwp || '')}"`, pic(i.icon || icon(i.path || (i.uwp ? 'uwp:' + i.uwp : '')), i.name), front(r)); }
+          case 'running': return [...run].filter(([x]) => !pinned.has(x)).map(([x, r]) => it('r:' + x, appName(r), `data-focus="${r.hwnd}" data-cx="run" data-path="${esc(r.path || '')}"`, pic(icon(r.path), appName(r)), front(r))).join('');
           case 'sep': return `<i class="sp" data-k="s${n}"></i>`;
           case 'start': return it('start', t('mb.apps'), 'data-act="start"', DOCK_ART.apps);
-          case 'downloads': return it('downloads', t('mb.downloads'), 'data-act="downloads"', DOCK_ART.downloads);
+          case 'downloads': return it('downloads', t('mb.downloads'), 'data-pop="fan"', DOCK_ART.downloads);
           case 'recycle': return it('recycle', t('w.recycle'), 'data-act="recycle"', DOCK_ART.bin(binLvl(S.binN || 0)));
           case 'wd': return it('wd', 'Widgdows', 'data-act="editor"', '<img src="assets/icon.png" alt="">');
           case 'more': return it('more', t('mb.bg'), 'data-pop="bg"', `<div class="ph">${GI('up')}</div>`);
@@ -234,7 +234,7 @@ const TYPES = {
           default: return '';
         }
       };
-      return `<div class="plate gl"></div><div class="dkr">${dockLines(o.items.map((i, n) => ({ sep: i.k === 'sep', h: one(i, n) })).filter(x => x.h)).map(x => x.h).join('')}</div>`;
+      return `<div class="plate gl"><svg><path/></svg></div><div class="dkr">${dockLines(o.items.map((i, n) => ({ sep: i.k === 'sep', h: one(i, n) })).filter(x => x.h)).map(x => x.h).join('')}</div>`;
     } },
   island: { w: 440, h: 40, o: { items: [{ k: 'media' }, { k: 'clock' }], grow: 30, hideIdle: true, look: 'pulse' }, f: [['look', 'sel:pulse,classic', 'i.look'], ['autohide', 'bool', 'i.autohide'], ['items', 'island', 'i.items']],
     html: (o, w) => {
@@ -325,13 +325,13 @@ function style(e, w) {
   e.className = 'w' + (own ? ' own' : '') + (w.type === 'dock' ? ' dk' : '') + (wide ? ' wsz' : '') + (gl ? ' gl' : '') + (s.fin && !own ? ' fin-' + s.fin : '');
   Object.assign(e.style, { left: G.x + 'px', top: G.y + 'px', width: G.w + 'px', height: G.h + 'px', color: own || (liq && /^#f{6}$/i.test(E.c)) ? 'var(--tx)' : !mine && s.c === STYLE.c ? '' : E.c, // parts of a group take its colour
     transform: s.rot ? `rotate(${s.rot}deg)` : '', fontFamily: s.font ? `"${String(s.font).replace(/"/g, '')}", sans-serif` : '',
-    borderRadius: own ? (wide ? '0' : w.type === 'dock' ? G.h * .34 + 'px' : '0') : sh.br || s.r + 'px', clipPath: sh.cp || '',
+    borderRadius: own ? (wide ? '0' : w.type === 'dock' ? G.h * .27 + 'px' : '0') : sh.br || s.r + 'px', clipPath: sh.cp || '',
     background: own || gl ? 'none' : s.grad ? `linear-gradient(${s.ga}deg,${rgba(E.bg, s.a)},${rgba(E.bg2, s.a)})` : rgba(E.bg, s.a),
     border: s.bw && !own ? `${s.bw}px solid ${E.bc}` : '0' });
   if (w.type === 'menubar' && typeof barLook === 'function') barLook();
   const st = e.style; if (gl || own) LG.line(e, G.x, G.y);
   gl && s.fin !== 'liquid' ? st.setProperty('--glass', s.fin === 'frost' ? `color-mix(in srgb,${E.bg} 38%,transparent)` : rgba(E.bg, s.a)) : st.removeProperty('--glass');
-  if (w.type === 'dock') st.setProperty('--dh', G.h + 'px');
+  if (w.type === 'dock') { st.setProperty('--dh', G.h + 'px'); st.setProperty('--px', -G.x + 'px'); st.setProperty('--py', -G.y + 'px'); dockShape(e, G.w, G.h, [], 0, 0); }
   st.setProperty('--fbg', E.bg); st.setProperty('--fs', s.fs); E.ac ? st.setProperty('--ac', E.ac) : st.removeProperty('--ac');
   if (w.type === 'group') { // uniform scaling: text gets bigger but is never stretched
     const k = Math.min(w.w / w.o.gw, w.h / w.o.gh);
@@ -360,13 +360,22 @@ function fill(list = L.concat(PV, GV)) {
   });
   if (typeof popDraw === 'function') popDraw();
 }
+/* The dock's background is one shape that rises over the icons that grow: a smooth line through the top of each icon. pts: [middle of the icon, how much it has grown] */
+function dockShape(e, W, h, pts, grow, left) {
+  const pl = e.querySelector('.plate'); if (!pl) return; const P = h * 1.8, T0 = h * .75 + 8, H = h + T0, r = e.classList.contains('wsz') ? 0 : h * .27, l = P - left, R = P + W + grow - left, f = v => v.toFixed(1);
+  const p = [[l, pts.length ? pts[0][1] : 0], ...pts.map(([x, up]) => [P + x, up]), [R, pts.length ? pts.at(-1)[1] : 0]].map(([x, up]) => [x, T0 - up]), n = p.length - 1; p[0][0] += r; p[n][0] -= r;
+  const m = p.map((q, i) => i && i < n ? (p[i + 1][1] - p[i - 1][1]) / (p[i + 1][0] - p[i - 1][0]) : 0);
+  let d = `M${f(l + r)} ${f(H)}Q${f(l)} ${f(H)} ${f(l)} ${f(H - r)}V${f(p[0][1] + r)}Q${f(l)} ${f(p[0][1])} ${f(p[0][0])} ${f(p[0][1])}`;
+  for (let i = 1; i <= n; i++) { const a = p[i - 1], b = p[i], k = (b[0] - a[0]) / 3; d += `C${f(a[0] + k)} ${f(a[1] + m[i - 1] * k)} ${f(b[0] - k)} ${f(b[1] - m[i] * k)} ${f(b[0])} ${f(b[1])}`; }
+  d += `Q${f(R)} ${f(p[n][1])} ${f(R)} ${f(p[n][1] + r)}V${f(H - r)}Q${f(R)} ${f(H)} ${f(R - r)} ${f(H)}Z`; pl.style.clipPath = `path("${d}")`; pl.querySelector('path').setAttribute('d', d);
+}
 function dockDraw(e, c, w, h) { // icons that move or come slide to their new place (only transforms: the dock itself is laid out once)
   const was = new Map(), x0 = parseFloat(e.style.left) || 0, w0 = parseFloat(e.style.width) || 0;
   c.querySelectorAll('[data-k]').forEach(i => was.set(i.dataset.k, x0 + i.offsetLeft)); patch(c, h); style(e, w);
   if (!was.size || edit || dragging || winSize()) return; const G = geo(w), o = { duration: 340, easing: SPRING, composite: 'add' };
   c.querySelectorAll('[data-k]').forEach(i => { const x = was.get(i.dataset.k), now = G.x + i.offsetLeft;
     if (x === undefined) i.animate([{ opacity: 0 }, { opacity: 1 }], 160); else if (Math.abs(x - now) > .5) i.animate([{ transform: `translateX(${x - now}px)` }, { transform: 'none' }], o); });
-  if (w0 !== G.w) c.querySelector('.plate').animate([{ transform: `translateX(${x0 - G.x}px) scaleX(${w0 / G.w})` }, { transform: 'none' }], o);
+  if (MAG.w === e) { magMeasure(e); magDraw(); return; } if (w0 !== G.w) c.querySelector('.plate').animate([{ transform: `translateX(${x0 - G.x}px) scaleX(${w0 / G.w})` }, { transform: 'none' }], o);
 }
 const SPRING = getComputedStyle(document.documentElement).getPropertyValue('--spring').replace(/\s*340ms\s*$/, '');
 let soonQ = false; const soon = () => { if (soonQ) return; soonQ = true; setTimeout(() => { soonQ = false; fill(L); }, 16); };
@@ -516,12 +525,15 @@ api.on('glass', u => setWP(u));
 api.on('wallpaper-changed', () => Promise.resolve(api.glass && api.glass()).then(setWP).catch(() => {}));
 api.on('wins', d => { // open windows (S.wins), where they are from the front to the back (S.z) and which app is in front
   const all = d || [], ff = all.find(x => x.name === '__fs__') || {}, zz = all.find(x => x.name === '__z__'), fw = ff.fg && all.find(x => x.hwnd && String(x.hwnd) === String(ff.fg));
-  S.fgApp = fw ? appName(fw) : ''; S.fgHwnd = fw ? fw.hwnd : 0; S.fs = !!ff.fs; S.desk = ff.desk !== false;
+  S.fgApp = fw ? appName(fw) : ''; S.fgHwnd = fw ? fw.hwnd : 0; S.fs = !!ff.fs; S.kb = ff.kb || S.kb; S.desk = ff.desk !== false;
   S.wins = all.filter(x => x.name !== '__z__' && x.name !== '__fs__'); S.z = zz ? [].concat(zz.z || []) : [];
   document.body.classList.toggle('fsmode', S.fs && LAYER === 'top'); // a full-screen app hides the dock and menu bar
   document.body.classList.toggle('away', !APP && LAYER !== 'top' && !S.desk && SET.mac_fade !== false); // the widgets step back while an app is in front
   drawDots(); if (!APP && document.readyState !== 'loading') { barLook(); popFg(); } soon(); });
-api.on('pin-app', it => { const dk = L.find(w => w.type === 'dock'); if (!dk) return toast(t('d.nodock')); if (dk.o.items.some(i => (i.path || '') === (it.path || '') && (i.uwp || '') === (it.uwp || ''))) return; const rn = dk.o.items.findIndex(i => i.k === 'running'), at = rn < 0 ? dk.o.items.length : rn > 0 && dk.o.items[rn - 1].k === 'sep' ? rn - 1 : rn; dk.o.items.splice(at, 0, { k: 'app', name: it.name, path: it.path || '', uwp: it.uwp || '' }); cache[dk.id] = null; render(); save(); });
+api.on('pin-app', it => { const dk = L.find(w => w.type === 'dock'); if (!dk) return toast(t('d.nodock')); if (dk.o.items.some(i => (i.path || '') === (it.path || '') && (i.uwp || '') === (it.uwp || ''))) return; const rn = dk.o.items.findIndex(i => i.k === 'running'), at = rn < 0 ? dk.o.items.length : rn > 0 && dk.o.items[rn - 1].k === 'sep' ? rn - 1 : rn; dk.o.items.splice(at, 0, { k: 'app', name: it.name, path: it.path || '', uwp: it.uwp || '', ...(it.icon ? { icon: it.icon } : {}) }); cache[dk.id] = null; render(); save(); });
+api.on('dock-item', it => { // a new name or icon for an app in the dock. An app that is only open is kept in the dock first
+  const dk = L.find(w => w.type === 'dock'); if (!dk) return; const i = dk.o.items.find(i => (i.k || 'app') === 'app' && (i.path || '') === (it.path || '') && (i.uwp || '') === (it.uwp || '')); if (!i) { const at = dk.o.items.findIndex(x => x.k === 'running'); dk.o.items.splice(at < 0 ? dk.o.items.length : at, 0, { k: 'app', name: it.name, path: it.path || '', uwp: it.uwp || '', ...it.set }); } else Object.assign(i, it.set);
+  cache[dk.id] = null; render(); save(); });
 api.on('taskbar-cfg', c => { T = c; L.forEach(w => { if (w.type === 'dock') { cache[w.id] = null; if (els[w.id]) style(els[w.id], w); } }); fill(L); });
 api.on('settings', s => { SET = { ...SET, ...s }; look(); THEME = { ...THEME, ...(SET.theme || {}) }; const old = LANG; LANG = resolveLang(SET.lang); if (LANG !== old) applyLang(); render(); });
 if (navigator.getBattery) navigator.getBattery().then(b => { const u = () => { S.bat = b.charging && b.level === 1 && b.chargingTime === 0 && b.dischargingTime === Infinity ? null : { level: b.level, charging: b.charging }; }; u(); b.onlevelchange = b.onchargingchange = () => { u(); soon(); }; }).catch(() => {});

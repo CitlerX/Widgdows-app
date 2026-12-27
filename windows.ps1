@@ -28,6 +28,8 @@ namespace W3 {
     [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
     [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint c);
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern IntPtr GetKeyboardLayout(uint thread);
+    static string Kb(uint thread) { try { string n = new System.Globalization.CultureInfo((int)(GetKeyboardLayout(thread).ToInt64() & 0xFFFF)).Name; int i = n.LastIndexOf('-'); string c = i < 0 ? n : n.Substring(i + 1); return c.Length == 2 ? c : ""; } catch { return ""; } }
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RC r);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
     [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, uint flags);
@@ -88,15 +90,15 @@ namespace W3 {
         return true;
       }, IntPtr.Zero);
       if ((DateTime.UtcNow - bgAt).TotalSeconds > 15) { bg = Background(seen); bgAt = DateTime.UtcNow; }
-      IntPtr f = GetForegroundWindow(); bool fs = false, desk = true; string info = "none";
+      IntPtr f = GetForegroundWindow(); bool fs = false, desk = true; string info = "none", kb = "";
       if (f != IntPtr.Zero) {
-        string c = Class(f); RC r; GetWindowRect(f, out r); uint pid; GetWindowThreadProcessId(f, out pid); var mi = new MI(); mi.cbSize = Marshal.SizeOf(typeof(MI)); GetMonitorInfo(MonitorFromWindow(f, 2), ref mi); RC b = mi.rcMonitor;
+        string c = Class(f); RC r; GetWindowRect(f, out r); uint pid; kb = Kb(GetWindowThreadProcessId(f, out pid)); var mi = new MI(); mi.cbSize = Marshal.SizeOf(typeof(MI)); GetMonitorInfo(MonitorFromWindow(f, 2), ref mi); RC b = mi.rcMonitor;
         bool sh = Shell(c), own = pid == (uint)self;
         fs = !sh && !own && r.L <= b.L && r.T <= b.T && r.R >= b.R && r.B >= b.B && !IsZoomed(f); // a maximised window also covers the screen (its invisible frame sticks out), but it is not full screen
         desk = sh || own; info = "class=" + c + " window=" + r.L + "," + r.T + "," + r.R + "," + r.B + " screen=" + b.L + "," + b.T + "," + b.R + "," + b.B + " pid=" + pid + " full=" + fs;
       }
       if (info != lastInfo) { lastInfo = info; Log("foreground: " + info); }
-      return list.Append(first ? "" : ",").Append("{\"hwnd\":0,\"name\":\"__z__\",\"z\":[").Append(z).Append("]},{\"hwnd\":0,\"name\":\"__fs__\",\"fs\":").Append(fs ? "true" : "false").Append(",\"desk\":").Append(desk ? "true" : "false").Append(",\"fg\":").Append(f.ToInt64()).Append('}').Append(bg).Append(']').ToString();
+      return list.Append(first ? "" : ",").Append("{\"hwnd\":0,\"name\":\"__z__\",\"z\":[").Append(z).Append("]},{\"hwnd\":0,\"name\":\"__fs__\",\"fs\":").Append(fs ? "true" : "false").Append(",\"desk\":").Append(desk ? "true" : "false").Append(",\"kb\":").Append(Q(kb)).Append(",\"fg\":").Append(f.ToInt64()).Append('}').Append(bg).Append(']').ToString();
     }
     static string Background(HashSet<string> seen) { // programs without a window (Wallpaper Engine, tray programs)
       var b = new StringBuilder(); var alive = new HashSet<uint>(); int n = 0; string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);

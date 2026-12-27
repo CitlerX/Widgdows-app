@@ -7,13 +7,13 @@
 ## What you get
 
 - **Menu bar**: the Widgdows menu (settings, sleep, restart, lock), a menu for the app in front, Window and Go. The song that is playing, the battery, search, Control Center and the clock sit on the right. Press, drag and let go works, like on a Mac.
-- **Dock**: floats in the middle, grows under the pointer, and shows a dot under open apps. Drag to reorder, right-click to pin, quit or run as administrator. It can also be as wide as the Windows taskbar.
+- **Dock**: small, floats in the middle, and its shape follows the icons when they grow under the pointer (you choose how much). Drag to reorder. Right-click an app to keep it, open it at login, rename it, change its icon, quit it or run it as administrator. Downloads fans out with your newest files. It can also be as wide as the Windows taskbar.
 - **Control Center**: Wi-Fi, Bluetooth, Focus, dark mode, night light, sound, sound devices and brightness.
 - **Apps**: a panel above the dock with your apps, groups and search. The Windows key opens it.
 - **Search** (Win+Space or Alt+Space): apps, files, sums, settings pages and actions such as "dark mode" or "lock". Restart and shut down ask once more.
 - **Overview** (Win+↑ or the top-left corner): every open window side by side. **App switcher**: hold Win and press Tab.
 - **Widgets**: about 100, from clocks, weather and calendar to Discord, a calculator and your own HTML or canvas code.
-- **The app** shows your desktop, live. Widgets and layouts slide up from the bottom: drag a widget onto the desktop, or point at a layout to see it before you choose it. Click a widget to change it.
+- **The app** shows your desktop, live, above a little dock of its own. Widgets and layouts slide up from the bottom: drag a widget onto the desktop, or point at a layout to see it before you choose it. Click a widget to change it.
 - **Settings** have their own window: the look of Widgdows and the settings of the PC (sound, displays, network, battery, keyboard and more).
 - **Light and dark** follow Windows, or choose one yourself. The accent color comes from your wallpaper, or pick your own.
 - **Languages**: English (default) and Danish are complete. German, Swedish and Spanish show English where a new text is not translated yet. Add your own in `locales/`.
