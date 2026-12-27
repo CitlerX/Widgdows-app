@@ -39,6 +39,7 @@ public class WK {
         }
         else if (dn && down) {
           combo = true;
+          if (k.vk == 0x4C) { down = tabbing = false; return CallNextHookEx(hook, n, w, l); } // Win+L: Windows locks, and letting go of Win happens where this script can't see it
           string say = k.vk == 0x20 && Has("space") ? "search" : k.vk == 0x26 && Has("up") ? "overview" : k.vk == 0x09 && Has("tab") ? ((GetAsyncKeyState(0x10) & 0x8000) != 0 ? "stab" : "tab") : null;
           if (say != null) { Mask(); eatUp.Add(k.vk); if (k.vk == 0x09) tabbing = true; Say(say); return (IntPtr)1; }
           if (k.vk == 0x49 && Has("wini")) { keybd_event(0xE8, 0, 0, UIntPtr.Zero); keybd_event(0xE8, 0, 2, UIntPtr.Zero); eatI = true; Console.WriteLine("wini"); Console.Out.Flush(); return (IntPtr)1; }
