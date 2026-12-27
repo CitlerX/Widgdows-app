@@ -1,7 +1,7 @@
 const $ = s => document.querySelector(s);
 const Q = Object.fromEntries(new URLSearchParams(location.search)); // d = screen id, n = screen number, p = 1 for the primary screen
 const LAYER = Q.layer === 'top' ? 'top' : 'bottom'; // overlay layer: 'top' sits on top of apps (widgets with top=true)
-const APP = Q.mode === 'app';
+const APP = Q.mode === 'app', PREFS = APP && !!Q.set, MAIN = APP && !PREFS; // the app's window, or the window with its settings
 const mine = list => APP ? list : list.filter(w => (LAYER === 'top') === !!w.top); // app window (editor) or overlay (display only)
 let SW = innerWidth, SH = innerHeight, ZOOM = 1, SCR = [], liveQ = false;
 const live = () => { if (!APP || liveQ) return; liveQ = true; setTimeout(() => { liveQ = false; api.live(Q.d, L); }, 30); };
@@ -9,7 +9,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const SNAP = 10;
 const S = { cpu: 0, ram: 0, media: {}, bat: null, wins: [] };
 const ICONS = {}, pend = {}, els = {}, cache = {}, loaded = {};
-let L = [], sel = [], edit = false, tab = 'widgets', saveT, UP = [], off = 0;
+let L = [], sel = [], edit = false, tab = PREFS ? Q.set : 'style', saveT, UP = [], off = 0;
 let PV = [], GV = [], WP = null; // live previews (side panel / widget gallery) and the frosted-glass picture
 let T = { on: false, winsize: false, hide: false, align: 'keep', mode: 'default', color: '#000000', alpha: 60 };
 let BARS = []; // the dock and the menu bar, also when they live in the other layer
@@ -391,15 +391,15 @@ function drawSel() {
     box.appendChild(d);
   });
 }
-function setSel(ids, keep) { sel = ids; drawSel(); if (!APP) return; if (tab === 'style') pStyle($('#insp')); else if (ids.length && !keep) openTab('style'); }
+function setSel(ids, keep) { sel = ids; drawSel(); if (!MAIN || keep) return; if (tab === 'style') pStyle($('#insp')); else if (ids.length) openTab('style'); }
 const snap = v => Math.round(v / SNAP) * SNAP;
 function startDrag(ev, w) {
   if (!edit) return;
   if (ev.shiftKey) { setSel(sel.includes(w.id) ? sel.filter(i => i !== w.id) : [...sel, w.id]); return; }
-  if (!sel.includes(w.id)) setSel([w.id]);
+  if (!sel.includes(w.id)) setSel([w.id], true); // its settings slide in when the button is let go, so the desktop stays still under the pointer
   const items = sel.map(id => L.find(x => x.id === id)).filter(Boolean).map(x => ({ w: x, x: x.x, y: x.y })), sx = ev.clientX, sy = ev.clientY;
   const mv = e => { dragging = true; items.forEach(i => { if (i.w.type === 'dock' || i.w.type === 'menubar') return; i.w.x = snap(i.x + (e.clientX - sx) / ZOOM); i.w.y = snap(i.y + (e.clientY - sy) / ZOOM); style(els[i.w.id], i.w); }); drawSel(); live(); };
-  const up = () => { dragging = false; items.forEach(i => style(els[i.w.id], i.w)); removeEventListener('pointermove', mv); removeEventListener('pointerup', up); save(); };
+  const up = () => { dragging = false; items.forEach(i => style(els[i.w.id], i.w)); removeEventListener('pointermove', mv); removeEventListener('pointerup', up); setSel(sel); save(); };
   addEventListener('pointermove', mv); addEventListener('pointerup', up);
 }
 function startResize(ev, w) {
@@ -451,7 +451,8 @@ function fitIn(w) {
 }
 function addNew(w, keep) { if (w.type === 'island') { w.x = snap((SW - w.w) / 2); w.y = 12; } else if (!(SET.match !== false && fitIn(w))) { w.x = 200 + off; w.y = 160 + off; off = (off + 20) % 100; }
   if (APP && w.type === 'apps' && !w.o.items.length) fillApps(w);
-  L.push(w); render(); setSel([w.id], keep); save(); }
+  L.push(w); render(); setSel([w.id], keep); save(); if (APP) popUp([w]); }
+const popUp = ws => ws.forEach((w, i) => els[w.id] && els[w.id].animate([{ opacity: 0, scale: .86 }, { opacity: 1, scale: 1 }], { duration: 340, delay: i * 22, easing: SPRING, fill: 'backwards' }));
 function group() {
   const ws = sel.map(id => L.find(x => x.id === id)).filter(Boolean); if (ws.length < 2) return;
   const x0 = Math.min(...ws.map(w => w.x)), y0 = Math.min(...ws.map(w => w.y)), x1 = Math.max(...ws.map(w => w.x + w.w)), y1 = Math.max(...ws.map(w => w.y + w.h));
@@ -482,14 +483,14 @@ function replaceTaskbar() { // the Widgdows dock replaces the Windows taskbar: h
 function applyLang() {
   document.documentElement.lang = LANG;
   document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
-  if (APP) { $('#sq').placeholder = t('mb.search'); }
+  if (PREFS) $('#sq').placeholder = t('mb.search');
   for (const k in cache) delete cache[k];
   fill(); if (APP) panel();
 }
 
 /* ===== Start ===== */
 $('#stage').addEventListener('pointerdown', e => { if (edit && e.target.id === 'stage') setSel([]); });
-api.on('layout', d => { if (String(d.id) !== String(Q.d) || dragging) return; BARS = (d.widgets || []).filter(w => w.type === 'dock' || w.type === 'menubar'); L = mine(norm(d.widgets || [])); render(); if (APP && tab === 'style') pStyle($('#insp')); }); // the overlay follows the editor live, and the editor follows changes made on the desktop
+api.on('layout', d => { if (String(d.id) !== String(Q.d) || dragging) return; BARS = (d.widgets || []).filter(w => w.type === 'dock' || w.type === 'menubar'); L = mine(norm(d.widgets || [])); render(); if (MAIN && tab === 'style') pStyle($('#insp')); if (PREFS && tab === 'bar') pageDraw(); }); // the overlay follows the editor live, and the editor follows changes made on the desktop
 api.on('stats', d => { Object.assign(S, d); });
 // Red / yellow / green buttons on every program window (drawn over the top-right corner, covering the Windows buttons)
 function drawDots() {
@@ -529,11 +530,11 @@ Promise.all([api.load(Q.d), api.locales(), api.presets(), loadedAll]).then(async
   LOC = locs; UP = up || []; SYS = d.sys || {}; SET = d.settings || {};
   THEME = { ...THEME, ...(SET.theme || {}) }; LANG = resolveLang(SET.lang);
   if (d.taskbar) T = { ...T, ...d.taskbar }; look();
-  const first = APP && !d.widgets && Q.p === '1';
+  const first = MAIN && !d.widgets && Q.p === '1';
   BARS = (d.widgets || []).filter(w => w.type === 'dock' || w.type === 'menubar'); L = d.widgets ? mine(norm(d.widgets)) : [];
   if (APP) await startApp(); // knows the size of the screen before anything is placed on it
   applyLang(); render(); tick(); const pollDisk = () => api.disk().then(d => { S.disk = d; S.diskAt = Date.now(); }).catch(() => {}); pollDisk(); setInterval(pollDisk, 60000);
-  if (first) showWelcome(); else if (APP) newDesign();
+  if (first) showWelcome(); else if (MAIN) newDesign();
   if (!APP && Q.p !== '0') { api.taskbar(T, tbPayload()); const at = () => autoTheme(); if (document.readyState === 'complete') at(); else addEventListener('load', at); }
 });
 

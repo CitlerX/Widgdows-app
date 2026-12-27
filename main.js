@@ -5,7 +5,7 @@ const { spawn, execFile } = require('child_process');
 let mediaAt = 0, winsAt = 0, tbReady = false, ghToken = null, lastWp = 0;
 const wins = new Map(); // display-id -> BrowserWindow (one overlay per screen)
 let glassProc = null, deskProc = null, tray, binProc = null, volProc = null, mediaProc, winProc, tbProc, tbCfg = null;
-let appWin = null, ovWin = null, quitting = false;
+let appWin = null, setWin = null, ovWin = null, quitting = false;
 let notchWin = null, winkeyProc = null, winkeyOn = false, lastTitle = '', artBusy = false, appCache = null, appCacheAt = 0;
 process.on('uncaughtException', e => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'debug.log'), new Date().toTimeString().slice(0, 8) + ' UNCAUGHT ' + (e && e.stack || e) + '\n'); } catch {} });
 process.on('unhandledRejection', e => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'debug.log'), new Date().toTimeString().slice(0, 8) + ' REJECTED ' + (e && e.stack || e) + '\n'); } catch {} });
@@ -23,7 +23,8 @@ const cfgFile = () => path.join(app.getPath('userData'), 'layout.json');
 const unpacked = f => path.join(__dirname, f).replace('app.asar', 'app.asar.unpacked');
 const psArgs = (f, ...extra) => ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', unpacked(f), ...extra];
 const iconCache = new Map();
-const all = (ch, d) => [...wins.values(), ...topWins.values(), appWin, notchWin, ovWin].forEach(w => { if (w && !w.isDestroyed()) w.webContents.send(ch, d); });
+const all = (ch, d) => [...wins.values(), ...topWins.values(), appWin, setWin, notchWin, ovWin].forEach(w => { if (w && !w.isDestroyed()) w.webContents.send(ch, d); });
+const own = () => [appWin, setWin].filter(w => w && !w.isDestroyed()); // the app and its settings: ordinary windows
 
 /* ===== Saved settings: { taskbar, screens: { <display-id>: { widgets } } } ===== */
 function readCfg() {
@@ -186,7 +187,7 @@ function startStats() {
 /* ===== The app itself: one normal window, which is the editor. The overlay only shows widgets. ===== */
 function createApp() {
   const p = screen.getPrimaryDisplay();
-  appWin = new BrowserWindow({ width: 1120, height: 740, minWidth: 860, minHeight: 560, title: 'Widgdows Editor', icon: ICON, backgroundColor: winBg(), roundedCorners: true, frame: false, // own title bar with traffic-light buttons; Windows' own open, close and minimise animations
+  appWin = new BrowserWindow({ width: 1180, height: 780, minWidth: 900, minHeight: 600, title: 'Widgdows Editor', icon: ICON, backgroundColor: winBg(), roundedCorners: true, frame: false, // own title bar with traffic-light buttons; Windows' own open, close and minimise animations
     autoHideMenuBar: true, show: false, webPreferences: { preload: path.join(__dirname, 'preload.js') } });
   appWin.setMenuBarVisibility(false);
   appWin.webContents.on('page-title-updated', e => e.preventDefault()); // keeps the window title fixed so the helper script can recognise the editor and let it cover other windows' buttons
@@ -195,8 +196,8 @@ function createApp() {
   appWin.on('close', e => { if (!quitting) { e.preventDefault(); appWin.hide(); } }); // closing the window keeps the widgets running
 }
 const winBg = () => nativeTheme.shouldUseDarkColors ? '#1e1e20' : '#ffffff';
-function themeSync() { const m = settingsOf().mode; nativeTheme.themeSource = ['light', 'dark'].includes(m) ? m : 'system'; if (appWin && !appWin.isDestroyed()) appWin.setBackgroundColor(winBg()); }
-nativeTheme.on('updated', () => { if (appWin && !appWin.isDestroyed()) appWin.setBackgroundColor(winBg()); });
+function themeSync() { const m = settingsOf().mode; nativeTheme.themeSource = ['light', 'dark'].includes(m) ? m : 'system'; own().forEach(w => w.setBackgroundColor(winBg())); }
+nativeTheme.on('updated', () => own().forEach(w => w.setBackgroundColor(winBg())));
 ipcMain.on('win-ctl', (e, a) => {
   const w = BrowserWindow.fromWebContents(e.sender); if (!w || w.isDestroyed()) return;
   if (a === 'close') w.close(); else if (a === 'min') w.minimize();
@@ -356,9 +357,16 @@ const MS = { wifi: 'ms-settings:network-wifi', bt: 'ms-settings:bluetooth', net:
   sound: 'ms-settings:sound', display: 'ms-settings:display', night: 'ms-settings:nightlight', colors: 'ms-settings:colors', theme: 'ms-settings:themes', bg: 'ms-settings:personalization-background', lock: 'ms-settings:lockscreen',
   power: 'ms-settings:powersleep', battery: 'ms-settings:batterysaver', privacy: 'ms-settings:privacy', about: 'ms-settings:about', apps: 'ms-settings:appsfeatures', startup: 'ms-settings:startupapps', update: 'ms-settings:windowsupdate',
   access: 'ms-settings:easeofaccess', mouse: 'ms-settings:mousetouchpad', keyboard: 'ms-settings:keyboard', date: 'ms-settings:dateandtime', lang: 'ms-settings:regionlanguage', storage: 'ms-settings:storagesense', accounts: 'ms-settings:yourinfo', home: 'ms-settings:' };
-function openSettings(pane) { const fresh = !appWin || appWin.isDestroyed(), go = () => appWin.webContents.send('open-tab', String(pane || 'looks')); openApp(); if (fresh || appWin.webContents.isLoading()) appWin.webContents.once('did-finish-load', () => setTimeout(go, 600)); else go(); }
+function openSettings(pane, d) { // its own window. It is closed for real, so it costs nothing until it is opened again
+  const id = String(d || screen.getPrimaryDisplay().id), k = String(pane || 'looks');
+  if (setWin && !setWin.isDestroyed()) { if (setWin.isMinimized()) setWin.restore(); setWin.show(); setWin.focus(); return setWin.webContents.send('open-tab', { k, d: id }); }
+  setWin = new BrowserWindow({ width: 860, height: 640, minWidth: 720, minHeight: 480, title: 'Widgdows Editor Settings', icon: ICON, backgroundColor: winBg(), roundedCorners: true, frame: false, maximizable: false,
+    autoHideMenuBar: true, show: false, webPreferences: { preload: path.join(__dirname, 'preload.js') } });
+  setWin.setMenuBarVisibility(false); setWin.webContents.on('page-title-updated', e => e.preventDefault());
+  setWin.loadFile('index.html', { query: { mode: 'app', set: k, d: id, n: '1', p: '1' } }); setWin.once('ready-to-show', () => { if (setWin) { setWin.show(); setWin.focus(); } }); setWin.on('closed', () => { setWin = null; });
+}
 ipcMain.on('ms-open', (_, k) => { if (MS[k]) shell.openExternal(MS[k]); });
-ipcMain.on('settings-open', (_, pane) => openSettings(pane));
+ipcMain.on('settings-open', (_, pane, d) => openSettings(pane, d));
 const regPersonalize = (name, v) => spawn('reg', ['add', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize', '/v', name, '/t', 'REG_DWORD', '/d', String(v), '/f'], { windowsHide: true, stdio: 'ignore' });
 const regRead = () => new Promise(res => require('child_process').execFile('reg', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize'], { windowsHide: true, timeout: 4000 }, (e, o) => {
   const g = k => { const m = new RegExp(k + '\\s+REG_DWORD\\s+0x([0-9a-f]+)', 'i').exec(String(o || '')); return m ? parseInt(m[1], 16) : null; };
@@ -374,7 +382,7 @@ ipcMain.on('mac-theme', (_, mode) => macTheme(mode));
 function macTheme(mode) { if (process.platform !== 'win32') return; if (mode === 'light' || mode === 'dark') { const v = mode === 'light' ? 1 : 0; regPersonalize('AppsUseLightTheme', v); regPersonalize('SystemUsesLightTheme', v); } }
 ipcMain.on('mac-transp', (_, on) => { if (process.platform === 'win32') regPersonalize('EnableTransparency', on ? 1 : 0); });
 ipcMain.handle('mac-wallpaper', async () => {
-  const r = await dialog.showOpenDialog(appWin, { properties: ['openFile'], filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'bmp', 'webp'] }] });
+  const r = await dialog.showOpenDialog(BrowserWindow.getFocusedWindow() || appWin, { properties: ['openFile'], filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'bmp', 'webp'] }] });
   if (r.canceled || !r.filePaths[0]) return false;
   spawn('powershell', psArgs('wall.ps1', r.filePaths[0]), { windowsHide: true, stdio: 'ignore' }); return r.filePaths[0];
 });
@@ -396,8 +404,8 @@ ipcMain.handle('save', (_, id, widgets, layer) => { const c = readCfg(); const k
   if (layer) { // a desktop window only holds its own layer: keep the other layer's widgets, and give the editor the result so its next save doesn't undo this one
     const have = new Set(widgets.map(w => w.id)), rest = ((screenEntry(c, id) || {}).widgets || []).filter(w => !!w.top !== (layer === 'top') && !have.has(w.id));
     widgets = layer === 'top' ? [...rest, ...widgets] : [...widgets, ...rest];
-    if (appWin && !appWin.isDestroyed()) appWin.webContents.send('layout', { id: String(id), widgets });
   }
+  own().forEach(w => { if (layer || w.webContents !== _.sender) w.webContents.send('layout', { id: String(id), widgets }); }); // the app and its settings each hold the whole layout
   for (const [i, v] of Object.entries(c.screens)) if (i !== String(id) && v && key && v.key === key) delete c.screens[i]; c.screens[id] = { widgets, key, at: Date.now() }; writeCfg(c); toOverlay(id, widgets); });
 ipcMain.on('layout-live', (_, id, widgets) => toOverlay(id, widgets)); // instant update while you drag
 ipcMain.handle('screens', () => screen.getAllDisplays().map((d, i) => ({ id: String(d.id), n: i + 1, w: d.bounds.width, h: d.bounds.height, primary: d.id === screen.getPrimaryDisplay().id })));
@@ -535,11 +543,11 @@ ipcMain.on('pin-start', async (_, it, on) => {
   const c = readCfg(); c.settings = { ...(c.settings || {}), start: { ...(s || {}), groups } }; writeCfg(c); all('settings', { ...DEF_SET, ...c.settings }); logLine('start: ' + (on ? 'pinned ' : 'unpinned ') + app0.name);
 });
 ipcMain.on('launch', (_, p) => { if (typeof p === 'string' && p) shell.openPath(p); });
-ipcMain.on('hit', (e, v) => { const w = BrowserWindow.fromWebContents(e.sender); if (w && w !== appWin) w.setIgnoreMouseEvents(!v, { forward: true }); });
+ipcMain.on('hit', (e, v) => { const w = BrowserWindow.fromWebContents(e.sender); if (w && !own().includes(w)) w.setIgnoreMouseEvents(!v, { forward: true }); });
 ipcMain.on('taskbar', (e, raw, payload) => { // the taskbar is shared by all screens
   const c = readCfg(); c.taskbar = raw; writeCfg(c);
   tbSend(payload);
-  [...wins.values(), ...topWins.values(), appWin].forEach(w => { if (w && w.webContents !== e.sender && !w.isDestroyed()) w.webContents.send('taskbar-cfg', raw); });
+  [...wins.values(), ...topWins.values(), ...own()].forEach(w => { if (w && w.webContents !== e.sender && !w.isDestroyed()) w.webContents.send('taskbar-cfg', raw); });
 });
 function readLocales() { // locales/ in the app + the user's own in %APPDATA%/Widgdows/locales
   const out = {};
@@ -592,7 +600,7 @@ ipcMain.handle('wallpaper', async (_, w) => { try { return thumb(fs.readFileSync
 ipcMain.handle('thumb', (_, p) => { try { return p ? thumb(fs.readFileSync(p)) : null; } catch { return null; } });
 ipcMain.handle('capture', async e => { // reads the screen (also Wallpaper Engine) while widgets are hidden for a moment
   const me = BrowserWindow.fromWebContents(e.sender), d = screen.getDisplayMatching(me.getBounds());
-  const hide = [...wins.values(), appWin].filter(Boolean); hide.forEach(w => w.setOpacity(0)); await sleep(350);
+  const hide = [...wins.values(), ...own()]; hide.forEach(w => w.setOpacity(0)); await sleep(350);
   try {
     const srcs = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 160, height: 90 } });
     const s = srcs.find(x => x.display_id === String(d.id)) || srcs[0];
@@ -730,7 +738,7 @@ ipcMain.handle('glass-set', async (e, src) => {
       const i = nativeImage.createFromPath(r.filePaths[0]); if (i.isEmpty()) return false;
       fs.writeFileSync(glassFile(), (i.getSize().width > 2560 ? i.resize({ width: 2560 }) : i).toJPEG(85));
     } else if (src === 'screen') { // snapshot of the desktop (works with Wallpaper Engine) while all Widgdows windows are hidden
-      const d = screen.getPrimaryDisplay(), hide = [...wins.values(), ...topWins.values(), appWin, notchWin].filter(w => w && !w.isDestroyed());
+      const d = screen.getPrimaryDisplay(), hide = [...wins.values(), ...topWins.values(), ...own(), notchWin].filter(w => w && !w.isDestroyed());
       hide.forEach(w => w.setOpacity(0)); await sleep(450);
       try {
         const srcs = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: Math.round(d.bounds.width * d.scaleFactor), height: Math.round(d.bounds.height * d.scaleFactor) } });

@@ -64,7 +64,7 @@ contextBridge.exposeInMainWorld('api', {
   audio: c => ipcRenderer.send('audio', c),
   audioState: () => ipcRenderer.invoke('audio-state'),
   msOpen: k => ipcRenderer.send('ms-open', k),
-  settingsOpen: p => ipcRenderer.send('settings-open', p),
+  settingsOpen: (p, d) => ipcRenderer.send('settings-open', p, d),
   deskRects: r => ipcRenderer.send('desk-rects', r),
   sysGet: w => ipcRenderer.invoke('sys-get', w),
   sysSet: (k, v) => ipcRenderer.invoke('sys-set', k, v),

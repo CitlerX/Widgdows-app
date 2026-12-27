@@ -30,17 +30,18 @@ const FIELD = { // how each kind of option is shown: (key, label, value, widget,
 const wide = (l, c) => `<label class="rw col"><span class="lb">${l}</span>${c}</label>`;
 function pStyle(b) {
   const ws = sel.map(id => L.find(x => x.id === id)).filter(Boolean), acts = (...x) => `<div class="acts">${x.join('')}</div>`; b.scrollTop = pStyle.id === sel.join() ? b.scrollTop : 0; pStyle.id = sel.join();
-  if (!ws.length) { b.innerHTML = `<p class="note">${t('sel.none')}</p>` + ui.grp(t('sel.all'), L.map(w => ui.go(esc(t('t.' + w.type)), `data-sel="${w.id}"`))) + acts(ui.btn('id="pimp"', t('p.import'))); return; }
-  if (ws.length > 1) { b.innerHTML = `<h2>${t('sel.multi', { n: ws.length })}</h2>` + acts(ui.btn('id="grp"', t('group')), ui.btn('id="del"', t('del'), 'r')); return; }
+  if (document.body.classList.toggle('ins', !!ws.length) !== pStyle.on) { pStyle.on = !!ws.length; fit(true); }
+  if (!ws.length) return; // the panel slides away with what it shows
+  const ib = (id, ic, l) => ui.btn(`id="${id}" title="${t(l)}" aria-label="${t(l)}"`, GI(ic), 'i'), hd = (n, x = '') => `<div class="ih"><h2>${n}</h2>${x}${ib('del', 'trash', 'del')}${ib('unsel', 'close', 'x.close')}</div>`;
+  if (ws.length > 1) { b.innerHTML = hd(t('sel.multi', { n: ws.length })) + acts(ui.btn('id="grp"', t('group'))); return; }
   const w = ws[0], s = w.s, D = TYPES[w.type], own = w.type === 'dock' || w.type === 'menubar', r = (k, l, a, z, st, u) => ui.row(t(l), ui.sl(`data-s="${k}"`, a, z, s[k], st)), c = (k, l) => ui.row(t(l), ui.col(`data-s="${k}"`, s[k])), sw = (k, l) => ui.row(t(l), ui.sw(`data-s="${k}"`, s[k]));
   const opts = ((D && D.f) || []).map(([k, kind, lab]) => kind.startsWith('sel:') ? ui.row(t(lab), ui.sel(`data-o="${k}"`, kind.slice(4).split(',').map(v => [v, t('opt.' + (v || 'none'))]), w.o[k] || '')) : (FIELD[kind] || FIELD.text)(k, t(lab), w.o[k], w, kind));
-  b.innerHTML = `<h2>${t('t.' + w.type)}</h2>` + (opts.length ? ui.grp('', opts) : '') + (own ? '' : ui.grp(t('s.look'),
+  b.innerHTML = hd(t('t.' + w.type), ib('dup', 'copy', 'dup')) + (opts.length ? ui.grp('', opts) : '') + (own ? '' : ui.grp(t('s.look'),
       `<div class="rw fins">${['', ...FINISHES].map(k => `<button class="wf${k ? ' fin-' + k : ''}${k === (s.fin || '') ? ' on' : ''}" data-fin="${k}" title="${t('fin.' + (k || 'none'))}" aria-label="${t('fin.' + (k || 'none'))}" style="background:${rgba(s.bg, Math.max(.6, s.a))};color:${s.c};--fbg:${s.bg}">Aa</button>`).join('')}</div>`,
       ui.row(t('p.style'), ui.sel('id="ps"', [['', '–'], ...Object.keys(STYLE_PRESETS).map(k => [k, t('ps.' + k)])], '')), sw('glass', 'st.glass'), sw('theme', 'st.theme'), ui.row(t('st.shape'), ui.sel('data-s="shape"', Object.keys(SHAPES).map(k => [k, t('shape.' + k)]), s.shape)),
       s.theme ? '' : c('bg', 'st.bg') + c('c', 'st.c'), r('a', 'st.a', 0, 1, .05), r('r', 'st.r', 0, 80, 1), r('fs', 'st.fs', .5, 2.5, .05))
     + `<details class="grp"${pStyle.more ? ' open' : ''}><summary><h3>${t('s.more')}</h3></summary><div class="gb">${sw('grad', 'st.grad')}${s.grad ? (s.theme ? '' : c('bg2', 'st.bg2')) + r('ga', 'st.ga', 0, 360, 1) : ''}${r('bw', 'st.bw', 0, 12, 1)}${s.theme ? '' : c('bc', 'st.bc')}${r('rot', 'st.rot', -180, 180, 1)}${ui.row(t('st.font'), ui.sel('data-s="font"', [['', 'Segoe UI'], ...FONTS.slice(1).map(f => [f, f]), ...(s.font && !FONTS.includes(s.font) ? [[s.font, s.font]] : [])], s.font))}${ui.row('', ui.btn('id="fontfile"', t('font.file')))}${ui.row(t('st.top'), ui.sw('data-w="top"', w.top))}${ui.row('', ui.btn('id="finall"', t('fin.all')))}</div></details>`
-    + ui.grp('', ui.row('', `<input class="fld" id="pname" placeholder="${t('p.name')}">${ui.btn('id="psave"', t('s.save'))}`)) + acts(ui.btn('id="pexp"', t('p.export')), ui.btn('id="dup"', t('dup')), w.type === 'group' ? ui.btn('id="ungrp"', t('ungroup')) : ''))
-    + acts(ui.btn('id="del"', t('del'), 'r'));
+    + ui.grp('', ui.row('', `<input class="fld" id="pname" placeholder="${t('p.name')}">${ui.btn('id="psave"', t('s.save'))}`)) + acts(ui.btn('id="pexp"', t('p.export')), w.type === 'group' ? ui.btn('id="ungrp"', t('ungroup')) : ''));
   if (w.type === 'discord') dcWizard(w);
 }
 if (APP) {
@@ -58,8 +59,8 @@ if (APP) {
     else if (d.o) { w.o[d.o] = v; touch(w); }
   });
   b.addEventListener('click', async e => {
-    const x = e.target.closest('button,[data-tab],[data-sel]'); if (!x) return; const d = x.dataset, w = cur(); if (d.tab) return openTab(d.tab); if (d.sel) return setSel([d.sel]);
-    if (x.id === 'grp') return group(); if (x.id === 'del') return delSel(); if (x.id === 'pimp') { const c = clean(await api.importPreset()); return c && addNew(reID(norm([c])[0])); }
+    const x = e.target.closest('button,[data-tab]'); if (!x) return; const d = x.dataset, w = cur(); if (d.tab) return openTab(d.tab); if (x.id === 'unsel') return setSel([]);
+    if (x.id === 'grp') return group(); if (x.id === 'del') return delSel();
     if (!w) return; const s = w.s;
     if (d.fin !== undefined) { s.fin = d.fin; restyle(w); save(); return pStyle(b); }
     if (d.dc) return d.dc === 'refresh' ? dcWizard(w) : api.discordOpen(d.dc);
@@ -125,6 +126,7 @@ const STARTERS = {
     const u = 170, g = 16, rows = [[['macclock', 1], ['macweather', 1]], [['maccal', 2]], [['player', 2]], [['macbatt', 2]]].slice(0, Math.max(1, Math.min(4, Math.floor((SH - MBH - 96) / (u + g))))), out = [];
     rows.forEach((r, j) => { let x = SW - 2 * u - g - 24; r.forEach(([ty, n, o]) => { const w = mk(ty, x, MBH + 20 + j * (u + g)); w.w = n * u + (n - 1) * g; w.h = u; w.s = { ...w.s, ...LIQUID }; Object.assign(w.o, o); x += w.w + g; out.push(w); }); });
     return bars(out); },
+  bars: () => bars([]), empty: () => [],
   min: () => bars([Object.assign(mk('clock', 0, 0), { x: 60, y: 90 })]),
   full: () => bars(DEFAULT()),
   bento: () => bars(bento()),
@@ -165,8 +167,8 @@ STARTERS.liquid = () => { // clear glass that bends the wallpaper, evenly spaced
 function useLayout(ws, tb) { // a layout with a dock takes over from the Windows taskbar
   const old = { L, T: { ...T } }; drop(L); L = norm(ws);
   if (tb) { T = { ...tb }; api.taskbar(T, tbPayload()); } else if (L.some(w => w.type === 'dock')) replaceTaskbar();
-  sel = []; render(); save(); L.filter(w => w.type === 'apps' && !w.o.items.length).forEach(w => fillApps(w));
-  return () => { useLayout(old.L, old.T); if (tab !== 'style') panel(); };
+  setSel([], tab !== 'style'); render(); save(); popUp(L); L.filter(w => w.type === 'apps' && !w.o.items.length).forEach(w => fillApps(w));
+  return () => { useLayout(old.L, old.T); if (PREFS) panel(); };
 }
 function toast(msg, undo, label) { const e = $('#toast'); clearTimeout(toast.t); e.innerHTML = `<span>${esc(msg)}</span>${undo ? ui.btn('', esc(label || t('s.undo'))) : ''}`; e.className = 'gl on'; if (undo) e.querySelector('button').onclick = () => { e.className = 'gl'; undo(); }; toast.t = setTimeout(() => { e.className = 'gl'; }, undo ? 12000 : 5000); }
 
@@ -180,7 +182,7 @@ const lazy = APP && new IntersectionObserver(es => es.forEach(({ target: b, isIn
   const k = lay ? b.clientWidth / W : Math.min((b.clientWidth - 24) / W, (b.clientHeight - 24) / H, 1), box = document.createElement('div');
   box.style.cssText = `position:absolute;left:50%;top:50%;width:${W}px;height:${H}px;transform:translate(-50%,-50%) scale(${k});pointer-events:none`; if (one) box.style.translate = `${-g.x * k}px ${-g.y * k}px`;
   build(ws, box, false); b.append(box); fill(ws);
-}), { root: $('#page'), rootMargin: '120px' });
+}), { scrollMargin: '120px 260px' });
 function galleryItems() {
   const P = (k, cat) => ({ label: t('pw.' + k), cat, make: WIDGET_PRESETS[k] }), T_ = (k, cat) => ({ label: t('t.' + k), cat, make: () => mk(k, 0, 0) });
   return [P('sys', 'featured'), P('clock', 'featured'), P('battcard', 'featured'), P('vinyl', 'featured'), P('player', 'featured'), P('photo', 'featured'), P('bigclock', 'featured'), P('ring', 'featured'), P('apps', 'featured'), T_('face', 'featured'), T_('watch', 'featured'), T_('canvas', 'featured'),
@@ -201,8 +203,8 @@ function galleryDraw() {
 /* ===== Welcome, and the one-time move to the new design ===== */
 function showWelcome() {
   const el = $('#welcome'); el.style.display = 'flex';
-  el.innerHTML = `<div class="wc"><img src="assets/icon.png" width="64" height="64" alt=""><h2>${t('wel.title')}</h2><p>${t('wel.sub')}</p><div class="wcs">${[['widgdows', 'wel.rec', 'wel.rec2'], ['bars', 'wel.bars', 'wel.bars2'], ['skip', 'wel.skip', 'wel.skip2']].map(([k, a, b], i) => `<button data-w="${k}" class="${i ? '' : 'p'}"><b>${t(a)}</b><small>${t(b)}</small></button>`).join('')}</div></div>`;
-  el.onclick = e => { const x = e.target.closest('button'); if (!x) return; const k = x.dataset.w; setS('design', 1); setS('desk', true); el.style.display = 'none'; if (k === 'skip') { L = []; render(); save(); } else useLayout(k === 'bars' ? bars([]) : STARTERS.widgdows()); openTab('style'); toast(t('wel.tip')); };
+  el.innerHTML = `<div class="wc"><h2>${t('wel.title')}</h2><p>${t('wel.sub')}</p><div class="wcs">${[['widgdows', 'wel.rec', 'wel.rec2'], ['bars', 'wel.bars', 'wel.bars2'], ['empty', 'wel.skip', 'wel.skip2']].map(([k, a, b]) => `<button data-ls="${k}" data-w="${k}"><div class="wgb lay"></div><b>${t(a)}</b><small>${t(b)}</small></button>`).join('')}</div></div>`; el.querySelectorAll('.lay').forEach(b => lazy.observe(b));
+  el.onclick = e => { const x = e.target.closest('button'); if (!x) return; el.onclick = null; el.classList.add('off'); setTimeout(() => { el.style.display = 'none'; el.textContent = ''; if (!SHELF.includes(tab)) { drop(PV); PV = []; } }, 220); setS('design', 1); setS('desk', true); if (x.dataset.w === 'empty') { L = []; render(); save(); } else useLayout(STARTERS[x.dataset.w]()); toast(t('wel.tip')); };
 }
 const PERSONAL = ['todo', 'notes', 'sticky', 'count', 'timetable', 'discord', 'custom', 'habit', 'goal', 'macremind', 'macnotes', 'birthday', 'countlist', 'since', 'counter'];
 async function newDesign() { // 0.22: a layout with a dock or a menu bar moves to the new look once. The old one stays under Layouts, and one click brings it back
@@ -222,17 +224,61 @@ async function newDesign() { // 0.22: a layout with a dock or a menu bar moves t
 }
 
 /* ===== The window ===== */
-function fit() { // your screen, scaled to the room there is
-  const c = $('#canvas'); if (!c.clientWidth) return; const z = Math.max(.1, Math.min((c.clientWidth - 40) / SW, (c.clientHeight - 40) / SH)), s = $('#screen').style; ZOOM = z;
-  Object.assign(s, { width: SW + 'px', height: SH + 'px', transform: `translate(${(c.clientWidth - SW * z) / 2}px,${(c.clientHeight - SH * z) / 2}px) scale(${z})` }); s.setProperty('--z', z);
+const SHELF_H = 216;
+function fit(move) { // your screen, as big as there is room for beside what is open. It glides there when a panel opens
+  const W = innerWidth, H = innerHeight - 52, B = document.body.classList, w = W - (B.contains('ins') ? 316 : 0), h = H - (B.contains('shelf') ? SHELF_H + 16 : 0); if (!MAIN || !W) return;
+  const z = ZOOM = Math.max(.1, Math.min((w - 48) / SW, (h - 32) / SH)), s = $('#screen').style; $('#screen').classList.toggle('mv', move === true);
+  Object.assign(s, { width: SW + 'px', height: SH + 'px', transform: `translate(${(w - SW * z) / 2}px,${(h - SH * z) / 2 - 4}px) scale(${z})` }); s.setProperty('--z', z);
 }
 async function startApp() {
-  edit = true; document.body.classList.add('app', 'edit'); $('#lights').addEventListener('click', e => { const c = e.target.dataset.c; if (c) api.winCtl(c); });
-  $('#add').onclick = () => openTab('widgets'); addEventListener('resize', fit); ['focus', 'blur'].forEach(k => addEventListener(k, () => document.body.classList.toggle('idle', k === 'blur')));
+  edit = true; document.body.classList.add('app', PREFS ? 'prefs' : 'main', 'edit'); $('#lights').addEventListener('click', e => { const c = e.target.dataset.c; if (c) api.winCtl(c); });
+  if (MAIN) { document.querySelectorAll('#page,.insp').forEach(x => x.classList.add('gl')); $('#head').prepend($('#lights')); $('#gear').innerHTML = GI('gear', '18'); $('#gear').onclick = () => api.settingsOpen('looks', Q.d); }
+  addEventListener('resize', () => fit()); ['focus', 'blur'].forEach(k => addEventListener(k, () => document.body.classList.toggle('idle', k === 'blur')));
   SCR = await api.screens(); const cur = SCR.find(s => s.id === String(Q.d)) || SCR[0]; if (cur) { SW = cur.w; SH = cur.h; LG.size(SW, SH); } fit();
-  const sc = $('#scr'); if (SCR.length > 1) { sc.style.display = ''; sc.innerHTML = SCR.map(s => `<option value="${s.id}"${s.id === String(Q.d) ? ' selected' : ''}>${t('scr')} ${s.n} (${s.w}×${s.h})</option>`).join(''); sc.onchange = () => switchScreen(sc.value); }
+  const sc = $('#scr'); if (MAIN && SCR.length > 1) { sc.style.display = ''; sc.innerHTML = SCR.map(s => `<option value="${s.id}"${s.id === String(Q.d) ? ' selected' : ''}>${t('scr')} ${s.n} (${s.w}×${s.h})</option>`).join(''); sc.onchange = () => switchScreen(sc.value); }
 }
 async function switchScreen(id) {
   const s = SCR.find(x => x.id === String(id)); if (!s) return; Q.d = String(id); SW = s.w; SH = s.h; LG.size(SW, SH); fit(); sel = [];
   const d = await api.load(Q.d); L = d.widgets ? norm(d.widgets) : []; render(); panel();
+}
+
+/* ===== The shelf: widgets and layouts slide up from the bottom, and your desktop stays in view above them ===== */
+const SHELF = ['widgets', 'presets', 'community'];
+function shelf() {
+  const open = SHELF.includes(tab), pg = $('#page'), B = document.body; clearTimeout(shelf.t); bigPreview();
+  $('#seg').innerHTML || ($('#seg').innerHTML = '<i></i>'); patch($('#seg'), '<i></i>' + ['style', 'widgets', 'presets'].map(k => { const on = k === tab || (k === 'widgets' && tab === 'community'); return `<button data-tab="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}">${esc(t('tab.' + k))}</button>`; }).join(''));
+  const on = $('#seg .on'), pill = $('#seg i'); pill.style.width = on.offsetWidth + 'px'; pill.style.transform = `translateX(${on.offsetLeft}px)`;
+  B.classList.toggle('shelf', open); if (!open || tab === 'presets') B.classList.remove('tall'); if (tab === 'community') B.classList.add('tall');
+  if (!open) { shelf.t = setTimeout(() => { clearGV(); if (!$('#welcome .wc')) { drop(PV); PV = []; } pg.textContent = ''; }, 360); pStyle($('#insp')); return fit(true); } // emptied when it is out of sight
+  if (B.classList.contains('ins')) { sel = []; drawSel(); B.classList.remove('ins'); pStyle.on = false; }
+  if (tab !== 'widgets') clearGV(); if (tab !== 'presets') { drop(PV); PV = []; } const P = PAGES[tab]; if (P.enter && panel.was !== tab) P.enter(); panel.was = tab; pageDraw(true); fit(true);
+}
+const cats = () => `<div class="wgc"><input class="fld" id="wgq" placeholder="${t('wg.search')}" value="${esc(wgQ)}"><div class="chips">${['featured', 'mac', 'live', 'tools', 'clocks', 'system', 'media', 'photos', 'other', 'mine', 'all', ...(GAL.cfg.browse ? ['community'] : [])].map(c => `<button class="chip${c === (tab === 'community' ? tab : wgCat) ? ' on' : ''}" data-cat="${c}">${t('wg.' + c)}</button>`).join('')}</div><span class="gap"></span>${ui.btn('id="pimp"', t('p.import'))}${tab === 'community' ? '' : ui.btn(`id="tall" aria-label="${t('wg.tall')}" title="${t('wg.tall')}"`, GI('up'), 'i')}</div>`;
+/* Pointing at a layout shows it on the big screen before you choose it */
+function bigPreview(ws) {
+  const old = bigPreview.on; bigPreview.on = null; if (old) { drop(old.ws); PV = PV.filter(w => !old.ws.includes(w)); old.box.remove(); } document.body.classList.toggle('pv', !!ws); if (!ws) return;
+  const box = document.createElement('div'); box.className = 'big'; PV.push(...ws); build(ws, box, false); $('#screen').append(box); fill(ws); bigPreview.on = { ws, box };
+}
+if (MAIN) {
+  const pg = $('#page'); let hov = null, hovT = 0;
+  $('#seg').addEventListener('click', e => { const x = e.target.closest('[data-tab]'); if (x) openTab(x.dataset.tab === tab ? 'style' : x.dataset.tab); });
+  pg.addEventListener('pointerover', e => { const c = tab === 'presets' && e.target.closest('.wgi'); if (c === hov) return; hov = c; clearTimeout(hovT); hovT = setTimeout(() => { const d = hov && hov.dataset; bigPreview(d && (d.ls ? STARTERS[d.ls]() : UP[+d.lu] && UP[+d.lu].layout.map(w => reID(norm([structuredClone(w)])[0])))); }, hov ? 110 : 60); });
+  pg.addEventListener('pointerleave', () => { hov = null; clearTimeout(hovT); bigPreview(); });
+  pg.addEventListener('wheel', e => { const g = e.target.closest('.wgg'); if (!g || document.body.classList.contains('tall') || !e.deltaY || e.shiftKey) return; g.scrollLeft += e.deltaY; e.preventDefault(); }, { passive: false }); // an ordinary mouse wheel moves the row sideways
+  /* drag a card straight onto the desktop */
+  pg.addEventListener('pointerdown', e => {
+    const card = e.target.closest('.wgi[data-i]'); if (!card || e.button || e.target.closest('button')) return; const x0 = e.clientX, y0 = e.clientY; let w = null;
+    const mv = ev => {
+      if (!w) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 8) return; w = galleryDraw.items[+card.dataset.i].make(); if (SET.match !== false) fitIn(w); if (w.type === 'apps' && !w.o.items.length) fillApps(w); L.push(w); render(); setSel([w.id], true); document.body.classList.add('drop'); }
+      if (w.type === 'dock' || w.type === 'menubar') return; const r = $('#screen').getBoundingClientRect(); dragging = true; w.x = snap((ev.clientX - r.left) / ZOOM - w.w / 2); w.y = snap((ev.clientY - r.top) / ZOOM - w.h / 2); style(els[w.id], w); drawSel(); live(); };
+    const up = ev => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (!w) return; dragging = false; document.body.classList.remove('drop'); pg.dropped = Date.now();
+      const r = $('#screen').getBoundingClientRect(); if (ev.type === 'pointercancel' || ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) { drop([w]); L = L.filter(x => x !== w); sel = []; } render(); save(); };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  });
+  addEventListener('keydown', e => { const typing = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
+    if (e.ctrlKey && e.key === ',') api.settingsOpen('looks', Q.d); else if (e.ctrlKey && e.key.toLowerCase() === 'f') { e.preventDefault(); openTab('widgets'); $('#wgq').focus(); }
+    else if (e.key === 'Escape') { document.activeElement.blur(); if (tab !== 'style') openTab('style'); else setSel([]); } else if (typing || tab !== 'style' || !L.length) return;
+    else if (e.key === 'Tab' && !e.target.closest('#insp,#head')) { e.preventDefault(); const i = L.findIndex(w => w.id === sel[0]); setSel([L[(i + (e.shiftKey ? -1 : 1) + L.length) % L.length].id]); } // the widgets one by one
+    else if (e.key.startsWith('Arrow') && sel.length && !e.target.closest('#insp')) { e.preventDefault(); const [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; L.filter(w => sel.includes(w.id) && w.type !== 'dock' && w.type !== 'menubar').forEach(w => { w.x += dx * SNAP; w.y += dy * SNAP; restyle(w); }); save(); }
+    else if ((e.key === 'Delete' || e.key === 'Backspace') && sel.length) delSel(); });
 }
