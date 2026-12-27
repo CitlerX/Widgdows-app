@@ -2,14 +2,14 @@
    Dark and light follow Windows (main.js sets nativeTheme.themeSource when you choose one yourself). Glass itself is drawn in glass.js. */
 :root{color-scheme:light dark;
   --glass:rgb(30 30 32/.62);--solid:#2a2a2c;--win:#1e1e20;--side:#29292c;--group:rgb(255 255 255/.07);--hover:rgb(255 255 255/.09);--field:rgb(255 255 255/.09);
-  --tx:rgb(255 255 255/.92);--tx2:rgb(255 255 255/.6);--tx3:rgb(255 255 255/.36);--line:rgb(255 255 255/.1);--out:rgb(0 0 0/.5);--edge:rgb(255 255 255/.16);--knob:#fff;--track:rgb(255 255 255/.18);
+  --tx:rgb(255 255 255/.92);--tx2:rgb(255 255 255/.6);--tx3:rgb(255 255 255/.36);--line:rgb(255 255 255/.1);--out:rgb(0 0 0/.5);--edge:rgb(255 255 255/.16);--segon:rgb(255 255 255/.2);--knob:#fff;--track:rgb(255 255 255/.18);
   --acc:#0a84ff;--good:#30d158;--warn:#ff9f0a;--bad:#ff453a;
   --rim:inset 0 0 0 1px var(--edge),0 0 0 .5px var(--out);--sh:0 10px 30px rgb(0 0 0/.28);--shw:0 22px 60px rgb(0 0 0/.38);
-  --spring:linear(0,.075,.226,.389,.535,.656,.751,.823,.876,.915,.943,.962,.976,.986,.992,.997,1) 340ms;
+  --springe:linear(0,.075,.226,.389,.535,.656,.751,.823,.876,.915,.943,.962,.976,.986,.992,.997,1);--spring:linear(0,.075,.226,.389,.535,.656,.751,.823,.876,.915,.943,.962,.976,.986,.992,.997,1) 340ms;
   --font:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--head:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif}
 @media (prefers-color-scheme:light){:root{
   --glass:rgb(246 246 248/.68);--solid:#f2f2f4;--win:#fff;--side:#f0f0f3;--group:rgb(0 0 0/.045);--hover:rgb(0 0 0/.06);--field:rgb(0 0 0/.06);
-  --tx:rgb(0 0 0/.86);--tx2:rgb(0 0 0/.55);--tx3:rgb(0 0 0/.32);--line:rgb(0 0 0/.09);--out:rgb(0 0 0/.16);--edge:rgb(255 255 255/.7);--track:rgb(0 0 0/.13);
+  --tx:rgb(0 0 0/.86);--tx2:rgb(0 0 0/.55);--tx3:rgb(0 0 0/.32);--line:rgb(0 0 0/.09);--out:rgb(0 0 0/.16);--edge:rgb(255 255 255/.7);--track:rgb(0 0 0/.13);--segon:#fff;
   --acc:#0a6cff;--good:#28a745;--warn:#e08600;--bad:#e0342b}}
 /* Glass: the wallpaper, blurred once and kept as a small picture (--wpb), placed so it lines up with the real one, under one even tint.
    ::after is the same for what really is behind (another window), and fades in when that picture is ready. No live filters anywhere. */

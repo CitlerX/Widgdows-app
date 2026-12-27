@@ -1,4 +1,4 @@
-/* The Widgdows window: one place for the desktop, the look, and the most used Windows settings.
+/* The settings window: the look of Widgdows and the most used Windows settings. The pages of the shelf in the app's own window (widgets, layouts, community) live here too.
    Every page is a function that returns rows (ui.*); page.on handles what is special about it. Shared switches: data-set (Widgdows), data-t (taskbar and dock), data-sys (Windows). */
 const ui = {
   grp: (title, ...r) => `<section class="grp">${title ? `<h3>${title}</h3>` : ''}<div class="gb">${r.flat().filter(Boolean).join('')}</div></section>`,
@@ -14,10 +14,9 @@ const ui = {
   list: (items, key, name) => items.map((i, n) => `<div class="rw">${i.icon ? `<img src="${i.icon}" alt="">` : ''}<span class="lb">${esc(name(i))}</span>${ui.btn(`data-mv="${key}:${n}:-1" aria-label="${t('s.up')}"`, GI('arrowup'), 'i')}${ui.btn(`data-mv="${key}:${n}:1" aria-label="${t('s.down')}"`, GI('arrowdown'), 'i')}${ui.btn(`data-rm="${key}:${n}" aria-label="${t('del')}"`, GI('close'), 'i')}</div>`).join('')
 };
 const NAV = [
-  ['', ['style', 'monitor'], ['widgets', 'apps'], ['presets', 'layout']],
   ['nav.look', ['looks', 'theme'], ['bar', 'dock'], ['live', 'note'], ['apps', 'search']],
   ['nav.pc', ['pc.wifi', 'wifi'], ['pc.bt', 'bt'], ['pc.net', 'net'], ['pc.notif', 'bell'], ['pc.sound', 'vol'], ['pc.focus', 'moon'], ['pc.display', 'sun'], ['pc.wallpaper', 'image'], ['pc.battery', 'battery'], ['pc.lock', 'lock'], ['pc.privacy', 'hand'], ['pc.accounts', 'user'], ['pc.programs', 'grid'], ['pc.keyboard', 'keyboard'], ['pc.mouse', 'mouse'], ['pc.date', 'clock'], ['pc.lang', 'globe'], ['pc.storage', 'disk'], ['pc.access', 'access'], ['pc.about', 'info']],
-  ['nav.wd', ['community', 'people'], ['general', 'gear'], ['help', 'info']]
+  ['nav.wd', ['general', 'gear'], ['help', 'info']]
 ];
 let pageQ = '';
 // words that also find a page, from the rows on it
@@ -26,10 +25,9 @@ function navDraw() {
   const q = pageQ.toLowerCase(), hit = k => !q || [t('tab.' + k), ...(FIND[k] || []).map(x => t(x))].some(x => x.toLowerCase().includes(q));
   patch($('#nav'), NAV.map(([h, ...ps]) => { const l = ps.filter(([k]) => hit(k)); return l.length ? (h ? `<h4>${t(h)}</h4>` : '') + l.map(([k, ic]) => `<button class="nv${k === tab ? ' on' : ''}" data-k="${k}" data-tab="${k}"${k === tab ? ' aria-current="page"' : ''}>${GI(ic, '16')}<span>${esc(t('tab.' + k))}</span></button>`).join('') : ''; }).join('') || `<p class="note">${t('sm.none')}</p>`);
 }
-function openTab(k) { if (!PAGES[k] && k !== 'style') k = { home: 'looks', about: 'pc.about', update: 'pc.about', wifi: 'pc.wifi', bt: 'pc.bt', sound: 'pc.sound', battery: 'pc.battery', display: 'pc.display', focus: 'pc.focus' }[k] || 'style'; tab = k; $('#page').scrollTop = 0; panel(); }
+function openTab(k) { if (MAIN && k !== 'style' && !SHELF.includes(k)) return api.settingsOpen(k, Q.d); if (PREFS && (!PAGES[k] || SHELF.includes(k))) k = { home: 'looks', about: 'pc.about', update: 'pc.about', wifi: 'pc.wifi', bt: 'pc.bt', sound: 'pc.sound', battery: 'pc.battery', display: 'pc.display', focus: 'pc.focus' }[k] || 'looks'; tab = k; $('#page').scrollTop = 0; panel(); }
 function panel() {
-  if (!APP) return; document.body.dataset.tab = tab; $('#ttl').textContent = t('tab.' + tab); navDraw(); if (tab !== 'widgets') clearGV(); if (tab !== 'presets') { drop(PV); PV = []; }
-  if (tab === 'style') { $('#page').innerHTML = ''; fit(); return pStyle($('#insp')); }
+  if (MAIN) return shelf(); if (!PREFS) return; if (!PAGES[tab] || SHELF.includes(tab)) return openTab(tab); $('#ttl').textContent = t('tab.' + tab); navDraw();
   const P = PAGES[tab]; if (P.enter && panel.was !== tab) P.enter(); panel.was = tab; pageDraw(true);
 }
 const pageDraw = fresh => { const P = PAGES[tab]; if (!P || tab === 'style') return; const h = P.html(); if (fresh || P.fresh) { $('#page').innerHTML = h; if (P.after) P.after(); } else patch($('#page'), h); };
@@ -41,16 +39,14 @@ const move = (a, n, d) => { const m = n + d; if (m < 0 || m >= a.length) return 
 const PC = { info: {}, sys: {}, wifi: null, pwr: null, priv: null, sto: null, wp: null };
 const tog = (k, lb, def = true, sub) => ui.row(lb, ui.sw(`data-set="${k}"`, def ? SET[k] !== false : SET[k] === true), sub);
 const PAGES = {
-  widgets: { fresh: true, html: () => { const cats = ['all', 'featured', 'mac', 'live', 'tools', 'clocks', 'system', 'media', 'photos', 'other', 'mine'];
-      return `<div class="wgc"><input class="fld" id="wgq" placeholder="${t('wg.search')}" value="${esc(wgQ)}">${cats.map(c => `<button class="chip${c === wgCat ? ' on' : ''}" data-cat="${c}">${t('wg.' + c)}</button>`).join('')}</div><div class="wgg" id="wgg"></div>`; }, after: () => galleryDraw(),
+  widgets: { fresh: true, enter: () => { if (!GAL.items) galLoad().then(() => { if (GAL.cfg.browse && tab === 'widgets') pageDraw(true); }); }, html: () => cats() + '<div class="wgg" id="wgg"></div>', after: () => galleryDraw(),
     input: e => { if (e.target.id === 'wgq') { wgQ = e.target.value; galleryDraw(); } },
-    click: e => { const c = e.target.closest('[data-cat]'); if (c) { wgCat = c.dataset.cat; document.querySelectorAll('[data-cat]').forEach(x => x.classList.toggle('on', x === c)); return galleryDraw(); }
+    click: e => {
       const x = e.target.closest('[data-ud]'); if (x) { UP.splice(+x.dataset.ud, 1); api.setPresets(UP); return galleryDraw(); }
-      const card = e.target.closest('.wgi'); if (card) { addNew(galleryDraw.items[+card.dataset.i].make(), true); card.classList.add('ok'); const l = card.querySelector('span'), o = l.textContent; l.textContent = t('wg.added'); setTimeout(() => { card.classList.remove('ok'); l.textContent = o; }, 1200); } } },
+      const card = e.target.closest('.wgi'); if (card && Date.now() - ($('#page').dropped || 0) > 80) { addNew(galleryDraw.items[+card.dataset.i].make(), true); card.classList.add('ok'); const l = card.querySelector('span'), o = l.textContent; l.textContent = t('wg.added'); setTimeout(() => { card.classList.remove('ok'); l.textContent = o; }, 1200); } } },
   presets: { fresh: true, html: () => { drop(PV); PV = []; const own = UP.map((u, i) => ({ ...u, i })).filter(u => u.layout);
-      const card = (a, name, x = '') => `<div class="wgi" ${a}><div class="wgb lay"></div><span>${esc(name)}</span>${x}</div>`;
-      return `${own.length ? `<h3>${t('p.mine')}</h3><div class="wgg">${own.map(u => card(`data-lu="${u.i}"`, u.name, `<button class="btn i pvx" data-lud="${u.i}" aria-label="${t('del')}">${GI('close')}</button>`)).join('')}</div>` : ''}
-        ${ui.grp('', ui.row(t('p.savelay'), ui.txt('id="plname"', '', t('p.layname')) + ui.btn('id="pslay"', t('s.save'))))}${own.length ? `<h3>${t('p.more')}</h3>` : ''}<div class="wgg">${Object.keys(LAYOUT_NAMES).map(k => card(`data-ls="${k}"`, t(LAYOUT_NAMES[k]))).join('')}</div>`; },
+      const card = (a, name, x = '') => `<div class="wgi" ${a} role="button" tabindex="0"><div class="wgb lay"></div><span>${esc(name)}</span>${x}</div>`;
+      return `<div class="wgc"><span class="hint">${t('p.hover')}</span><span class="gap"></span>${ui.txt('id="plname"', '', t('p.savelay'))}${ui.btn('id="pslay"', t('s.save'))}</div><div class="wgg">${own.map(u => card(`data-lu="${u.i}"`, u.name, `<button class="btn i pvx" data-lud="${u.i}" aria-label="${t('del')}">${GI('close')}</button>`)).join('')}${Object.keys(LAYOUT_NAMES).map(k => card(`data-ls="${k}"`, t(LAYOUT_NAMES[k]))).join('')}</div>`; },
     after: () => document.querySelectorAll('#page .wgb.lay').forEach(b => lazy.observe(b)),
     click: async e => { const d = (e.target.closest('[data-ls],[data-lu],[data-lud],#pslay') || {}).dataset; if (!d) return;
       const del = e.target.closest('[data-lud]'); if (del) { UP.splice(+del.dataset.lud, 1); api.setPresets(UP); return pageDraw(true); }
@@ -59,7 +55,7 @@ const PAGES = {
   looks: { html: () => { const th = SET.theme || {}, i = PC.info.theme || {};
       return ui.grp('', ui.row(t('s.mode'), ui.sel('data-set="mode"', [['system', t('s.mode.system')], ['light', t('pc.light')], ['dark', t('pc.dark')]], SET.mode || 'system')),
           ui.row(t('s.winmode'), ui.sel('data-w="theme"', [['light', t('pc.light')], ['dark', t('pc.dark')]], i.light === 1 ? 'light' : 'dark')),
-          ui.row(t('s.accent'), `<span class="accs">${Object.entries(LG.ACC).map(([k, c]) => `<button data-acc="${k}" class="${(SET.accent || 'blue') === k ? 'on' : ''}" style="background:${c[0]}" aria-label="${t('ac.' + k)}"></button>`).join('')}</span>`),
+          ui.row(t('s.accent'), `<span class="accs">${[['auto', ['conic-gradient(#ff5f57,#febc2e,#28c840,#0a84ff,#a05ae6,#ff5f57)']], ...Object.entries(LG.ACC)].map(([k, c]) => `<button data-acc="${k}" class="${(SET.accent || 'auto') === k ? 'on' : ''}" style="background:${c[0]}" aria-label="${t('ac.' + k)}"></button>`).join('')}</span>`),
           ui.row(t('pc.transp'), ui.sw('data-w="transp"', i.transp !== 0)))
         + ui.grp(t('gl.title'), ui.row(t('gl.note'), ''), ui.row('', ui.btn('data-gl="wallpaper"', t('gl.wall')) + ui.btn('data-gl="screen"', t('gl.screen')) + ui.btn('data-gl="file"', t('gl.file'))))
         + ui.grp(t('col.title'), ui.row(t('s.colfrom'), ['wallpaper:wall', 'screen:screen', 'file:file', 'accent:accent'].map(x => ui.btn(`data-src="${x.split(':')[0]}"`, t('col.' + x.split(':')[1]))).join(''), COLMSG),
@@ -109,10 +105,10 @@ const PAGES = {
     change: e => { const x = e.target; if (x.dataset.ga === undefined || !SD) return; const a = SD.apps.find(y => y.name.toLowerCase() === x.value.trim().toLowerCase()); x.value = ''; if (a) PAGES.apps.edit(g => { const l = g[+x.dataset.ga].apps; if (!l.some(y => y.name === a.name)) l.push({ name: a.name, path: a.path, uwp: a.uwp }); }); },
     click: e => { const x = e.target.closest('button'); if (!x) return; const d = x.dataset, ed = PAGES.apps.edit; if (d.rm) { const [k, n] = d.rm.split(':'); ed(g => g[+k.slice(1)].apps.splice(+n, 1)); } else if (d.mv) { const [k, n, dir] = d.mv.split(':'); ed(g => { const o = g[+k.slice(1)]; o.apps = move(o.apps, +n, +dir); }); }
       else if (d.gd !== undefined) ed(g => g.splice(+d.gd, 1)); else if (x.id === 'sgadd') { const n = $('#sgn').value.trim(); $('#sgn').value = ''; ed(g => g.push({ name: n || t('sm.addgroup'), apps: [] })); } else if (x.id === 'sreset') { stSave([]); pageDraw(); } } },
-  community: { fresh: true, html: () => { if (!GAL.items) return `<p class="note">${t('pc.loading')}</p>`; if (!GAL.cfg.browse) return ui.note(t('g.setup'));
+  community: { fresh: true, html: () => { if (!GAL.items) return cats() + `<div class="cmy"><p class="note">${t('pc.loading')}</p></div>`; if (!GAL.cfg.browse) return cats() + `<div class="cmy">${ui.note(t('g.setup'))}</div>`;
       const q = GAL.q.toLowerCase(), it = GAL.items.filter(i => !q || JSON.stringify([i.name, i.description, i.tags, i.author]).toLowerCase().includes(q));
-      return ui.grp('', ui.row('', `<input class="fld" id="gq" placeholder="${t('g.search')}" value="${esc(GAL.q)}">${ui.btn('id="gr"', t('g.refresh'))}`), it.map(i => ui.row(esc(i.name), ui.btn(`data-gi="${esc(i.id)}" ${GAL.got[i.id] ? 'disabled' : ''}`, t(GAL.got[i.id] ? 'g.got' : 'g.install')), esc(`${t('g.by')} ${i.author || ''} · ${i.description || ''}`))), !it.length && ui.row(t('g.none'))) + (GAL.err ? ui.note(t('g.err') + ' ' + esc(GAL.err)) : '')
-        + (!GAL.cfg.publish ? '' : ui.grp(t('g.publish'), !GAL.login ? ui.row(GAL.code ? t('g.code') + ' <b>' + esc(GAL.code) + '</b>' : '', ui.btn('id="login"', t('g.login'))) : [ui.row(t('g.pname'), ui.txt('id="gn" maxlength="60"')), ui.row(t('g.pdesc'), ui.txt('id="gd" maxlength="300"')), ui.row(t('g.ptags'), ui.txt('id="gt" maxlength="80"')), ui.row('', ui.btn('id="logout"', t('g.logout')) + ui.btn('id="send"', t('g.send'), 'p'), t('g.public'))])) + (GAL.msg ? ui.note(esc(GAL.msg)) : ''); },
+      return cats() + '<div class="cmy">' + ui.grp('', ui.row('', `<input class="fld" id="gq" placeholder="${t('g.search')}" value="${esc(GAL.q)}">${ui.btn('id="gr"', t('g.refresh'))}`), it.map(i => ui.row(esc(i.name), ui.btn(`data-gi="${esc(i.id)}" ${GAL.got[i.id] ? 'disabled' : ''}`, t(GAL.got[i.id] ? 'g.got' : 'g.install')), esc(`${t('g.by')} ${i.author || ''} · ${i.description || ''}`))), !it.length && ui.row(t('g.none'))) + (GAL.err ? ui.note(t('g.err') + ' ' + esc(GAL.err)) : '')
+        + (!GAL.cfg.publish ? '' : ui.grp(t('g.publish'), !GAL.login ? ui.row(GAL.code ? t('g.code') + ' <b>' + esc(GAL.code) + '</b>' : '', ui.btn('id="login"', t('g.login'))) : [ui.row(t('g.pname'), ui.txt('id="gn" maxlength="60"')), ui.row(t('g.pdesc'), ui.txt('id="gd" maxlength="300"')), ui.row(t('g.ptags'), ui.txt('id="gt" maxlength="80"')), ui.row('', ui.btn('id="logout"', t('g.logout')) + ui.btn('id="send"', t('g.send'), 'p'), t('g.public'))])) + (GAL.msg ? ui.note(esc(GAL.msg)) : '') + '</div>'; },
     enter: () => { if (!GAL.items) galLoad().then(galDraw); }, change: e => { if (e.target.id === 'gq') { GAL.q = e.target.value; pageDraw(true); } },
     click: async e => { const x = e.target.closest('button'); if (!x) return;
       if (x.id === 'gr') { GAL.items = null; pageDraw(true); galLoad().then(galDraw); }
@@ -173,14 +169,15 @@ if (APP) {
       api.sysSet(k, v).then(d => { if (d && typeof d === 'object') PC[['cam', 'mic', 'loc', 'toast', 'ext', 'hidden'].includes(k) ? 'priv' : ['plan', 'screen', 'sleep'].includes(k) ? 'pwr' : 'sys'] = d; pageDraw(); if (k === 'wifi') setTimeout(get('wifi', 'wifi'), 3000); }); }
     if (P && P.change) P.change(e); });
   pg.addEventListener('click', async e => { const c = q => e.target.closest(q), P = PAGES[tab], m = c('[data-ms]'), dv = c('[data-dev]'), d = c('[data-do]'), tb = c('[data-tab]');
+    const cat = c('[data-cat]'); if (cat) { const k = cat.dataset.cat; if (k === 'community') return openTab(k); wgCat = k; if (tab !== 'widgets') { document.body.classList.remove('tall'); return openTab('widgets'); } document.querySelectorAll('[data-cat]').forEach(x => x.classList.toggle('on', x === cat)); return galleryDraw(); }
+    if (c('#pimp')) { const w = clean(await api.importPreset()); return w && addNew(reID(norm([w])[0]), true); } if (c('#tall')) { document.body.classList.toggle('tall'); return; }
     if (m) return api.msOpen(m.dataset.ms); if (dv) return api.audio('def ' + dv.dataset.dev); if (tb) return openTab(tb.dataset.tab);
     if (d) { const k = d.dataset.do; if (k === 'lock') return api.power('lock'); if (k === 'wp') { const p = await api.macWallpaper(); if (p) setTimeout(PAGES['pc.wallpaper'].enter, 1500); return; } d.disabled = true; const w = await api.sysSet(k, d.dataset.v || ''); if (w) PC.wifi = w; pageDraw(); return setTimeout(get('wifi', 'wifi'), 2500); }
     if (P && P.click) P.click(e); });
-  pg.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.rw.go')) { e.preventDefault(); e.target.click(); } });
+  pg.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.rw.go,.wgi')) { e.preventDefault(); e.target.click(); } });
   $('#nav').addEventListener('click', e => { const x = e.target.closest('[data-tab]'); if (x) openTab(x.dataset.tab); });
   $('#sq').addEventListener('input', e => { pageQ = e.target.value.trim(); navDraw(); });
-  addEventListener('keydown', e => { if (e.ctrlKey && e.key.toLowerCase() === 'f') { e.preventDefault(); $('#sq').focus(); } else if (e.key === 'Enter' && e.target.id === 'sq') { const f = $('#nav [data-tab]'); if (f) openTab(f.dataset.tab); } else if (e.key === 'Escape' && e.target.id === 'sq') { e.target.value = pageQ = ''; navDraw(); }
-    else if ((e.key === 'Delete' || e.key === 'Backspace') && tab === 'style' && sel.length && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) delSel(); });
-  api.on('open-tab', k => openTab(k));
+  if (PREFS) { addEventListener('keydown', e => { if (e.ctrlKey && e.key.toLowerCase() === 'f') { e.preventDefault(); $('#sq').focus(); } else if (e.key === 'Enter' && e.target.id === 'sq') { const f = $('#nav [data-tab]'); if (f) openTab(f.dataset.tab); } else if (e.key === 'Escape' && e.target.id === 'sq') { e.target.value = pageQ = ''; navDraw(); } });
+    api.on('open-tab', async x => { if (x.d !== String(Q.d)) await switchScreen(x.d); openTab(x.k); }); }
   ['vol', 'audio-dev', 'bright'].forEach(ch => api.on(ch, () => { if (/^pc\.(sound|display)$/.test(tab) && !(document.activeElement && document.activeElement.type === 'range')) pageDraw(); }));
 }

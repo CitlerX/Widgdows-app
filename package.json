@@ -1,7 +1,7 @@
 {
   "name": "widgdows",
   "productName": "Widgdows",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "description": "Widgdows: a dock, a menu bar, a quick settings panel and widgets for Windows, in the style of a Mac. Open source.",
   "main": "main.js",
   "license": "MIT",

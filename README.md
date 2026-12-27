@@ -13,8 +13,9 @@
 - **Search** (Win+Space or Alt+Space): apps, files, sums, settings pages and actions such as "dark mode" or "lock". Restart and shut down ask once more.
 - **Overview** (Win+↑ or the top-left corner): every open window side by side. **App switcher**: hold Win and press Tab.
 - **Widgets**: about 100, from clocks, weather and calendar to Discord, a calculator and your own HTML or canvas code.
-- **One window** for everything: your desktop, widgets, layouts, the look, and the settings of the PC (sound, displays, network, battery, keyboard and more).
-- **Light and dark** follow Windows, or choose one yourself. Pick an accent color too.
+- **The app** shows your desktop, live. Widgets and layouts slide up from the bottom: drag a widget onto the desktop, or point at a layout to see it before you choose it. Click a widget to change it.
+- **Settings** have their own window: the look of Widgdows and the settings of the PC (sound, displays, network, battery, keyboard and more).
+- **Light and dark** follow Windows, or choose one yourself. The accent color comes from your wallpaper, or pick your own.
 - **Languages**: English (default) and Danish are complete. German, Swedish and Spanish show English where a new text is not translated yet. Add your own in `locales/`.
 
 Every shortcut can be turned off under **Apps and search**. Not possible on Windows: replacing Windows' own notifications, and showing Windows' virtual desktops in Overview.
@@ -58,7 +59,7 @@ Run **Uninstall.cmd** from `%LOCALAPPDATA%\Programs\Widgdows`, or remove the app
 - **Ctrl+Alt+T** hides and shows the dock.
 - The Windows taskbar is hidden while Widgdows runs and comes back when you quit. If it is missing, start Widgdows and quit it again.
 - An icon that shows a letter means that Windows had no icon for that app.
-- Something is wrong? Open **Help** in the window, look at the diagnostics, and open an issue.
+- Something is wrong? Open **Help** in the settings, look at the diagnostics, and open an issue.
 
 ## Build from source
 
